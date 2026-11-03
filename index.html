@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Matt Fragstore · Decants</title>
+  <meta name="description" content="Decants de perfumes de diseñador, nicho y árabes en 3, 5 y 10 ml. Prueba antes de comprar la botella completa.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="#">Matt <span>Fragstore</span></a>
+    <nav class="nav">
+      <a href="#catalogo">Catálogo</a>
+      <a href="#como-pedir">Cómo pedir</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <button class="cart-btn" id="cartOpen" aria-label="Ver mi pedido">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 7h12l-1 13H7L6 7Zm3 0a3 3 0 0 1 6 0"/></svg>
+      <span id="cartCount">0</span>
+    </button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Decants · 3 ml · 5 ml · 10 ml</p>
+      <h1>Prueba el perfume antes de comprar la botella.</h1>
+      <p class="lead">Más de 60 fragancias de diseñador, nicho y árabes, en tamaños de bolsillo y a una fracción del precio de la botella.</p>
+      <a class="btn" href="#catalogo">Ver catálogo</a>
+    </div>
+    <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+  </section>
+
+  <section class="catalogo" id="catalogo">
+    <div class="section-head">
+      <h2>Catálogo</h2>
+      <p id="resultCount" class="muted"></p>
+    </div>
+
+    <div class="filters">
+      <input id="search" type="search" placeholder="Buscar perfume o marca…" aria-label="Buscar">
+      <select id="brand" aria-label="Marca"><option value="">Todas las marcas</option></select>
+      <select id="sort" aria-label="Ordenar">
+        <option value="precio-asc">Precio: menor a mayor</option>
+        <option value="precio-desc">Precio: mayor a menor</option>
+        <option value="nombre">Nombre (A–Z)</option>
+      </select>
+    </div>
+    <div class="chips" id="ranges" role="group" aria-label="Rango de precio (5 ml)">
+      <button class="chip active" data-range="all">Todos</button>
+      <button class="chip" data-range="1">Hasta $120</button>
+      <button class="chip" data-range="2">$130 – $250</button>
+      <button class="chip" data-range="3">Más de $250</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <p class="empty muted" id="empty" hidden>No encontramos ese perfume. Escríbenos y lo buscamos.</p>
+    <p class="note muted">Precios en pesos mexicanos (MXN). Las ilustraciones de las botellas son de referencia.</p>
+  </section>
+
+  <section class="info" id="como-pedir">
+    <h2>Cómo pedir</h2>
+    <ol class="steps">
+      <li><strong>Elige</strong> tus perfumes y el tamaño: 3, 5 o 10 ml.</li>
+      <li><strong>Agrégalos</strong> a tu pedido con el botón “Agregar”.</li>
+      <li><strong>Envía</strong> tu pedido por WhatsApp y te confirmamos pago y entrega.</li>
+    </ol>
+    <div class="faq">
+      <details>
+        <summary>¿Qué es un decant?</summary>
+        <p>Es una porción del perfume pasada de la botella a un atomizador pequeño. Así puedes usarlo varios días y decidir si te gusta antes de pagar la botella completa.</p>
+      </details>
+      <details>
+        <summary>¿Cuántas aplicaciones trae?</summary>
+        <p>Aproximadamente 30 aplicaciones el de 3 ml, 50 el de 5 ml y 100 el de 10 ml, según cuánto te pongas.</p>
+      </details>
+    </div>
+  </section>
+
+  <footer class="footer" id="contacto">
+    <div>
+      <a class="logo" href="#">Matt <span>Fragstore</span></a>
+      <p class="muted">Decants de perfume.</p>
+    </div>
+    <div class="contact" id="contactLinks"></div>
+  </footer>
+
+  <!-- Pedido -->
+  <div class="overlay" id="overlay" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Mi pedido" aria-hidden="true">
+    <div class="drawer-head">
+      <h3>Mi pedido</h3>
+      <button class="icon-btn" id="cartClose" aria-label="Cerrar">✕</button>
+    </div>
+    <ul class="cart-list" id="cartList"></ul>
+    <div class="drawer-foot">
+      <div class="total"><span>Total</span><strong id="cartTotal">$0</strong></div>
+      <a class="btn btn-block" id="sendOrder" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="config.js"></script>
+  <script src="productos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
