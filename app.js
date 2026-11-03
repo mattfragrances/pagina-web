@@ -117,17 +117,19 @@
 
   // Si existe una foto real en img/botellas/<id>.jpg, la usa en lugar de la ilustración
   const noPhoto = new Set();
-  function tryPhoto(p, holder) {
+  const EXTS = ["jpg", "png", "webp", "jpeg"];
+  function tryPhoto(p, holder, k = 0) {
     if (noPhoto.has(p.id)) return;
+    if (k >= EXTS.length) { noPhoto.add(p.id); return; }
     const img = new Image();
-    img.onerror = () => noPhoto.add(p.id);
+    img.onerror = () => tryPhoto(p, holder, k + 1);
     img.onload = () => {
       img.className = "bottle";
       img.alt = `${p.marca} ${p.nombre}`;
       const svg = holder.querySelector("svg.bottle");
       if (svg) svg.replaceWith(img);
     };
-    img.src = `img/botellas/${p.id}.jpg`;
+    img.src = `img/botellas/${p.id}.${EXTS[k]}`;
   }
 
   /* ---------------- Catálogo ---------------- */
