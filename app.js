@@ -31,7 +31,7 @@
       body: '<rect x="26" y="78" width="68" height="124" rx="16"/>',
       neck: '<rect x="48" y="66" width="24" height="14"/>',
       cap: '<rect x="42" y="26" width="36" height="42" rx="6"/>',
-      extra: '<rect x="34" y="120" width="52" height="40" rx="2" fill="#f6f3ea"/><rect x="40" y="132" width="40" height="3" fill="#bbb"/><rect x="44" y="140" width="32" height="2" fill="#ccc"/>',
+      extra: '<rect x="34" y="120" width="52" height="40" rx="2" fill="#fff" stroke="rgba(0,0,0,.08)" stroke-width=".5"/><rect x="40" y="132" width="40" height="3" fill="#bbb"/><rect x="44" y="140" width="32" height="2" fill="#ccc"/>',
     },
     round: {
       body: '<path d="M60 76C100 76 112 110 112 146C112 182 92 202 60 202C28 202 8 182 8 146C8 110 20 76 60 76Z"/>',
@@ -85,7 +85,7 @@
       ${stripes}
       ${s.extra || ""}
       <g fill="url(#${u}g)">${s.body}</g>
-      <g fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.2">${s.body}</g>
+      <g fill="none" stroke="rgba(0,0,0,.14)" stroke-width="1">${s.body}</g>
       <g fill="url(#${u}m)">${s.cap}</g>
     </svg>`;
   }
@@ -104,13 +104,13 @@
       <rect x="18" y="2" width="8" height="6" rx="2" fill="url(#${u}m)"/>
       <rect x="12" y="7" width="20" height="25" rx="4" fill="url(#${u}m)"/>
       <rect x="13" y="31" width="18" height="8" rx="1" fill="url(#${u}m)"/>
-      <rect x="10" y="${tubeY}" width="24" height="${tubeH}" rx="11" fill="rgba(255,255,255,.06)"/>
+      <rect x="10" y="${tubeY}" width="24" height="${tubeH}" rx="11" fill="rgba(255,255,255,.7)"/>
       <g clip-path="url(#${u}c)">
         <rect class="lvl" x="10" y="${tubeY + tubeH - lh}" width="24" height="${lh}" fill="url(#${u}l)"/>
         <rect x="13" y="${tubeY}" width="4" height="${tubeH}" fill="#fff" opacity=".28"/>
       </g>
-      <rect x="10" y="${tubeY}" width="24" height="${tubeH}" rx="11" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1"/>
-      <rect x="10" y="66" width="24" height="16" fill="#f6f3ea"/>
+      <rect x="10" y="${tubeY}" width="24" height="${tubeH}" rx="11" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="1"/>
+      <rect x="10" y="66" width="24" height="16" fill="#fff" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>
       <text class="lbl" x="22" y="77" text-anchor="middle" font-size="7.5" font-family="Inter, sans-serif" font-weight="600" fill="#222">${size} ml</text>
     </svg>`;
   }
@@ -144,7 +144,7 @@
     const size = selected[p.id] || "5";
     return `<article class="card" data-id="${p.id}">
       <div class="visual">
-        <span class="tag">Botella ${p.ml} ml</span>
+        <span class="tag">Botella de ${p.ml} ml</span>
         ${bottleSVG(p)}
         ${decantSVG(p, size)}
       </div>
