@@ -1,5 +1,6 @@
 import { Composition, Still } from "remotion";
 import { TitoPerfil } from "./perfil/TitoPerfil";
+import { PortadaCosquillas } from "./portadas/PortadaCosquillas";
 import { CosquillasVideo } from "./CosquillasVideo";
 import { BostezoVideo } from "./bostezo/BostezoVideo";
 
@@ -43,6 +44,7 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
         defaultProps={{ bg1: "#ffd23f", bg2: "#ff5f6d", color: "#ff7eb6", expr: "laugh" }}
       />
+      <Still id="Portada-Cosquillas" component={PortadaCosquillas} width={1080} height={1920} />
     </>
   );
 };
