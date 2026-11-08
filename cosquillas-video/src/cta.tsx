@@ -1,21 +1,23 @@
 import React from "react";
-import { useCurrentFrame } from "remotion";
+import { Sequence, staticFile, useCurrentFrame } from "remotion";
+import { Audio } from "@remotion/media";
 import { At, Bg, C, Sfx, Title, lerp, ramp, springIn } from "./fx";
 import { Tito } from "./art";
 
 /**
  * Tarjeta final reutilizable: "¿Quieres vídeos como este para tu marca?"
- * Pensada para ~108 frames (3,6 s a 30 fps). Se puede añadir al final de cualquier video.
+ * Incluye su voz en off (public/voz/voz-cta.mp3). Dura 366 frames (12,2 s a 30 fps).
+ * Frases de la voz (frames locales): 6 «¿Quieres…?», 82 «Creo vídeos…», 222 «Mándame VIDEO…», fin 342.
  */
 export const CtaFinal: React.FC = () => {
   const f = useCurrentFrame();
   const word = "VIDEO";
-  const typed = Math.max(0, Math.min(word.length, Math.floor((f - 26) / 3)));
-  const sent = f >= 44;
-  const phoneIn = springIn(f, 8, 22, 11);
+  const typed = Math.max(0, Math.min(word.length, Math.floor((f - 228) / 3)));
+  const sent = f >= 246;
+  const phoneIn = springIn(f, 60, 22, 11);
   return (
     <Bg tint="#5a1a7a">
-      <Title at={0} y={150} size={84} text="¿Quieres vídeos como este para tu marca?" accent={["tu", "marca?"]} accentColor={C.yellow} />
+      <Title at={4} y={150} size={84} text="¿Quieres vídeos como este para tu marca?" accent={["tu", "marca?"]} accentColor={C.yellow} />
 
       {/* Teléfono con chat */}
       <At x={600} y={lerp(1150, 830, phoneIn)} style={{ opacity: phoneIn, rotate: `${lerp(10, -4, phoneIn)}deg` }}>
@@ -46,7 +48,7 @@ export const CtaFinal: React.FC = () => {
                 fontSize: 46,
                 fontWeight: 800,
                 color: "white",
-                scale: String(springIn(f, 44, 14, 8)),
+                scale: String(springIn(f, 246, 14, 8)),
               }}
             >
               VIDEO <span style={{ fontSize: 26, color: C.cyan }}>✓✓</span>
@@ -58,7 +60,7 @@ export const CtaFinal: React.FC = () => {
               {sent ? "" : word.slice(0, typed)}
               {!sent && f % 16 < 8 ? <span style={{ color: C.pink }}>|</span> : null}
             </div>
-            <div style={{ width: 74, height: 74, borderRadius: 37, background: C.pink, display: "flex", alignItems: "center", justifyContent: "center", scale: String(sent ? 1 + 0.25 * (1 - ramp(f, 44, 54)) : 1) }}>
+            <div style={{ width: 74, height: 74, borderRadius: 37, background: C.pink, display: "flex", alignItems: "center", justifyContent: "center", scale: String(sent ? 1 + 0.25 * (1 - ramp(f, 246, 256)) : 1) }}>
               <svg width={36} height={36} viewBox="0 0 24 24">
                 <path d="M3 11 L21 3 L14 21 L11 13 Z" fill="white" />
               </svg>
@@ -68,7 +70,7 @@ export const CtaFinal: React.FC = () => {
       </At>
 
       {/* Tito saludando */}
-      <At x={220} y={lerp(1300, 1000, springIn(f, 14, 22, 10))}>
+      <At x={220} y={lerp(1300, 1000, springIn(f, 30, 22, 10))}>
         <Tito expr="smile" width={300} arms="up" look={0.8} />
       </At>
 
@@ -83,8 +85,8 @@ export const CtaFinal: React.FC = () => {
           fontWeight: 500,
           lineHeight: 1.3,
           color: C.white,
-          opacity: ramp(f, 14, 26),
-          translate: `0 ${lerp(30, 0, ramp(f, 14, 26))}px`,
+          opacity: ramp(f, 80, 92),
+          translate: `0 ${lerp(30, 0, ramp(f, 80, 92))}px`,
         }}
       >
         Creo vídeos profesionales con <b style={{ color: C.cyan }}>inteligencia artificial</b> para empresas y creadores.
@@ -100,7 +102,7 @@ export const CtaFinal: React.FC = () => {
           fontSize: 60,
           fontWeight: 800,
           lineHeight: 1.25,
-          scale: String(springIn(f, 30, 18, 10)),
+          scale: String(springIn(f, 220, 18, 10)),
         }}
       >
         Mándame{" "}
@@ -108,13 +110,19 @@ export const CtaFinal: React.FC = () => {
         por mensaje y te cuento cómo podemos trabajar juntos.
       </div>
 
+      <Sequence from={6} name="Voz CTA" layout="none">
+        <Audio src={staticFile("voz/voz-cta.mp3")} />
+      </Sequence>
       <Sfx at={0} s="pop" />
-      <Sfx at={10} s="whoosh" v={0.3} />
-      {[26, 29, 32, 35, 38].map((t) => (
+      <Sfx at={30} s="boing" v={0.3} />
+      <Sfx at={60} s="whoosh" v={0.3} />
+      <Sfx at={220} s="pop" />
+      {[228, 231, 234, 237, 240].map((t) => (
         <Sfx key={t} at={t} s="click" v={0.4} />
       ))}
-      <Sfx at={44} s="pop" v={0.55} />
-      <Sfx at={46} s="ding" v={0.4} />
+      <Sfx at={246} s="pop" v={0.55} />
+      <Sfx at={248} s="ding" v={0.4} />
+      <Sfx at={300} s="sparkle" v={0.35} />
     </Bg>
   );
 };

@@ -13,7 +13,7 @@ import { S1Hook, S2Others, S3Cerebellum, S4Copy, S5Cancel, S6Surprise, S7Robot, 
 /*
  * Las duraciones están sincronizadas con la voz en off (public/voz/voz-60s.mp3).
  * 8 escenas (1926 frames) − 7 transiciones de 18 frames = 1800 frames = 60 s,
- * más la tarjeta final (108 frames, entra con una transición de 18) = 1890 frames = 63 s.
+ * más la tarjeta final con voz (366 frames, entra con una transición de 18) = 2148 frames ≈ 71,6 s.
  */
 export const CosquillasVideo: React.FC = () => (
   <AbsoluteFill style={{ background: "#140b2e" }}>
@@ -50,7 +50,7 @@ export const CosquillasVideo: React.FC = () => (
         <S8Outro />
       </TransitionSeries.Sequence>
       <TransitionSeries.Transition presentation={slide({ direction: "from-bottom" })} timing={linearTiming({ durationInFrames: 18 })} />
-      <TransitionSeries.Sequence name="9 Llamada a la acción" durationInFrames={108}>
+      <TransitionSeries.Sequence name="9 Llamada a la acción" durationInFrames={366}>
         <CtaFinal />
       </TransitionSeries.Sequence>
     </TransitionSeries>
