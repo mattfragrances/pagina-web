@@ -1,4 +1,5 @@
-import { Composition } from "remotion";
+import { Composition, Still } from "remotion";
+import { TitoPerfil } from "./perfil/TitoPerfil";
 import { CosquillasVideo } from "./CosquillasVideo";
 import { BostezoVideo } from "./bostezo/BostezoVideo";
 
@@ -20,6 +21,27 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1080}
         height={1920}
+      />
+      <Still
+        id="TitoPerfil-Morado"
+        component={TitoPerfil}
+        width={1080}
+        height={1080}
+        defaultProps={{ bg1: "#7a2fd0", bg2: "#1b0b3a", color: "#ff7eb6", expr: "wink" }}
+      />
+      <Still
+        id="TitoPerfil-Turquesa"
+        component={TitoPerfil}
+        width={1080}
+        height={1080}
+        defaultProps={{ bg1: "#2fd0c8", bg2: "#0b2a3a", color: "#ff7eb6", expr: "smile" }}
+      />
+      <Still
+        id="TitoPerfil-Amarillo"
+        component={TitoPerfil}
+        width={1080}
+        height={1080}
+        defaultProps={{ bg1: "#ffd23f", bg2: "#ff5f6d", color: "#ff7eb6", expr: "laugh" }}
       />
     </>
   );
