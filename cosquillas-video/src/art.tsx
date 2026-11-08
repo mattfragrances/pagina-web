@@ -2,7 +2,7 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 
-export type Expr = "neutral" | "smile" | "laugh" | "surprised" | "bored" | "wink";
+export type Expr = "neutral" | "smile" | "laugh" | "surprised" | "bored" | "wink" | "yawn" | "sad";
 
 const shade = (hex: string, k: number) => {
   const n = parseInt(hex.slice(1), 16);
@@ -18,7 +18,11 @@ export const Tito: React.FC<{
   laughing?: boolean;
   look?: number;
   arms?: "down" | "up" | "shrug";
-}> = ({ expr = "smile", width = 400, color = "#ff7eb6", laughing = false, look = 0, arms = "down" }) => {
+  /** 0→1: cantidad de lágrimas */
+  tears?: number;
+  /** 0→1: apertura del bostezo */
+  yawn?: number;
+}> = ({ expr = "smile", width = 400, color = "#ff7eb6", laughing = false, look = 0, arms = "down", tears = 0, yawn = 1 }) => {
   const f = useCurrentFrame();
   const dark = shade(color, 0.72);
   const light = shade(color, 1.18);
@@ -35,7 +39,21 @@ export const Tito: React.FC<{
   }[laughing ? "up" : arms];
 
   const happyEyes = expr === "laugh";
+  const squeeze = expr === "yawn";
   const eye = (cx: number, wink: boolean) => {
+    if (squeeze) {
+      const sgn = cx < 200 ? 1 : -1;
+      return (
+        <path
+          d={`M${cx - 30 * sgn} ${165} L${cx + 22 * sgn} ${182} L${cx - 30 * sgn} ${198}`}
+          stroke="#2a0f2e"
+          strokeWidth={11}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      );
+    }
     if (happyEyes || wink) {
       return (
         <path
@@ -65,6 +83,13 @@ export const Tito: React.FC<{
     smile: <path d="M158 252 Q200 300 242 252" stroke="#2a0f2e" strokeWidth={10} fill="none" strokeLinecap="round" />,
     wink: <path d="M158 252 Q200 300 242 252" stroke="#2a0f2e" strokeWidth={10} fill="none" strokeLinecap="round" />,
     surprised: <ellipse cx={200} cy={275} rx={24} ry={30} fill="#2a0f2e" />,
+    sad: <path d="M165 285 Q200 258 235 285" stroke="#2a0f2e" strokeWidth={10} fill="none" strokeLinecap="round" />,
+    yawn: (
+      <g>
+        <ellipse cx={200} cy={290} rx={30 + 22 * yawn} ry={14 + 58 * yawn} fill="#5a1030" stroke="#2a0f2e" strokeWidth={8} />
+        <ellipse cx={200} cy={290 + 38 * yawn} rx={14 + 16 * yawn} ry={6 + 10 * yawn} fill="#ff6f8f" />
+      </g>
+    ),
     laugh: (
       <g>
         <path d="M145 245 Q200 345 255 245 Z" fill="#5a1030" stroke="#2a0f2e" strokeWidth={8} strokeLinejoin="round" />
@@ -94,6 +119,7 @@ export const Tito: React.FC<{
           </>
         ) : null}
         {mouth}
+        {tears > 0 ? <Tears amount={tears} /> : null}
         {laughing ? (
           <>
             <path d="M95 185 q-10 25 4 40" stroke="#7fd8ff" strokeWidth={10} fill="none" strokeLinecap="round" />
@@ -404,6 +430,144 @@ export const Flask: React.FC<{ size?: number }> = ({ size = 200 }) => {
         return <circle key={i} cx={40 + i * 10} cy={100 - t * 80} r={4 + i} fill="#5cf29b" opacity={1 - t} />;
       })}
       <rect x={32} y={2} width={36} height={10} rx={4} fill="white" />
+    </svg>
+  );
+};
+
+/** Lágrimas que se acumulan y caen desde los ojos de Tito (en coordenadas de Tito). */
+const Tears: React.FC<{ amount: number }> = ({ amount }) => {
+  const f = useCurrentFrame();
+  const drops = [0, 1, 2];
+  return (
+    <g>
+      {[145, 255].map((cx) => (
+        <g key={cx}>
+          <ellipse cx={cx} cy={205} rx={40 * Math.min(1, amount * 1.5)} ry={10 * Math.min(1, amount * 1.5)} fill="#7fd8ff" opacity={0.85} />
+          {amount > 0.45
+            ? drops.map((i) => {
+                const t = ((f + i * 14 + cx) % 42) / 42;
+                const side = cx < 200 ? -1 : 1;
+                return (
+                  <path
+                    key={i}
+                    d="M0 -16 Q12 0 0 12 Q-12 0 0 -16 Z"
+                    fill="#7fd8ff"
+                    stroke="#3aa8d8"
+                    strokeWidth={3}
+                    transform={`translate(${cx + side * (30 + t * 20)} ${215 + t * 110}) scale(${1 + amount * 0.4})`}
+                    opacity={1 - t * 0.6}
+                  />
+                );
+              })
+            : null}
+        </g>
+      ))}
+    </g>
+  );
+};
+
+/** Gota de agua/lágrima suelta. */
+export const Drop: React.FC<{ size?: number; color?: string }> = ({ size = 60, color = "#7fd8ff" }) => (
+  <svg width={size} height={size * 1.3} viewBox="-20 -24 40 52" style={{ overflow: "visible" }}>
+    <path d="M0 -22 Q18 4 0 24 Q-18 4 0 -22 Z" fill={color} stroke="#3aa8d8" strokeWidth={3} />
+    <ellipse cx={-5} cy={6} rx={4} ry={7} fill="white" opacity={0.6} />
+  </svg>
+);
+
+/**
+ * Diagrama del sistema lagrimal de un ojo (vista frontal).
+ * gland: 0→1 resalta la glándula; squeeze: 0→1 la aprieta; flow: frame-based gotas;
+ * drain: 0→1 qué tan abierto está el desagüe; showDuct muestra el conducto a la nariz.
+ */
+export const EyeDiagram: React.FC<{
+  width?: number;
+  gland?: number;
+  squeeze?: number;
+  drain?: number;
+  produce?: number;
+  showDuct?: number;
+  pool?: number;
+}> = ({ width = 900, gland = 0, squeeze = 0, drain = 1, produce = 0.3, showDuct = 1, pool = 0 }) => {
+  const f = useCurrentFrame();
+  const lid = squeeze * 28;
+  const nDrops = Math.round(2 + produce * 6);
+  return (
+    <svg width={width} height={width * 0.8} viewBox="0 0 900 720" style={{ overflow: "visible" }}>
+      <defs>
+        <filter id="eglow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="16" />
+        </filter>
+        <clipPath id="eyeclip">
+          <path d={`M170 330 Q450 ${120 + lid} 730 330 Q450 ${540 - lid} 170 330 Z`} />
+        </clipPath>
+      </defs>
+      {/* piel */}
+      <rect x={20} y={20} width={860} height={680} rx={80} fill="#ffb3cf" />
+      {/* ceja */}
+      <path d={`M190 ${150 + lid} Q450 ${60 + lid} 720 ${150 + lid}`} stroke="#7a3a55" strokeWidth={34} fill="none" strokeLinecap="round" />
+      {/* glándula lagrimal (arriba, hacia afuera) */}
+      <ellipse cx={640} cy={215} rx={110} ry={60} fill="#3fe0ff" opacity={gland * 0.7} filter="url(#eglow)" />
+      <g transform={`translate(640 215) scale(${1 + squeeze * 0.12} ${1 - squeeze * 0.35}) translate(-640 -215)`}>
+        <ellipse cx={640} cy={215} rx={95} ry={48} fill={gland > 0.3 ? "#9ff0ff" : "#ffd0e0"} stroke={gland > 0.3 ? "#1aa7c9" : "#e08aa8"} strokeWidth={6} strokeDasharray={gland > 0.3 ? "0" : "12 10"} />
+        {gland > 0.3 ? [600, 640, 680].map((x) => <circle key={x} cx={x} cy={215} r={14} fill="#1aa7c9" opacity={0.5} />) : null}
+      </g>
+      {/* ojo */}
+      <path d={`M170 330 Q450 ${120 + lid} 730 330 Q450 ${540 - lid} 170 330 Z`} fill="white" stroke="#7a3a55" strokeWidth={10} />
+      <g clipPath="url(#eyeclip)">
+        <circle cx={450} cy={330} r={105} fill="#6b8cff" />
+        <circle cx={450} cy={330} r={50} fill="#1d1430" />
+        <circle cx={480} cy={300} r={20} fill="white" />
+        {/* lágrimas acumuladas */}
+        <rect x={150} y={500 - lid - pool * 150} width={600} height={300} fill="#7fd8ff" opacity={0.75} />
+      </g>
+      {/* gotas que fluyen de la glándula al ojo y del ojo al desagüe */}
+      {new Array(nDrops).fill(0).map((_, i) => {
+        const t = ((f * (1 + produce) + i * (60 / nDrops)) % 60) / 60;
+        // recorrido: glándula (640,250) → por la superficie del ojo → esquina interna (215,345)
+        const x = 640 - t * 420;
+        const y = 260 + Math.sin(t * Math.PI) * 60 + t * 30;
+        return <ellipse key={i} cx={x} cy={y} rx={13} ry={16} fill="#3fb7ff" stroke="white" strokeWidth={3} opacity={produce > 0.05 ? 1 : 0} />;
+      })}
+      {/* puntos lagrimales y conducto a la nariz */}
+      <circle cx={205} cy={345} r={13} fill="#5a1030" />
+      <g opacity={showDuct}>
+        <path d="M205 360 Q190 470 230 600" stroke="#c45a86" strokeWidth={40} fill="none" strokeLinecap="round" />
+        <path d="M205 360 Q190 470 230 600" stroke="#ffd0e0" strokeWidth={22} fill="none" strokeLinecap="round" />
+        {drain > 0.05
+          ? new Array(3).fill(0).map((_, i) => {
+              const t = ((f * drain + i * 20) % 60) / 60;
+              const x = 205 - Math.sin(t * Math.PI) * 18 + t * 25;
+              const y = 360 + t * 240;
+              return <ellipse key={i} cx={x} cy={y} rx={9} ry={12} fill="#3fb7ff" />;
+            })
+          : null}
+        {/* nariz */}
+        <path d="M130 560 Q240 520 300 640 Q240 690 150 670" fill="#ff9ebd" stroke="#c45a86" strokeWidth={8} />
+        {/* tapón del desagüe */}
+        <g opacity={1 - drain}>
+          <rect x={170} y={385} width={70} height={30} rx={10} fill="#ff4d4d" stroke="#8a1c1c" strokeWidth={5} />
+        </g>
+      </g>
+    </svg>
+  );
+};
+
+/** Esponja que se exprime (squeeze 0→1). */
+export const Sponge: React.FC<{ width?: number; squeeze?: number }> = ({ width = 300, squeeze = 0 }) => {
+  const f = useCurrentFrame();
+  const h = 170 * (1 - squeeze * 0.4);
+  return (
+    <svg width={width} height={width} viewBox="0 0 300 300" style={{ overflow: "visible" }}>
+      <rect x={50 - squeeze * 15} y={150 - h / 2} width={200 + squeeze * 30} height={h} rx={30} fill="#ffd23f" stroke="#c99a10" strokeWidth={8} />
+      {[[90, 120], [150, 140], [210, 115], [120, 180], [190, 185], [160, 100]].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={150 + (y - 150) * (1 - squeeze * 0.4)} r={12} fill="#e8b520" />
+      ))}
+      {squeeze > 0.2
+        ? new Array(5).fill(0).map((_, i) => {
+            const t = ((f + i * 9) % 30) / 30;
+            return <ellipse key={i} cx={80 + i * 35} cy={150 + h / 2 + t * 110} rx={8} ry={11} fill="#3fb7ff" opacity={1 - t} />;
+          })
+        : null}
     </svg>
   );
 };

@@ -69,4 +69,25 @@ save("robot", lowpass(x, 4), 0.35)
 # drop: golpe grave (impacto)
 tt = t(0.5); f = 120*np.exp(-tt*8) + 40
 save("thud", np.sin(2*np.pi*np.cumsum(f)/SR) * np.exp(-tt*7) * env(len(tt), 0.001, 0.1), 0.85)
+# yawn: "aaah" grave con formantes que suben y bajan
+d = 1.6; tt = t(d); f0 = 150 + 70*np.sin(np.pi*tt/d) - 40*(tt/d)
+ph = 2*np.pi*np.cumsum(f0)/SR
+saw = sum(np.sin(k*ph)/k for k in range(1, 25))
+form = 700 + 300*np.sin(np.pi*tt/d)
+x = saw * (0.6 + 0.4*np.sin(2*np.pi*np.cumsum(form)/SR / 6)) + 0.15*rng.standard_normal(len(tt))
+x = lowpass(x, 18) * np.sin(np.pi*tt/d)**1.5
+save("yawn", x, 0.6)
+
+# drip: gota (chirp ascendente corto)
+tt = t(0.18); f = 600 + 2200*tt/0.18
+save("drip", np.sin(2*np.pi*np.cumsum(f)/SR) * np.exp(-tt*30) * env(len(tt), 0.001, 0.05), 0.55)
+
+# squish: esponja exprimida (ruido filtrado con burbujeo)
+tt = t(0.5); x = lowpass(rng.standard_normal(len(tt)), 10) * (0.6 + 0.4*np.sin(2*np.pi*35*tt))
+save("squish", x * np.sin(np.pi*tt/0.5) * env(len(tt), 0.01, 0.1), 0.55)
+
+# splash: salpicadura
+tt = t(0.7); x = rng.standard_normal(len(tt))
+x = (x - lowpass(x, 3)) * np.exp(-tt*6) + lowpass(rng.standard_normal(len(tt)), 25) * np.exp(-tt*9) * 2
+save("splash", x * env(len(tt), 0.002, 0.15), 0.6)
 print("ok")
