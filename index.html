@@ -58,8 +58,8 @@
       </div>
 
       <div class="hero-art">
-        <p class="hero-label"><span>✦</span> Los más vendidos</p>
-        <div class="arch" id="heroStage" aria-roledescription="carrusel" aria-label="Perfumes más vendidos">
+        <p class="hero-label"><span>✦</span> Destacados</p>
+        <div class="arch" id="heroStage" aria-roledescription="carrusel" aria-label="Perfumes destacados">
           <div class="glow" id="heroGlow" aria-hidden="true"></div>
           <div class="parallax" id="heroSlide" aria-hidden="true"></div>
           <button class="hero-nav prev" data-dir="-1" aria-label="Perfume anterior">‹</button>
@@ -78,41 +78,6 @@
         <div class="hero-dots" id="heroDots" role="tablist" aria-label="Perfumes destacados"></div>
         <p class="swipe-hint" aria-hidden="true">← desliza →</p>
       </div>
-    </section>
-
-    <!-- ============ Más vendidos ============ -->
-    <section class="new-sec best-sec" id="mas-vendidos">
-      <div class="new-head">
-        <div>
-          <p class="eyebrow">Lo que más se pide</p>
-          <h2>Los más <em>vendidos</em></h2>
-        </div>
-        <div class="arrows">
-          <button class="arrow" data-row="bestRow" data-dir="-1" aria-label="Anteriores">←</button>
-          <button class="arrow" data-row="bestRow" data-dir="1" aria-label="Siguientes">→</button>
-        </div>
-      </div>
-      <div class="row" id="bestRow"></div>
-    </section>
-
-    <!-- ============ Quiz ============ -->
-    <section class="quiz-sec" id="quiz">
-      <svg class="quiz-deco" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="140"/><circle cx="200" cy="200" r="90"/></svg>
-      <div class="quiz-layout">
-        <div class="quiz-intro">
-          <p class="eyebrow">¿No sabes cuál elegir?</p>
-          <h2>Encuentra tu perfume <em>ideal</em></h2>
-          <p class="quiz-lead">No necesitas saber de perfumes. Responde 3 preguntas y te decimos cuáles van contigo.</p>
-          <ul class="quiz-points">
-            <li><b>3</b><span>preguntas</span></li>
-            <li><b>30</b><span>segundos</span></li>
-            <li><b>4</b><span>recomendaciones</span></li>
-          </ul>
-          <div class="quiz-art" id="quizArt" aria-hidden="true"></div>
-        </div>
-        <div class="quiz" id="quizBox"></div>
-      </div>
-      <div class="grid quiz-results" id="quizResults"></div>
     </section>
 
     <!-- ============ ¿Qué buscas? ============ -->
@@ -173,6 +138,41 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ============ Más vendidos ============ -->
+    <section class="new-sec best-sec" id="mas-vendidos">
+      <div class="new-head">
+        <div>
+          <p class="eyebrow">Lo que más se pide</p>
+          <h2>Los más <em>vendidos</em></h2>
+        </div>
+        <div class="arrows">
+          <button class="arrow" data-row="bestRow" data-dir="-1" aria-label="Anteriores">←</button>
+          <button class="arrow" data-row="bestRow" data-dir="1" aria-label="Siguientes">→</button>
+        </div>
+      </div>
+      <div class="row" id="bestRow"></div>
+    </section>
+
+    <!-- ============ Quiz ============ -->
+    <section class="quiz-sec" id="quiz">
+      <svg class="quiz-deco" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="140"/><circle cx="200" cy="200" r="90"/></svg>
+      <div class="quiz-layout">
+        <div class="quiz-intro">
+          <p class="eyebrow">¿No sabes cuál elegir?</p>
+          <h2>Encuentra tu perfume <em>ideal</em></h2>
+          <p class="quiz-lead">No necesitas saber de perfumes. Responde 3 preguntas y te decimos cuáles van contigo.</p>
+          <ul class="quiz-points">
+            <li><b>3</b><span>preguntas</span></li>
+            <li><b>30</b><span>segundos</span></li>
+            <li><b>4</b><span>recomendaciones</span></li>
+          </ul>
+          <div class="quiz-art" id="quizArt" aria-hidden="true"></div>
+        </div>
+        <div class="quiz" id="quizBox"></div>
+      </div>
+      <div class="grid quiz-results" id="quizResults"></div>
     </section>
 
     <!-- ============ Kits ============ -->

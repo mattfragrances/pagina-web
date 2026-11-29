@@ -394,7 +394,7 @@ h2 em, h1 em { font-style: italic; color: var(--amber); }
 .total strong { font-family: var(--serif); font-weight: 500; color: var(--ink); font-size: 30px; }
 .quote-note { margin: -8px 0 12px; text-align: right; color: var(--muted); }
 
-.toast { position: fixed; left: 50%; bottom: 74px; transform: translate(-50%, 90px); background: var(--ink); color: var(--bg); padding: 11px 20px; border-radius: 999px; font-weight: 700; font-size: 14px; z-index: 50; transition: transform .25s; pointer-events: none; white-space: nowrap; }
+.toast { position: fixed; left: 50%; bottom: 74px; transform: translate(-50%, 180px); background: var(--ink); color: var(--bg); padding: 11px 20px; border-radius: 999px; font-weight: 700; font-size: 14px; z-index: 50; transition: transform .25s; pointer-events: none; white-space: nowrap; }
 .toast.show { transform: translate(-50%, 0); }
 
 /* ---------- Barra de promoción ---------- */
@@ -548,7 +548,7 @@ h2 em, h1 em { font-style: italic; color: var(--amber); }
 .sticker.top { background: var(--ink); color: var(--bg); display: flex; flex-direction: column; line-height: 1; font-size: 17px; }
 .sticker.top::before { border-color: color-mix(in srgb, var(--bg) 40%, transparent); }
 .sticker.top small { font-family: var(--sans); font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin-top: 2px; color: var(--gold); }
-.best-sec { padding-top: 8px; }
+.best-sec { padding-top: 0; }
 
 /* Quiz destacado */
 .quiz-sec {
@@ -614,7 +614,8 @@ h2 em, h1 em { font-style: italic; color: var(--amber); }
   .hero-art { order: -1; }
   .arch { max-width: 300px; aspect-ratio: 1 / 1.1; }
   .seal { width: 88px; left: 0; top: -8px; }
-  .stats div { padding-right: 16px; margin-right: 16px; }
+  .stats { display: none; }
+  .hero { padding-bottom: 28px; }
   .stats dt { font-size: 28px; }
   .hero-cta .btn { flex: 1 1 100%; }
   .choose { grid-template-columns: 1fr; gap: 12px; margin-bottom: 44px; }

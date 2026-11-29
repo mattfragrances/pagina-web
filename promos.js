@@ -29,7 +29,13 @@ window.PROMOS = {
       items: [["lattafa-ramz", "3"], ["emper-stallion-53", "3"], ["assala-saphir", "3"]] },
   ],
 
-  // Más vendidos, en orden (#1, #2, ...). Los primeros con decant salen en la portada.
+  // Perfumes del carrusel de la portada (distintos a los más vendidos)
+  portada: [
+    "parfums-de-marly-layton", "armaf-odyssey-mandarin-sky", "afnan-9am-dive",
+    "khadlaj-island-dreams", "french-avenue-liquid-brun", "jean-paul-gaultier-le-beau-paradise-garden",
+  ],
+
+  // Más vendidos, en orden (#1, #2, ...)
   masVendidos: [
     "lattafa-khamrah", "dior-sauvage-eau-de-parfum", "jean-paul-gaultier-le-male-elixir", "versace-eros-edt",
     "armaf-club-de-nuit-intense-man", "afnan-9pm", "lattafa-asad", "rabanne-invictus-elixir",

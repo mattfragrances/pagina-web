@@ -357,8 +357,9 @@
   }
 
   // Carrusel de la portada: los más vendidos (se puede deslizar)
-  let FEATURED = BEST.map((id) => byId[id]).filter((p) => p.decant).slice(0, 6);
-  if (!FEATURED.length) FEATURED = DECANTS.slice(0, 6);
+  // Portada: lista "portada" de promos.js; si no hay, decants que NO están en más vendidos
+  let FEATURED = (PROMOS.portada || []).map((id) => byId[id]).filter((p) => p && p.decant);
+  if (!FEATURED.length) FEATURED = DECANTS.filter((p) => !bestRank[p.id]).slice(0, 6);
   let heroIdx = 0, heroTimer;
   function showHero(i, dir = 1) {
     heroIdx = (i + FEATURED.length) % FEATURED.length;
@@ -366,8 +367,7 @@
     $("#heroSlide").innerHTML = `<div class="slide ${dir < 0 ? "from-left" : ""}"><div class="float f1">${bottleSVG(p)}</div><div class="float f2">${decantSVG(p, "10")}</div></div>`;
     tryPhoto(p, $("#heroSlide"));
     $("#heroGlow").style.setProperty("--tint", p.liquido);
-    const rank = bestRank[p.id];
-    $("#heroCaption").innerHTML = `<span class="cap-brand">${rank ? `#${rank} más vendido · ` : ""}${p.marca}</span><span class="cap-name">${p.nombre}</span><span class="cap-price">Decant desde <b>${money(p.decant["3"])}</b> · Ver →</span>`;
+    $("#heroCaption").innerHTML = `<span class="cap-brand">${p.marca}</span><span class="cap-name">${p.nombre}</span><span class="cap-price">Decant desde <b>${money(p.decant["3"])}</b> · Ver →</span>`;
     $$("#heroDots button").forEach((b, k) => b.classList.toggle("active", k === heroIdx));
   }
   function startHero() {
