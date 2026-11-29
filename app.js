@@ -14,6 +14,9 @@
   const GENEROS = { H: "Hombre", M: "Mujer", U: "Unisex" };
   const TIPOS = { disenador: "Diseñador", arabe: "Árabe", nicho: "Nicho" };
   const TIPO_ORDEN = { disenador: 0, arabe: 1, nicho: 2 };
+  const PROMOS = window.PROMOS || {};
+  const NEW = new Set(PROMOS.nuevos || []);
+  const KIT_DESC = PROMOS.descuentoKit || 0;
 
   /* ================= Modo claro / oscuro ================= */
   const root = document.documentElement;
@@ -140,7 +143,7 @@
       return `<article class="card card-decant reveal" style="${style}" data-id="${p.id}" data-mode="decant">
         <div class="visual">
           <span class="kind">Decant</span>
-          <span class="gender">${GENEROS[p.genero]}</span>
+          ${NEW.has(p.id) ? '<span class="sticker">Nuevo</span>' : `<span class="gender">${GENEROS[p.genero]}</span>`}
           ${bottleSVG(p)}
           ${decantSVG(p, size)}
         </div>
@@ -159,7 +162,7 @@
     return `<article class="card card-full reveal" style="${style}" data-id="${p.id}" data-mode="completo">
       <div class="visual">
         <span class="kind">Botella ${p.ml} ml</span>
-        <span class="gender">${GENEROS[p.genero]}</span>
+        ${NEW.has(p.id) ? '<span class="sticker">Nuevo</span>' : `<span class="gender">${GENEROS[p.genero]}</span>`}
         ${bottleSVG(p)}
       </div>
       <div class="body">
@@ -443,44 +446,164 @@
     observe($("#quizResults"));
   }
 
+  /* ================= Barra de promoción ================= */
+  if (PROMOS.barra) {
+    let closed = false;
+    try { closed = sessionStorage.getItem("mf-bar") === PROMOS.barra; } catch {}
+    if (!closed) {
+      $("#promoText").textContent = PROMOS.barra;
+      $("#promoBar").hidden = false;
+    }
+    $("#promoClose").addEventListener("click", () => {
+      $("#promoBar").hidden = true;
+      try { sessionStorage.setItem("mf-bar", PROMOS.barra); } catch {}
+    });
+  }
+
+  /* ================= Navidad ================= */
+  const nav = PROMOS.navidad;
+  if (!nav || !nav.activa) {
+    $("#navidad").remove();
+  } else {
+    $("#xmasTitle").innerHTML = nav.titulo;
+    $("#xmasText").textContent = nav.texto;
+    if (!reduceMotion) {
+      $("#navidad .snow").innerHTML = Array.from({ length: 46 }, () =>
+        `<i style="left:${(Math.random() * 100).toFixed(1)}%;--s:${(2 + Math.random() * 4).toFixed(1)}px;animation-duration:${(7 + Math.random() * 9).toFixed(1)}s;animation-delay:${(-Math.random() * 14).toFixed(1)}s;opacity:${(0.35 + Math.random() * 0.6).toFixed(2)}"></i>`).join("");
+    }
+    const end = new Date(nav.fecha).getTime();
+    const units = [86400000, 3600000, 60000, 1000];
+    const tick = () => {
+      let d = end - Date.now();
+      if (!(d > 0)) { $("#countdown").hidden = true; return false; }
+      const vals = units.map((u) => { const n = Math.floor(d / u); d -= n * u; return n; });
+      $$("#countdown b").forEach((b, k) => (b.textContent = String(vals[k]).padStart(2, "0")));
+      return true;
+    };
+    if (tick()) setInterval(tick, 1000);
+  }
+
+  /* ================= Recién llegados ================= */
+  const nuevos = [...NEW].map((id) => byId[id]).filter(Boolean);
+  if (!nuevos.length) {
+    $("#nuevos").remove();
+    $$('a[href="#nuevos"]').forEach((a) => a.remove());
+  } else {
+    const row = $("#nuevosRow");
+    row.innerHTML = nuevos.map((p, i) => cardHTML(p, p.decant ? "decant" : "completo", i)).join("");
+    $$(".card", row).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
+    observe(row);
+    $$("#nuevos .arrow").forEach((b) => b.addEventListener("click", () =>
+      row.scrollBy({ left: +b.dataset.dir * row.clientWidth * 0.8, behavior: smooth })));
+  }
+
+  /* ================= Kits ================= */
+  const kitPrices = (items) => {
+    const full = items.reduce((n, [id, s]) => n + byId[id].decant[s], 0);
+    return { full, price: Math.floor((full * (1 - KIT_DESC)) / 10) * 10 };
+  };
+  const priceBlock = ({ full, price }) =>
+    `${full > price ? `<s>${money(full)}</s>` : ""}<strong>${money(price)}</strong>${full > price ? `<em>Ahorras ${money(full - price)}</em>` : ""}`;
+  const kitOk = (items) => Array.isArray(items) && items.length > 0 && items.every(([id, s]) => byId[id] && byId[id].decant && byId[id].decant[s]);
+  const kits = (PROMOS.kits || []).filter((k) => kitOk(k.items));
+  if (KIT_DESC) $("#kitLead").textContent = `con ${Math.round(KIT_DESC * 100)}% de descuento`;
+
+  $("#kitsGrid").innerHTML = kits.map((k, i) => `
+    <article class="kit reveal" style="--d:${(i % 3) * 80}ms;--tint:${byId[k.items[0][0]].liquido}" data-kit="${i}">
+      <div class="kit-art">
+        ${k.items.map(([id, s]) => decantSVG(byId[id], s)).join("")}
+        <svg class="bow" viewBox="0 0 60 40" aria-hidden="true"><path d="M30 20C20 4 4 6 6 18c2 10 16 6 24 2Zm0 0c10-16 26-14 24-2-2 10-16 6-24 2Z"/><path d="M30 20l-8 18M30 20l8 18"/><circle cx="30" cy="20" r="4"/></svg>
+      </div>
+      <div class="kit-body">
+        <span class="kit-tag">${k.etiqueta || "Kit"}</span>
+        <h3>${k.nombre}</h3>
+        <p>${k.descripcion || ""}</p>
+        <ul class="kit-items">${k.items.map(([id, s]) => `<li><i class="dot" style="background:${byId[id].liquido}"></i><span>${byId[id].marca} ${byId[id].nombre}</span><b>${s} ml</b></li>`).join("")}</ul>
+        <div class="kit-price">${priceBlock(kitPrices(k.items))}</div>
+        <button class="btn btn-block" data-kit-add>Agregar kit</button>
+      </div>
+    </article>`).join("");
+  $("#kitsGrid").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-kit-add]");
+    if (!b) return;
+    const el = b.closest(".kit"), k = kits[+el.dataset.kit];
+    addToCart({ k: "k", name: k.nombre, items: k.items });
+    spray($(".kit-art .decant:nth-child(2)", el), byId[k.items[1 % k.items.length][0]].liquido);
+  });
+
+  // Arma tu kit
+  const bState = { size: "5", ids: ["", "", ""] };
+  const options = DECANTS.slice().sort((a, b) => (a.marca + a.nombre).localeCompare(b.marca + b.nombre, "es"));
+  $$("#builder select").forEach((sel, k) => {
+    sel.innerHTML = `<option value="">Elige el perfume ${k + 1}</option>` + options.map((p) => `<option value="${p.id}">${p.marca} · ${p.nombre}</option>`).join("");
+    sel.addEventListener("change", () => { bState.ids[k] = sel.value; renderBuilder(); });
+  });
+  $("#bSizes").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    bState.size = b.dataset.size;
+    $$("#bSizes button").forEach((x) => x.classList.toggle("active", x === b));
+    renderBuilder();
+  });
+  function renderBuilder() {
+    const items = bState.ids.map((id) => (id ? [id, bState.size] : null));
+    $("#bPreview").innerHTML = items.map((it, k) => (it ? decantSVG(byId[it[0]], it[1]) : `<div class="slot-empty">${k + 1}</div>`)).join("");
+    const chosen = items.filter(Boolean);
+    $("#bTotal").innerHTML = chosen.length === 3
+      ? priceBlock(kitPrices(chosen))
+      : `<span class="b-hint">${chosen.length ? `Elige ${3 - chosen.length} más` : "Elige 3 decants"}${KIT_DESC ? ` para tu ${Math.round(KIT_DESC * 100)}% de descuento` : ""}</span>`;
+    $("#bAdd").disabled = chosen.length !== 3;
+  }
+  $("#bAdd").addEventListener("click", () => {
+    const items = bState.ids.map((id) => [id, bState.size]);
+    addToCart({ k: "k", name: "Kit personalizado", items });
+    spray($("#bPreview .decant:nth-child(2)"), byId[items[1][0]].liquido);
+  });
+  renderBuilder();
+
   /* ================= Pedido ================= */
+  const validItem = (i) => (i.k === "k" ? kitOk(i.items) : byId[i.id] && (i.k === "c" || byId[i.id].decant));
+  const sameItem = (a, b) => a.k === b.k && (a.k === "k" ? JSON.stringify(a.items) === JSON.stringify(b.items) : a.id === b.id && a.size === b.size);
+  function info(i) {
+    if (i.k === "k") {
+      return { kind: "Kit", cls: "is-kit", name: i.name, label: i.items.map(([id, s]) => `${byId[id].nombre} ${s} ml`).join(" + "), price: kitPrices(i.items).price };
+    }
+    const p = byId[i.id];
+    if (i.k === "d") return { kind: "Decant", cls: "is-decant", name: `${p.marca} ${p.nombre}`, label: `Decant ${i.size} ml`, price: p.decant[i.size] };
+    return { kind: "Completo", cls: "is-full", name: `${p.marca} ${p.nombre}`, label: `Botella completa ${p.ml} ml`, price: p.precio };
+  }
+
   let cart = [];
   try {
-    cart = JSON.parse(localStorage.getItem("mf-cart") || "[]")
-      .map((i) => ({ k: i.k || "d", ...i }))
-      .filter((i) => byId[i.id] && (i.k === "c" || byId[i.id].decant));
+    cart = JSON.parse(localStorage.getItem("mf-cart") || "[]").map((i) => ({ k: i.k || "d", ...i })).filter(validItem);
   } catch { cart = []; }
   const save = () => { try { localStorage.setItem("mf-cart", JSON.stringify(cart)); } catch {} };
-  const unitPrice = (i) => (i.k === "d" ? byId[i.id].decant[i.size] : byId[i.id].precio);
-  const itemLabel = (i) => (i.k === "d" ? `Decant ${i.size} ml` : `Botella completa ${byId[i.id].ml} ml`);
 
   function addToCart(item) {
-    const found = cart.find((i) => i.k === item.k && i.id === item.id && i.size === item.size);
+    const found = cart.find((i) => sameItem(i, item));
     if (found) found.qty++;
     else cart.push({ ...item, qty: 1 });
     save();
     renderCart();
     if (!reduceMotion) $("#cartCount").animate([{ transform: "scale(1)" }, { transform: "scale(1.5)" }, { transform: "scale(1)" }], { duration: 400 });
-    toast(`${byId[item.id].nombre} agregado al pedido`);
+    toast(`${item.k === "k" ? item.name : byId[item.id].nombre} agregado al pedido`);
   }
 
   function renderCart() {
+    const rows = cart.map((i) => ({ i, f: info(i) }));
     const count = cart.reduce((n, i) => n + i.qty, 0);
-    const total = cart.reduce((n, i) => n + (unitPrice(i) || 0) * i.qty, 0);
-    const toQuote = cart.filter((i) => !unitPrice(i)).length;
+    const total = rows.reduce((n, { i, f }) => n + (f.price || 0) * i.qty, 0);
+    const toQuote = rows.filter(({ f }) => !f.price).length;
     $("#cartCount").textContent = count;
     $("#cartTotal").textContent = money(total);
     $("#quoteNote").hidden = !toQuote;
     $("#quoteNote").textContent = `+ ${toQuote} botella${toQuote === 1 ? "" : "s"} completa${toQuote === 1 ? "" : "s"} por cotizar`;
-    $("#cartList").innerHTML = cart.length
-      ? cart.map((i, k) => {
-          const p = byId[i.id], u = unitPrice(i);
-          return `<li>
-            <div><span class="ci-kind ${i.k === "d" ? "is-decant" : "is-full"}">${i.k === "d" ? "Decant" : "Completo"}</span><div class="ci-name">${p.marca} ${p.nombre}</div><div class="ci-sub">${itemLabel(i)} · ${u ? money(u) : "precio por confirmar"}</div></div>
+    $("#cartList").innerHTML = rows.length
+      ? rows.map(({ i, f }, k) => `<li>
+            <div><span class="ci-kind ${f.cls}">${f.kind}</span><div class="ci-name">${f.name}</div><div class="ci-sub">${f.label} · ${f.price ? money(f.price) : "precio por confirmar"}</div></div>
             <div class="qty"><button data-k="${k}" data-d="-1" aria-label="Quitar uno">−</button><span>${i.qty}</span><button data-k="${k}" data-d="1" aria-label="Agregar uno">+</button></div>
-          </li>`;
-        }).join("")
-      : `<li class="cart-empty">Tu pedido está vacío.<br><small>Agrega decants o botellas para empezar.</small></li>`;
+          </li>`).join("")
+      : `<li class="cart-empty">Tu pedido está vacío.<br><small>Agrega decants, kits o botellas para empezar.</small></li>`;
 
     const send = $("#sendOrder");
     const phone = (CFG.whatsapp || "").replace(/\D/g, "");
@@ -489,10 +612,7 @@
       send.removeAttribute("href");
       send.textContent = phone ? "Enviar pedido por WhatsApp" : "WhatsApp aún no configurado";
     } else {
-      const lines = cart.map((i) => {
-        const p = byId[i.id], u = unitPrice(i);
-        return `• ${i.qty} × ${p.marca} ${p.nombre} – ${itemLabel(i)}${u ? ` (${money(u * i.qty)})` : " (¿precio?)"}`;
-      });
+      const lines = rows.map(({ i, f }) => `• ${i.qty} × ${f.name} – ${f.label}${f.price ? ` (${money(f.price * i.qty)})` : " (¿precio?)"}`);
       const msg = `Hola, quiero hacer este pedido:\n${lines.join("\n")}\nTotal: ${money(total)}${toQuote ? " + botellas por cotizar" : ""}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");

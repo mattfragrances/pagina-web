@@ -12,13 +12,18 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="promo-bar" id="promoBar" hidden>
+    <span class="pb-star">✦</span><a href="#kits" id="promoText"></a><span class="pb-star">✦</span>
+    <button class="pb-close" id="promoClose" aria-label="Cerrar aviso">✕</button>
+  </div>
   <header class="topbar">
     <a class="logo" href="#">Matt <em>Fragstore</em></a>
     <nav class="nav">
+      <a href="#nuevos">Nuevos</a>
       <a href="#decants">Decants</a>
-      <a href="#completos">Perfumes completos</a>
+      <a href="#kits">Kits</a>
+      <a href="#completos">Completos</a>
       <a href="#quiz">Encuentra tu perfume</a>
-      <a href="#como-pedir">Cómo pedir</a>
     </nav>
     <div class="top-actions">
       <button class="theme-btn" id="themeBtn" aria-label="Cambiar a modo oscuro" title="Modo claro / oscuro">
@@ -84,12 +89,56 @@
       <a class="choice choice-full" href="#completos">
         <div class="choice-art" id="artFull" aria-hidden="true"></div>
         <div class="choice-text">
-          <span class="tagline">02 · Para quedártelo</span>
+          <span class="tagline">03 · Para quedártelo</span>
           <h3>Perfumes completos</h3>
           <p>La <strong>botella completa</strong>, bajo pedido. Te cotizamos precio y tiempo de entrega por WhatsApp.</p>
           <span class="choice-cta">Ver botellas <i>→</i></span>
         </div>
       </a>
+    </section>
+
+    <!-- ============ Navidad ============ -->
+    <section class="xmas" id="navidad">
+      <div class="snow" aria-hidden="true"></div>
+      <svg class="ornaments" viewBox="0 0 600 170" preserveAspectRatio="xMaxYMin meet" aria-hidden="true">
+        <g class="orn" style="--o:-1.2s"><line x1="80" y1="0" x2="80" y2="70"/><circle cx="80" cy="84" r="14" class="b1"/><rect x="75" y="66" width="10" height="6" rx="1"/></g>
+        <g class="orn" style="--o:-.3s"><line x1="190" y1="0" x2="190" y2="110"/><circle cx="190" cy="126" r="17" class="b2"/><rect x="184" y="106" width="12" height="7" rx="1"/></g>
+        <g class="orn" style="--o:-2s"><line x1="300" y1="0" x2="300" y2="50"/><path class="b3" d="M300 52l6 14 15 1-12 9 4 15-13-8-13 8 4-15-12-9 15-1Z"/></g>
+        <g class="orn" style="--o:-.8s"><line x1="420" y1="0" x2="420" y2="90"/><circle cx="420" cy="104" r="13" class="b1"/><rect x="415" y="87" width="10" height="6" rx="1"/></g>
+        <g class="orn" style="--o:-1.6s"><line x1="530" y1="0" x2="530" y2="60"/><circle cx="530" cy="76" r="16" class="b2"/><rect x="524" y="57" width="12" height="7" rx="1"/></g>
+      </svg>
+      <div class="xmas-inner">
+        <div class="xmas-text">
+          <p class="eyebrow">Temporada navideña</p>
+          <h2 id="xmasTitle"></h2>
+          <p id="xmasText"></p>
+          <div class="hero-cta">
+            <a class="btn btn-gold" href="#kits">Ver kits de regalo</a>
+            <a class="btn btn-ghost-light" href="#decants">Ver decants</a>
+          </div>
+        </div>
+        <div class="countdown" id="countdown">
+          <p>Faltan para Navidad</p>
+          <div class="cd-boxes">
+            <span><b>00</b>días</span><span><b>00</b>horas</span><span><b>00</b>min</span><span><b>00</b>seg</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Recién llegados ============ -->
+    <section class="new-sec" id="nuevos">
+      <div class="new-head">
+        <div>
+          <p class="eyebrow">Recién llegados</p>
+          <h2>Lo <em>nuevo</em> en la tienda</h2>
+        </div>
+        <div class="arrows">
+          <button class="arrow" data-dir="-1" aria-label="Anteriores">←</button>
+          <button class="arrow" data-dir="1" aria-label="Siguientes">→</button>
+        </div>
+      </div>
+      <div class="row" id="nuevosRow"></div>
     </section>
 
     <!-- ============ Marcas ============ -->
@@ -115,11 +164,45 @@
       <div class="catalog" data-mode="decant"></div>
     </section>
 
+    <!-- ============ Kits ============ -->
+    <section class="catalog-sec kits-sec" id="kits">
+      <header class="sec-head">
+        <span class="sec-num">02</span>
+        <div class="sec-title">
+          <p class="eyebrow">Para regalar o regalarte</p>
+          <h2>Kits de decants</h2>
+          <p class="sec-lead">Tres decants juntos <strong id="kitLead">a mejor precio</strong>. Elige uno armado o arma el tuyo.</p>
+        </div>
+      </header>
+      <div class="kits-grid" id="kitsGrid"></div>
+
+      <div class="builder" id="builder">
+        <div class="builder-text">
+          <p class="eyebrow">Hazlo a tu gusto</p>
+          <h3>Arma tu propio kit</h3>
+          <p class="muted">Elige el tamaño y 3 perfumes. El precio de kit aparece al completar los tres.</p>
+          <div class="b-sizes" id="bSizes" role="group" aria-label="Tamaño de los decants">
+            <button data-size="3">3 ml</button><button data-size="5" class="active">5 ml</button><button data-size="10">10 ml</button>
+          </div>
+          <div class="b-slots">
+            <label><span>1</span><select aria-label="Perfume 1"></select></label>
+            <label><span>2</span><select aria-label="Perfume 2"></select></label>
+            <label><span>3</span><select aria-label="Perfume 3"></select></label>
+          </div>
+        </div>
+        <div class="builder-box">
+          <div class="b-preview" id="bPreview"></div>
+          <div class="b-total" id="bTotal"></div>
+          <button class="btn btn-block" id="bAdd" disabled>Agregar mi kit</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ Completos ============ -->
     <section class="catalog-sec sec-full band-green" id="completos">
       <svg class="band-deco" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="110"/></svg>
       <header class="sec-head">
-        <span class="sec-num">02</span>
+        <span class="sec-num">03</span>
         <div class="sec-title">
           <p class="eyebrow">Para quedártelo</p>
           <h2>Perfumes completos</h2>
@@ -205,6 +288,7 @@
 
   <script src="config.js"></script>
   <script src="catalogo.js"></script>
+  <script src="promos.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
