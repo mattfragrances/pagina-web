@@ -114,7 +114,7 @@
   // Foto real opcional: img/botellas/<id>.jpg|png|webp reemplaza la ilustración
   const noPhoto = new Set();
   const photoOk = {};
-  const EXTS = ["jpg", "png", "webp", "jpeg"];
+  const EXTS = ["webp", "png", "jpg", "jpeg"];
   function tryPhoto(p, holder, k = 0) {
     if (!holder || noPhoto.has(p.id)) return;
     if (photoOk[p.id]) return swapPhoto(p, holder, photoOk[p.id]);
