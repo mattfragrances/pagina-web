@@ -16,6 +16,10 @@
   const TIPO_ORDEN = { disenador: 0, arabe: 1, nicho: 2 };
   const PROMOS = window.PROMOS || {};
   const NEW = new Set(PROMOS.nuevos || []);
+  const BEST = (PROMOS.masVendidos || []).filter((id) => byId[id]);
+  const bestRank = Object.fromEntries(BEST.map((id, k) => [id, k + 1]));
+  const badge = (p) => bestRank[p.id] ? `<span class="sticker top">#${bestRank[p.id]}<small>Top</small></span>`
+    : NEW.has(p.id) ? '<span class="sticker">Nuevo</span>' : `<span class="gender">${GENEROS[p.genero]}</span>`;
   const KIT_DESC = PROMOS.descuentoKit || 0;
 
   /* ================= Modo claro / oscuro ================= */
@@ -143,7 +147,7 @@
       return `<article class="card card-decant reveal" style="${style}" data-id="${p.id}" data-mode="decant">
         <div class="visual">
           <span class="kind">Decant</span>
-          ${NEW.has(p.id) ? '<span class="sticker">Nuevo</span>' : `<span class="gender">${GENEROS[p.genero]}</span>`}
+          ${badge(p)}
           ${bottleSVG(p)}
           ${decantSVG(p, size)}
         </div>
@@ -162,7 +166,7 @@
     return `<article class="card card-full reveal" style="${style}" data-id="${p.id}" data-mode="completo">
       <div class="visual">
         <span class="kind">Botella ${p.ml} ml</span>
-        ${NEW.has(p.id) ? '<span class="sticker">Nuevo</span>' : `<span class="gender">${GENEROS[p.genero]}</span>`}
+        ${badge(p)}
         ${bottleSVG(p)}
       </div>
       <div class="body">
@@ -352,43 +356,88 @@
     });
   }
 
-  // Carrusel de la portada
-  const FEATURED = ["lattafa-khamrah", "dior-sauvage-eau-de-parfum", "versace-eros-edt", "jean-paul-gaultier-le-male-elixir", "afnan-9am-dive", "armaf-odyssey-mandarin-sky"]
-    .map((id) => byId[id]).filter(Boolean);
+  // Carrusel de la portada: los más vendidos (se puede deslizar)
+  let FEATURED = BEST.map((id) => byId[id]).filter((p) => p.decant).slice(0, 6);
+  if (!FEATURED.length) FEATURED = DECANTS.slice(0, 6);
   let heroIdx = 0, heroTimer;
-  function showHero(i) {
+  function showHero(i, dir = 1) {
     heroIdx = (i + FEATURED.length) % FEATURED.length;
     const p = FEATURED[heroIdx];
-    $("#heroSlide").innerHTML = `<div class="slide"><div class="float f1">${bottleSVG(p)}</div><div class="float f2">${decantSVG(p, "10")}</div></div>`;
+    $("#heroSlide").innerHTML = `<div class="slide ${dir < 0 ? "from-left" : ""}"><div class="float f1">${bottleSVG(p)}</div><div class="float f2">${decantSVG(p, "10")}</div></div>`;
     tryPhoto(p, $("#heroSlide"));
     $("#heroGlow").style.setProperty("--tint", p.liquido);
-    $("#heroCaption").innerHTML = `<span class="cap-brand">${p.marca}</span><span class="cap-name">${p.nombre}</span><span class="cap-price">Decant desde <b>${money(p.decant["3"])}</b> →</span>`;
+    const rank = bestRank[p.id];
+    $("#heroCaption").innerHTML = `<span class="cap-brand">${rank ? `#${rank} más vendido · ` : ""}${p.marca}</span><span class="cap-name">${p.nombre}</span><span class="cap-price">Decant desde <b>${money(p.decant["3"])}</b> · Ver →</span>`;
     $$("#heroDots button").forEach((b, k) => b.classList.toggle("active", k === heroIdx));
   }
   function startHero() {
     clearInterval(heroTimer);
-    if (!reduceMotion) heroTimer = setInterval(() => showHero(heroIdx + 1), 4000);
+    if (!reduceMotion) heroTimer = setInterval(() => showHero(heroIdx + 1), 4500);
   }
   $("#heroDots").innerHTML = FEATURED.map((p, k) => `<button role="tab" aria-label="${p.nombre}" data-k="${k}"></button>`).join("");
   $("#heroDots").addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (b) { showHero(+b.dataset.k); startHero(); }
+    if (b) { const k = +b.dataset.k; showHero(k, k < heroIdx ? -1 : 1); startHero(); }
   });
+  $$(".hero-nav").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const d = +b.dataset.dir;
+    showHero(heroIdx + d, d);
+    startHero();
+  }));
   $("#heroCaption").addEventListener("click", () => goDecant(FEATURED[heroIdx].nombre));
-  const stage = $("#heroStage");
-  if (!reduceMotion && matchMedia("(pointer: fine)").matches) {
-    stage.addEventListener("pointermove", (e) => {
+
+  const stage = $("#heroStage"), slideEl = $("#heroSlide");
+  const finePointer = matchMedia("(pointer: fine)").matches;
+  let drag = null;
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".hero-nav")) return;
+    drag = { x: e.clientX, id: e.pointerId };
+    clearInterval(heroTimer);
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (drag) {
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 4) {
+        try { stage.setPointerCapture(drag.id); } catch {}
+        stage.classList.add("dragging");
+        slideEl.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
+        slideEl.style.opacity = String(1 - Math.min(0.6, Math.abs(dx) / 360));
+      }
+      return;
+    }
+    if (finePointer && !reduceMotion) {
       const r = stage.getBoundingClientRect();
       const mx = (e.clientX - r.left) / r.width - 0.5, my = (e.clientY - r.top) / r.height - 0.5;
-      $("#heroSlide").style.transform = `rotateY(${mx * 14}deg) rotateX(${-my * 10}deg) translate(${mx * 10}px, ${my * 8}px)`;
-    });
-    stage.addEventListener("pointerleave", () => ($("#heroSlide").style.transform = ""));
-  }
+      slideEl.style.transform = `rotateY(${mx * 14}deg) rotateX(${-my * 10}deg) translate(${mx * 10}px, ${my * 8}px)`;
+    }
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    drag = null;
+    stage.classList.toggle("dragging", false);
+    slideEl.style.transform = "";
+    slideEl.style.opacity = "";
+    if (Math.abs(dx) > 45) showHero(heroIdx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    startHero();
+  };
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+  stage.addEventListener("pointerleave", (e) => { if (drag) endDrag(e); else slideEl.style.transform = ""; });
+  stage.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const d = e.key === "ArrowRight" ? 1 : -1; showHero(heroIdx + d, d); startHero(); }
+  });
 
   // Ilustraciones de las tarjetas "¿Qué buscas?"
   const pick = (ids) => ids.map((id) => byId[id]).filter(Boolean);
   $("#artDecants").innerHTML = pick(["afnan-9am-dive", "lattafa-khamrah", "armaf-odyssey-mandarin-sky"])
     .map((p, i) => decantSVG(p, SIZES[i])).join("");
+  const BOW = '<svg class="bow" viewBox="0 0 60 40" aria-hidden="true"><path d="M30 20C20 4 4 6 6 18c2 10 16 6 24 2Zm0 0c10-16 26-14 24-2-2 10-16 6-24 2Z"/><path d="M30 20l-8 18M30 20l8 18"/><circle cx="30" cy="20" r="4"/></svg>';
+  $("#artKits").innerHTML = pick(["jean-paul-gaultier-le-male-elixir", "lattafa-khamrah", "afnan-9pm"])
+    .map((p) => decantSVG(p, "5")).join("") + BOW;
+  $("#quizArt").innerHTML = pick(["afnan-9am-dive", "lancome-la-vie-est-belle", "lattafa-khamrah", "dior-sauvage-eau-de-parfum", "rabanne-invictus-elixir"])
+    .map((p) => bottleSVG(p)).join("");
   $("#artFull").innerHTML = pick(["dior-sauvage-eau-de-parfum", "lancome-la-vie-est-belle", "jean-paul-gaultier-le-male-elixir"])
     .map((p) => bottleSVG(p)).join("");
 
@@ -483,6 +532,21 @@
     if (tick()) setInterval(tick, 1000);
   }
 
+  /* ================= Más vendidos ================= */
+  if (!BEST.length) {
+    $("#mas-vendidos").hidden = true;
+    $$('a[href="#mas-vendidos"]').forEach((a) => (a.hidden = true));
+  } else {
+    const row = $("#bestRow");
+    row.innerHTML = BEST.map((id, i) => cardHTML(byId[id], byId[id].decant ? "decant" : "completo", i)).join("");
+    $$(".card", row).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
+    observe(row);
+  }
+  $$(".arrow[data-row]").forEach((b) => b.addEventListener("click", () => {
+    const row = document.getElementById(b.dataset.row);
+    if (row) row.scrollBy({ left: +b.dataset.dir * row.clientWidth * 0.8, behavior: smooth });
+  }));
+
   /* ================= Recién llegados ================= */
   const nuevos = [...NEW].map((id) => byId[id]).filter(Boolean);
   if (!nuevos.length) {
@@ -493,8 +557,7 @@
     row.innerHTML = nuevos.map((p, i) => cardHTML(p, p.decant ? "decant" : "completo", i)).join("");
     $$(".card", row).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
     observe(row);
-    $$("#nuevos .arrow").forEach((b) => b.addEventListener("click", () =>
-      row.scrollBy({ left: +b.dataset.dir * row.clientWidth * 0.8, behavior: smooth })));
+
   }
 
   /* ================= Kits ================= */
@@ -560,6 +623,16 @@
     spray($("#bPreview .decant:nth-child(2)"), byId[items[1][0]].liquido);
   });
   renderBuilder();
+
+  /* ================= Botón flotante del quiz ================= */
+  const fab = $("#quizFab");
+  let quizVisible = false, heroVisible = true;
+  function syncFab() { fab.classList.toggle("show", !heroVisible && !quizVisible && qStep < QUESTIONS.length); }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([en]) => { quizVisible = en.isIntersecting; syncFab(); }, { threshold: 0.15 }).observe($("#quiz"));
+    new IntersectionObserver(([en]) => { heroVisible = en.isIntersecting; syncFab(); }).observe($(".hero"));
+  }
+  fab.addEventListener("click", (e) => { e.preventDefault(); $("#quiz").scrollIntoView({ behavior: smooth }); });
 
   /* ================= Pedido ================= */
   const validItem = (i) => (i.k === "k" ? kitOk(i.items) : byId[i.id] && (i.k === "c" || byId[i.id].decant));

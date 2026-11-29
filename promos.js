@@ -29,6 +29,12 @@ window.PROMOS = {
       items: [["lattafa-ramz", "3"], ["emper-stallion-53", "3"], ["assala-saphir", "3"]] },
   ],
 
+  // Más vendidos, en orden (#1, #2, ...). Los primeros con decant salen en la portada.
+  masVendidos: [
+    "lattafa-khamrah", "dior-sauvage-eau-de-parfum", "jean-paul-gaultier-le-male-elixir", "versace-eros-edt",
+    "armaf-club-de-nuit-intense-man", "afnan-9pm", "lattafa-asad", "rabanne-invictus-elixir",
+  ],
+
   // Recién llegados: ids de catalogo.js (salen con la etiqueta "Nuevo")
   nuevos: [
     "french-avenue-vulcan-feu", "bharara-green-phantom", "xerjoff-torino-21",

@@ -19,11 +19,11 @@
   <header class="topbar">
     <a class="logo" href="#">Matt <em>Fragstore</em></a>
     <nav class="nav">
-      <a href="#nuevos">Nuevos</a>
-      <a href="#decants">Decants</a>
+      <a href="#mas-vendidos">Más vendidos</a>
       <a href="#kits">Kits</a>
+      <a href="#decants">Decants</a>
       <a href="#completos">Completos</a>
-      <a href="#quiz">Encuentra tu perfume</a>
+      <a href="#quiz" class="nav-quiz">✦ Encuentra tu perfume</a>
     </nav>
     <div class="top-actions">
       <button class="theme-btn" id="themeBtn" aria-label="Cambiar a modo oscuro" title="Modo claro / oscuro">
@@ -47,8 +47,9 @@
         <p class="lead">Un <strong>decant</strong> es una porción del perfume en un atomizador pequeño. Lo usas unos días, y si te enamora, te conseguimos la botella completa.</p>
         <div class="hero-cta">
           <a class="btn" href="#decants">Ver decants</a>
-          <a class="btn btn-line" href="#completos">Ver botellas completas</a>
+          <a class="btn btn-line" href="#kits">Ver kits</a>
         </div>
+        <a class="quiz-link" href="#quiz"><span class="ql-star">✦</span> ¿No sabes cuál elegir? <b>Haz el quiz de 30 segundos →</b></a>
         <dl class="stats">
           <div><dt><span data-count="69">0</span></dt><dd>perfumes en decant</dd></div>
           <div><dt><span data-count="150">0</span>+</dt><dd>botellas bajo pedido</dd></div>
@@ -57,12 +58,15 @@
       </div>
 
       <div class="hero-art">
-        <div class="arch" id="heroStage" aria-hidden="true">
-          <div class="glow" id="heroGlow"></div>
-          <div class="parallax" id="heroSlide"></div>
-          <svg class="spark s1" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"/></svg>
-          <svg class="spark s2" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"/></svg>
-          <svg class="spark s3" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"/></svg>
+        <p class="hero-label"><span>✦</span> Los más vendidos</p>
+        <div class="arch" id="heroStage" aria-roledescription="carrusel" aria-label="Perfumes más vendidos">
+          <div class="glow" id="heroGlow" aria-hidden="true"></div>
+          <div class="parallax" id="heroSlide" aria-hidden="true"></div>
+          <button class="hero-nav prev" data-dir="-1" aria-label="Perfume anterior">‹</button>
+          <button class="hero-nav next" data-dir="1" aria-label="Siguiente perfume">›</button>
+          <svg aria-hidden="true" class="spark s1" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"/></svg>
+          <svg aria-hidden="true" class="spark s2" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"/></svg>
+          <svg aria-hidden="true" class="spark s3" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"/></svg>
         </div>
         <svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
           <defs><path id="sealPath" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs>
@@ -72,26 +76,71 @@
         </svg>
         <button class="hero-caption" id="heroCaption" type="button"></button>
         <div class="hero-dots" id="heroDots" role="tablist" aria-label="Perfumes destacados"></div>
+        <p class="swipe-hint" aria-hidden="true">← desliza →</p>
       </div>
+    </section>
+
+    <!-- ============ Más vendidos ============ -->
+    <section class="new-sec best-sec" id="mas-vendidos">
+      <div class="new-head">
+        <div>
+          <p class="eyebrow">Lo que más se pide</p>
+          <h2>Los más <em>vendidos</em></h2>
+        </div>
+        <div class="arrows">
+          <button class="arrow" data-row="bestRow" data-dir="-1" aria-label="Anteriores">←</button>
+          <button class="arrow" data-row="bestRow" data-dir="1" aria-label="Siguientes">→</button>
+        </div>
+      </div>
+      <div class="row" id="bestRow"></div>
+    </section>
+
+    <!-- ============ Quiz ============ -->
+    <section class="quiz-sec" id="quiz">
+      <svg class="quiz-deco" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="140"/><circle cx="200" cy="200" r="90"/></svg>
+      <div class="quiz-layout">
+        <div class="quiz-intro">
+          <p class="eyebrow">¿No sabes cuál elegir?</p>
+          <h2>Encuentra tu perfume <em>ideal</em></h2>
+          <p class="quiz-lead">No necesitas saber de perfumes. Responde 3 preguntas y te decimos cuáles van contigo.</p>
+          <ul class="quiz-points">
+            <li><b>3</b><span>preguntas</span></li>
+            <li><b>30</b><span>segundos</span></li>
+            <li><b>4</b><span>recomendaciones</span></li>
+          </ul>
+          <div class="quiz-art" id="quizArt" aria-hidden="true"></div>
+        </div>
+        <div class="quiz" id="quizBox"></div>
+      </div>
+      <div class="grid quiz-results" id="quizResults"></div>
     </section>
 
     <!-- ============ ¿Qué buscas? ============ -->
     <section class="choose" aria-label="¿Qué quieres comprar?">
+      <a class="choice choice-kit" href="#kits">
+        <div class="choice-art" id="artKits" aria-hidden="true"></div>
+        <div class="choice-text">
+          <span class="tagline">Para regalar</span>
+          <h3>Kits</h3>
+          <p>Tres decants juntos <strong>a mejor precio</strong>. Armados o a tu gusto.</p>
+          <span class="choice-cta">Ver kits <i>→</i></span>
+        </div>
+      </a>
       <a class="choice choice-decant" href="#decants">
         <div class="choice-art" id="artDecants" aria-hidden="true"></div>
         <div class="choice-text">
-          <span class="tagline">01 · Para probar</span>
+          <span class="tagline">Para probar</span>
           <h3>Decants</h3>
-          <p>Atomizadores de <strong>3, 5 y 10 ml</strong> con precio fijo. Ideal para conocer un perfume sin gastar en la botella.</p>
-          <span class="choice-cta">Ver decants · desde $60 <i>→</i></span>
+          <p>Atomizadores de <strong>3, 5 y 10 ml</strong> con precio fijo.</p>
+          <span class="choice-cta">Desde $60 <i>→</i></span>
         </div>
       </a>
       <a class="choice choice-full" href="#completos">
         <div class="choice-art" id="artFull" aria-hidden="true"></div>
         <div class="choice-text">
-          <span class="tagline">03 · Para quedártelo</span>
-          <h3>Perfumes completos</h3>
-          <p>La <strong>botella completa</strong>, bajo pedido. Te cotizamos precio y tiempo de entrega por WhatsApp.</p>
+          <span class="tagline">Para quedártelo</span>
+          <h3>Botellas completas</h3>
+          <p>Bajo pedido. Te <strong>cotizamos</strong> por WhatsApp.</p>
           <span class="choice-cta">Ver botellas <i>→</i></span>
         </div>
       </a>
@@ -126,48 +175,10 @@
       </div>
     </section>
 
-    <!-- ============ Recién llegados ============ -->
-    <section class="new-sec" id="nuevos">
-      <div class="new-head">
-        <div>
-          <p class="eyebrow">Recién llegados</p>
-          <h2>Lo <em>nuevo</em> en la tienda</h2>
-        </div>
-        <div class="arrows">
-          <button class="arrow" data-dir="-1" aria-label="Anteriores">←</button>
-          <button class="arrow" data-dir="1" aria-label="Siguientes">→</button>
-        </div>
-      </div>
-      <div class="row" id="nuevosRow"></div>
-    </section>
-
-    <!-- ============ Marcas ============ -->
-    <div class="marquee" aria-label="Marcas">
-      <div class="marquee-track" id="marquee"></div>
-    </div>
-
-    <!-- ============ Decants ============ -->
-    <section class="catalog-sec sec-decants" id="decants">
-      <header class="sec-head">
-        <span class="sec-num">01</span>
-        <div class="sec-title">
-          <p class="eyebrow">Para probar</p>
-          <h2>Decants</h2>
-          <p class="sec-lead">Elige el perfume y el tamaño. El precio de cada tamaño está a la vista.</p>
-        </div>
-        <ul class="facts">
-          <li><b>3 ml</b><span>≈ 30 usos</span></li>
-          <li><b>5 ml</b><span>≈ 50 usos</span></li>
-          <li><b>10 ml</b><span>≈ 100 usos</span></li>
-        </ul>
-      </header>
-      <div class="catalog" data-mode="decant"></div>
-    </section>
-
     <!-- ============ Kits ============ -->
     <section class="catalog-sec kits-sec" id="kits">
       <header class="sec-head">
-        <span class="sec-num">02</span>
+        <span class="sec-num">01</span>
         <div class="sec-title">
           <p class="eyebrow">Para regalar o regalarte</p>
           <h2>Kits de decants</h2>
@@ -198,6 +209,44 @@
       </div>
     </section>
 
+    <!-- ============ Marcas ============ -->
+    <div class="marquee" aria-label="Marcas">
+      <div class="marquee-track" id="marquee"></div>
+    </div>
+
+    <!-- ============ Decants ============ -->
+    <section class="catalog-sec sec-decants" id="decants">
+      <header class="sec-head">
+        <span class="sec-num">02</span>
+        <div class="sec-title">
+          <p class="eyebrow">Para probar</p>
+          <h2>Decants</h2>
+          <p class="sec-lead">Elige el perfume y el tamaño. El precio de cada tamaño está a la vista.</p>
+        </div>
+        <ul class="facts">
+          <li><b>3 ml</b><span>≈ 30 usos</span></li>
+          <li><b>5 ml</b><span>≈ 50 usos</span></li>
+          <li><b>10 ml</b><span>≈ 100 usos</span></li>
+        </ul>
+      </header>
+      <div class="catalog" data-mode="decant"></div>
+    </section>
+
+    <!-- ============ Recién llegados ============ -->
+    <section class="new-sec" id="nuevos">
+      <div class="new-head">
+        <div>
+          <p class="eyebrow">Recién llegados</p>
+          <h2>Lo <em>nuevo</em> en la tienda</h2>
+        </div>
+        <div class="arrows">
+          <button class="arrow" data-row="nuevosRow" data-dir="-1" aria-label="Anteriores">←</button>
+          <button class="arrow" data-row="nuevosRow" data-dir="1" aria-label="Siguientes">→</button>
+        </div>
+      </div>
+      <div class="row" id="nuevosRow"></div>
+    </section>
+
     <!-- ============ Completos ============ -->
     <section class="catalog-sec sec-full band-green" id="completos">
       <svg class="band-deco" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="110"/></svg>
@@ -215,17 +264,6 @@
         </ul>
       </header>
       <div class="catalog" data-mode="completo"></div>
-    </section>
-
-    <!-- ============ Quiz ============ -->
-    <section class="quiz-sec" id="quiz">
-      <div class="quiz-head">
-        <p class="eyebrow">¿No sabes cuál elegir?</p>
-        <h2>Encuentra tu perfume <em>ideal</em></h2>
-        <p class="muted">Tres preguntas, treinta segundos.</p>
-      </div>
-      <div class="quiz" id="quizBox"></div>
-      <div class="grid quiz-results" id="quizResults"></div>
     </section>
 
     <!-- ============ Cómo pedir + Preguntas ============ -->
@@ -283,6 +321,8 @@
       <a class="btn btn-block" id="sendOrder" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
     </div>
   </aside>
+
+  <a class="quiz-fab" id="quizFab" href="#quiz"><span>✦</span> ¿Cuál perfume es para mí?</a>
 
   <div class="toast" id="toast" role="status"></div>
 
