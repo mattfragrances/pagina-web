@@ -140,6 +140,42 @@
       </div>
     </section>
 
+    <!-- ============ Kits ============ -->
+    <section class="catalog-sec kits-sec" id="kits">
+      <header class="sec-head">
+        <span class="sec-num">01</span>
+        <div class="sec-title">
+          <p class="eyebrow">Para regalar o regalarte</p>
+          <h2>Kits de decants</h2>
+          <p class="sec-lead">Arma tu kit con 3 decants <strong id="kitLead">a mejor precio</strong>, o elige uno ya armado.</p>
+        </div>
+      </header>
+      <div class="builder" id="builder">
+        <div class="builder-text">
+          <p class="eyebrow">Hazlo a tu gusto</p>
+          <h3>Arma tu propio kit</h3>
+          <p class="muted">Elige el tamaño y 3 perfumes. El precio de kit aparece al completar los tres.</p>
+          <div class="b-sizes" id="bSizes" role="group" aria-label="Tamaño de los decants">
+            <button data-size="3">3 ml</button><button data-size="5" class="active">5 ml</button><button data-size="10">10 ml</button>
+          </div>
+          <div class="b-slots">
+            <label><span>1</span><select aria-label="Perfume 1"></select></label>
+            <label><span>2</span><select aria-label="Perfume 2"></select></label>
+            <label><span>3</span><select aria-label="Perfume 3"></select></label>
+          </div>
+        </div>
+        <div class="builder-box">
+          <div class="b-preview" id="bPreview"></div>
+          <div class="b-total" id="bTotal"></div>
+          <button class="btn btn-block" id="bAdd" disabled>Agregar mi kit</button>
+        </div>
+      </div>
+
+      <p class="kits-sub">O elige uno ya armado</p>
+      <div class="kits-grid" id="kitsGrid"></div>
+
+    </section>
+
     <!-- ============ Más vendidos ============ -->
     <section class="new-sec best-sec" id="mas-vendidos">
       <div class="new-head">
@@ -175,38 +211,19 @@
       <div class="grid quiz-results" id="quizResults"></div>
     </section>
 
-    <!-- ============ Kits ============ -->
-    <section class="catalog-sec kits-sec" id="kits">
-      <header class="sec-head">
-        <span class="sec-num">01</span>
-        <div class="sec-title">
-          <p class="eyebrow">Para regalar o regalarte</p>
-          <h2>Kits de decants</h2>
-          <p class="sec-lead">Tres decants juntos <strong id="kitLead">a mejor precio</strong>. Elige uno armado o arma el tuyo.</p>
+    <!-- ============ Recién llegados ============ -->
+    <section class="new-sec" id="nuevos">
+      <div class="new-head">
+        <div>
+          <p class="eyebrow">Recién llegados</p>
+          <h2>Lo <em>nuevo</em> en la tienda</h2>
         </div>
-      </header>
-      <div class="kits-grid" id="kitsGrid"></div>
-
-      <div class="builder" id="builder">
-        <div class="builder-text">
-          <p class="eyebrow">Hazlo a tu gusto</p>
-          <h3>Arma tu propio kit</h3>
-          <p class="muted">Elige el tamaño y 3 perfumes. El precio de kit aparece al completar los tres.</p>
-          <div class="b-sizes" id="bSizes" role="group" aria-label="Tamaño de los decants">
-            <button data-size="3">3 ml</button><button data-size="5" class="active">5 ml</button><button data-size="10">10 ml</button>
-          </div>
-          <div class="b-slots">
-            <label><span>1</span><select aria-label="Perfume 1"></select></label>
-            <label><span>2</span><select aria-label="Perfume 2"></select></label>
-            <label><span>3</span><select aria-label="Perfume 3"></select></label>
-          </div>
-        </div>
-        <div class="builder-box">
-          <div class="b-preview" id="bPreview"></div>
-          <div class="b-total" id="bTotal"></div>
-          <button class="btn btn-block" id="bAdd" disabled>Agregar mi kit</button>
+        <div class="arrows">
+          <button class="arrow" data-row="nuevosRow" data-dir="-1" aria-label="Anteriores">←</button>
+          <button class="arrow" data-row="nuevosRow" data-dir="1" aria-label="Siguientes">→</button>
         </div>
       </div>
+      <div class="row" id="nuevosRow"></div>
     </section>
 
     <!-- ============ Marcas ============ -->
@@ -230,21 +247,6 @@
         </ul>
       </header>
       <div class="catalog" data-mode="decant"></div>
-    </section>
-
-    <!-- ============ Recién llegados ============ -->
-    <section class="new-sec" id="nuevos">
-      <div class="new-head">
-        <div>
-          <p class="eyebrow">Recién llegados</p>
-          <h2>Lo <em>nuevo</em> en la tienda</h2>
-        </div>
-        <div class="arrows">
-          <button class="arrow" data-row="nuevosRow" data-dir="-1" aria-label="Anteriores">←</button>
-          <button class="arrow" data-row="nuevosRow" data-dir="1" aria-label="Siguientes">→</button>
-        </div>
-      </div>
-      <div class="row" id="nuevosRow"></div>
     </section>
 
     <!-- ============ Completos ============ -->
