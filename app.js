@@ -2,14 +2,32 @@
   const ALL = window.PERFUMES || [];
   const CFG = window.CONFIG || {};
   const SIZES = ["3", "5", "10"];
+  const PAGE = 12;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const money = (n) => "$" + n.toLocaleString("es-MX");
   const byId = Object.fromEntries(ALL.map((p) => [p.id, p]));
   const DECANTS = ALL.filter((p) => p.decant);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const smooth = reduceMotion ? "auto" : "smooth";
   const FAMILIAS = { fresco: "Fresco", dulce: "Dulce", amaderado: "Amaderado", especiado: "Especiado", floral: "Floral" };
   const GENEROS = { H: "Hombre", M: "Mujer", U: "Unisex" };
+  const TIPOS = { disenador: "Diseñador", arabe: "Árabe", nicho: "Nicho" };
+  const TIPO_ORDEN = { disenador: 0, arabe: 1, nicho: 2 };
+
+  /* ================= Modo claro / oscuro ================= */
+  const root = document.documentElement;
+  const isDark = () => (root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+  function syncThemeBtn() {
+    $("#themeBtn").setAttribute("aria-label", isDark() ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+  }
+  $("#themeBtn").addEventListener("click", () => {
+    const next = isDark() ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem("mf-theme", next); } catch {}
+    syncThemeBtn();
+  });
+  syncThemeBtn();
 
   /* ================= Ilustraciones ================= */
   function shade(hex, amt) {
@@ -58,7 +76,7 @@
       ${stripes}
       ${s.extra || ""}
       <g fill="url(#${u}g)">${s.body}</g>
-      <g fill="none" stroke="rgba(0,0,0,.14)" stroke-width="1">${s.body}</g>
+      <g class="edge" fill="none" stroke-width="1">${s.body}</g>
       <g fill="url(#${u}m)">${s.cap}</g>
     </svg>`;
   }
@@ -75,12 +93,12 @@
       <rect x="18" y="2" width="8" height="6" rx="2" fill="url(#${u}m)"/>
       <rect x="12" y="7" width="20" height="25" rx="4" fill="url(#${u}m)"/>
       <rect x="13" y="31" width="18" height="8" rx="1" fill="url(#${u}m)"/>
-      <rect x="10" y="38" width="24" height="88" rx="11" fill="rgba(255,255,255,.7)"/>
+      <rect class="glass" x="10" y="38" width="24" height="88" rx="11"/>
       <g clip-path="url(#${u}c)">
         <rect class="lvl" x="10" y="38" width="24" height="88" fill="url(#${u}l)" style="transform:scaleY(${LEVEL[size]})"/>
         <rect x="13" y="38" width="4" height="88" fill="#fff" opacity=".28"/>
       </g>
-      <rect x="10" y="38" width="24" height="88" rx="11" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="1"/>
+      <rect class="edge" x="10" y="38" width="24" height="88" rx="11" fill="none" stroke-width="1"/>
       <rect x="10" y="66" width="24" height="16" fill="#fff" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>
       <text class="lbl" x="22" y="77" text-anchor="middle" font-size="7.5" font-family="Manrope, sans-serif" font-weight="700" fill="#222">${size} ml</text>
     </svg>`;
@@ -91,7 +109,7 @@
   const photoOk = {};
   const EXTS = ["jpg", "png", "webp", "jpeg"];
   function tryPhoto(p, holder, k = 0) {
-    if (noPhoto.has(p.id)) return;
+    if (!holder || noPhoto.has(p.id)) return;
     if (photoOk[p.id]) return swapPhoto(p, holder, photoOk[p.id]);
     if (k >= EXTS.length) { noPhoto.add(p.id); return; }
     const src = `img/botellas/${p.id}.${EXTS[k]}`;
@@ -115,17 +133,19 @@
   const famTag = (p) => `<span class="fam fam-${p.familia}">${FAMILIAS[p.familia]}</span>`;
 
   function cardHTML(p, mode, i = 0) {
-    const meta = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>`;
+    const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>`;
+    const style = `--d:${(i % 4) * 70}ms;--tint:${p.liquido}`;
     if (mode === "decant") {
       const size = selected[p.id] || "5";
-      return `<article class="card reveal" style="--d:${(i % 4) * 70}ms" data-id="${p.id}" data-mode="decant">
+      return `<article class="card card-decant reveal" style="${style}" data-id="${p.id}" data-mode="decant">
         <div class="visual">
-          <span class="tag">${GENEROS[p.genero]}</span>
+          <span class="kind">Decant</span>
+          <span class="gender">${GENEROS[p.genero]}</span>
           ${bottleSVG(p)}
           ${decantSVG(p, size)}
         </div>
         <div class="body">
-          <div>${meta}</div>
+          <div>${head}</div>
           <div class="sizes" role="group" aria-label="Tamaño del decant">
             ${SIZES.map((s) => `<button class="size${s === size ? " active" : ""}" data-size="${s}"><small>${s} ml</small><b>${money(p.decant[s])}</b></button>`).join("")}
           </div>
@@ -134,101 +154,133 @@
       </article>`;
     }
     const tryDecant = p.decant
-      ? `<button class="link" data-try>Pruébalo en decant desde ${money(p.decant["3"])}</button>`
-      : `<span class="muted small">Bajo pedido</span>`;
-    return `<article class="card full reveal" style="--d:${(i % 4) * 70}ms" data-id="${p.id}" data-mode="completo">
+      ? `<button class="link" data-try>¿Primero probarlo? Decant desde ${money(p.decant["3"])}</button>`
+      : "";
+    return `<article class="card card-full reveal" style="${style}" data-id="${p.id}" data-mode="completo">
       <div class="visual">
-        <span class="tag">${GENEROS[p.genero]}</span>
+        <span class="kind">Botella ${p.ml} ml</span>
+        <span class="gender">${GENEROS[p.genero]}</span>
         ${bottleSVG(p)}
       </div>
       <div class="body">
-        <div>${meta}<p class="size-line">Botella de ${p.ml} ml</p></div>
+        <div>${head}<p class="sub">${TIPOS[p.tipo]} · Bajo pedido</p></div>
         <div class="full-foot">
           ${p.precio ? `<div class="price">${money(p.precio)}</div>` : ""}
-          <button class="btn add ${p.precio ? "" : "btn-soft"}" data-add>${p.precio ? "Agregar" : "Preguntar precio"}</button>
+          <button class="btn add ${p.precio ? "" : "btn-line"}" data-add>${p.precio ? "Agregar" : "Preguntar precio"}</button>
           ${tryDecant}
         </div>
       </div>
     </article>`;
   }
 
-  /* ================= Catálogo ================= */
-  const state = { mode: "decant", q: "", brand: "", fam: "", g: "", sort: "recomendados" };
+  const io = "IntersectionObserver" in window
+    ? new IntersectionObserver((entries) => entries.forEach((en) => {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      }), { rootMargin: "0px 0px -40px 0px" })
+    : null;
+  function observe(scope = document) {
+    $$(".reveal:not(.in)", scope).forEach((el) => (io && !reduceMotion ? io.observe(el) : el.classList.add("in")));
+  }
+
+  /* ================= Catálogos (uno por sección) ================= */
   const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const TIPO_ORDEN = { disenador: 0, arabe: 1, nicho: 2 };
-  const priceOf = (p) => (state.mode === "decant" ? p.decant["5"] : p.precio ?? Infinity);
 
-  $("#countDecant").textContent = `${DECANTS.length} perfumes · 3, 5 y 10 ml`;
-  $("#countCompleto").textContent = `${ALL.length} perfumes · bajo pedido`;
-
-  function fillBrands() {
-    const pool = state.mode === "decant" ? DECANTS : ALL;
+  function makeCatalog(el) {
+    const mode = el.dataset.mode;
+    const pool = mode === "decant" ? DECANTS : ALL;
+    const st = { q: "", brand: "", fam: "", g: "", sort: "recomendados", limit: PAGE };
+    const priceOf = (p) => (mode === "decant" ? p.decant["5"] : p.precio ?? Infinity);
     const brands = [...new Set(pool.map((p) => p.marca))].sort((a, b) => a.localeCompare(b, "es"));
-    if (!brands.includes(state.brand)) state.brand = "";
-    $("#brand").innerHTML = `<option value="">Todas las marcas</option>` + brands.map((b) => `<option${b === state.brand ? " selected" : ""}>${b}</option>`).join("");
-  }
+    // "Recomendados": mezcla marcas para que no salgan seguidas
+    const rank = {}, seen = {};
+    pool.forEach((p) => { rank[p.id] = seen[p.marca] = (seen[p.marca] ?? -1) + 1; });
 
-  function render() {
-    const q = norm(state.q.trim());
-    const pool = state.mode === "decant" ? DECANTS : ALL;
-    const list = pool.filter((p) =>
-      (!q || norm(p.marca + " " + p.nombre).includes(q)) &&
-      (!state.brand || p.marca === state.brand) &&
-      (!state.fam || p.familia === state.fam) &&
-      (!state.g || p.genero === state.g)
-    );
-    const sorters = {
-      recomendados: (a, b) => TIPO_ORDEN[a.tipo] - TIPO_ORDEN[b.tipo],
-      "precio-asc": (a, b) => priceOf(a) - priceOf(b),
-      "precio-desc": (a, b) => (priceOf(b) === Infinity ? -1 : priceOf(a) === Infinity ? 1 : priceOf(b) - priceOf(a)),
-      nombre: (a, b) => (a.marca + a.nombre).localeCompare(b.marca + b.nombre, "es"),
+    el.innerHTML = `
+      <div class="controls">
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input type="search" data-f="q" placeholder="${mode === "decant" ? "Buscar decant o marca" : "Buscar botella o marca"}" aria-label="Buscar">
+        </label>
+        <select data-f="brand" aria-label="Marca"><option value="">Todas las marcas</option>${brands.map((b) => `<option>${b}</option>`).join("")}</select>
+        <select data-f="sort" aria-label="Ordenar">
+          <option value="recomendados">Recomendados</option>
+          ${mode === "decant" ? '<option value="precio-asc">Menor precio</option><option value="precio-desc">Mayor precio</option>' : ""}
+          <option value="nombre">A – Z</option>
+        </select>
+      </div>
+      <div class="chip-rows">
+        <div class="chips" data-f="g" role="group" aria-label="Para quién">
+          ${[["", "Todos"], ["H", "Hombre"], ["M", "Mujer"], ["U", "Unisex"]].map(([v, t]) => `<button class="chip${v ? "" : " active"}" data-v="${v}">${t}</button>`).join("")}
+        </div>
+        <div class="chips" data-f="fam" role="group" aria-label="Aroma">
+          <button class="chip active" data-v="">Todos los aromas</button>
+          ${Object.entries(FAMILIAS).map(([v, t]) => `<button class="chip" data-v="${v}"><i class="dot fam-${v}"></i>${t}</button>`).join("")}
+        </div>
+      </div>
+      <p class="count small"></p>
+      <div class="grid"></div>
+      <p class="empty" hidden>No encontramos ese perfume. Escríbenos y te lo buscamos.</p>
+      <div class="more-wrap"><button class="btn btn-line more" hidden></button></div>`;
+
+    const grid = $(".grid", el), more = $(".more", el);
+
+    function filtered() {
+      const q = norm(st.q.trim());
+      const list = pool.filter((p) =>
+        (!q || norm(p.marca + " " + p.nombre).includes(q)) &&
+        (!st.brand || p.marca === st.brand) &&
+        (!st.fam || p.familia === st.fam) &&
+        (!st.g || p.genero === st.g)
+      );
+      const sorters = {
+        recomendados: (a, b) => rank[a.id] - rank[b.id] || TIPO_ORDEN[a.tipo] - TIPO_ORDEN[b.tipo],
+        "precio-asc": (a, b) => priceOf(a) - priceOf(b),
+        "precio-desc": (a, b) => priceOf(b) - priceOf(a),
+        nombre: (a, b) => (a.marca + a.nombre).localeCompare(b.marca + b.nombre, "es"),
+      };
+      return list.sort(sorters[st.sort]);
+    }
+
+    function render(keep) {
+      if (!keep) st.limit = PAGE;
+      const list = filtered();
+      const shown = list.slice(0, st.limit);
+      const from = keep ? grid.children.length : 0;
+      const html = shown.slice(from).map((p, i) => cardHTML(p, mode, i)).join("");
+      if (keep) grid.insertAdjacentHTML("beforeend", html);
+      else grid.innerHTML = html;
+      $$(".card", grid).slice(from).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
+      $(".empty", el).hidden = list.length > 0;
+      $(".count", el).textContent = `${list.length} perfume${list.length === 1 ? "" : "s"}${list.length > shown.length ? ` · mostrando ${shown.length}` : ""}`;
+      more.hidden = list.length <= shown.length;
+      more.textContent = `Ver más (${list.length - shown.length})`;
+      observe(grid);
+    }
+
+    $("[data-f=q]", el).addEventListener("input", (e) => { st.q = e.target.value; render(); });
+    $("[data-f=brand]", el).addEventListener("change", (e) => { st.brand = e.target.value; render(); });
+    $("[data-f=sort]", el).addEventListener("change", (e) => { st.sort = e.target.value; render(); });
+    $$(".chips", el).forEach((group) => group.addEventListener("click", (e) => {
+      const b = e.target.closest(".chip");
+      if (!b) return;
+      $$(".chip", group).forEach((c) => c.classList.toggle("active", c === b));
+      st[group.dataset.f] = b.dataset.v;
+      render();
+    }));
+    more.addEventListener("click", () => { st.limit += PAGE; render(true); });
+
+    render();
+    return {
+      search(q) { st.q = q; $("[data-f=q]", el).value = q; render(); },
+      brand(b) { st.brand = b; $("[data-f=brand]", el).value = b; render(); },
     };
-    if (sorters[state.sort]) list.sort(sorters[state.sort]);
-    const grid = $("#grid");
-    grid.innerHTML = list.map((p, i) => cardHTML(p, state.mode, i)).join("");
-    $("#empty").hidden = list.length > 0;
-    $("#resultCount").textContent = `${list.length} perfume${list.length === 1 ? "" : "s"}`;
-    $("#modeNote").innerHTML = state.mode === "decant"
-      ? "Elige el tamaño en cada perfume. El precio cambia según los mililitros."
-      : "Los perfumes completos se consiguen <strong>bajo pedido</strong>. Pregunta precio y tiempo de entrega; si no ves el que buscas, también te lo conseguimos.";
-    $$(".card", grid).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
-    observe(grid);
   }
 
-  function setMode(mode, scroll) {
-    state.mode = mode;
-    $$(".tab").forEach((t) => {
-      const on = t.dataset.mode === mode;
-      t.classList.toggle("active", on);
-      t.setAttribute("aria-selected", String(on));
-    });
-    moveInk();
-    fillBrands();
-    render();
-    if (scroll) $("#catalogo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
-  }
-  function moveInk() {
-    const t = $(".tab.active"), ink = $("#tabInk");
-    ink.style.width = t.offsetWidth + "px";
-    ink.style.transform = `translateX(${t.offsetLeft}px)`;
-  }
-  addEventListener("resize", moveInk);
+  const catalogs = {};
+  $$(".catalog").forEach((el) => (catalogs[el.dataset.mode] = makeCatalog(el)));
+  const goDecant = (name) => { catalogs.decant.search(name); $("#decants").scrollIntoView({ behavior: smooth }); };
 
-  $$(".tab").forEach((t) => t.addEventListener("click", () => setMode(t.dataset.mode)));
-  $$("[data-goto]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); setMode(a.dataset.goto, true); }));
-  $("#search").addEventListener("input", (e) => { state.q = e.target.value; render(); });
-  $("#brand").addEventListener("change", (e) => { state.brand = e.target.value; render(); });
-  $("#family").addEventListener("change", (e) => { state.fam = e.target.value; render(); });
-  $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
-  $("#genders").addEventListener("click", (e) => {
-    const b = e.target.closest(".chip");
-    if (!b) return;
-    $$("#genders .chip").forEach((c) => c.classList.toggle("active", c === b));
-    state.g = b.dataset.g;
-    render();
-  });
-
-  // Clics dentro de cualquier tarjeta (catálogo o resultados del quiz)
+  // Clics dentro de cualquier tarjeta (catálogos o quiz)
   document.addEventListener("click", (e) => {
     const card = e.target.closest(".card");
     if (!card) return;
@@ -243,11 +295,7 @@
       $("[data-add]", card).textContent = `Agregar · ${money(p.decant[size])}`;
       return;
     }
-    if (e.target.closest("[data-try]")) {
-      state.q = p.nombre; $("#search").value = p.nombre;
-      setMode("decant", true);
-      return;
-    }
+    if (e.target.closest("[data-try]")) return goDecant(p.nombre);
     if (e.target.closest("[data-add]")) {
       if (card.dataset.mode === "decant") {
         addToCart({ k: "d", id: p.id, size: selected[p.id] || "5" });
@@ -260,16 +308,6 @@
   });
 
   /* ================= Animaciones ================= */
-  // Aparición al hacer scroll
-  const io = "IntersectionObserver" in window
-    ? new IntersectionObserver((entries) => entries.forEach((en) => {
-        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
-      }), { rootMargin: "0px 0px -40px 0px" })
-    : null;
-  function observe(root = document) {
-    $$(".reveal:not(.in)", root).forEach((el) => (io && !reduceMotion ? io.observe(el) : el.classList.add("in")));
-  }
-
   // Bruma del atomizador al agregar un decant
   function spray(el, color) {
     if (!el || reduceMotion) return;
@@ -291,14 +329,12 @@
         { duration: 700 + Math.random() * 400, easing: "cubic-bezier(.2,.7,.3,1)" }
       ).onfinish = () => d.remove();
     }
-    el.animate([{ transform: "translateY(0)" }, { transform: "translateY(3px)" }, { transform: "translateY(0)" }], { duration: 250 });
   }
   function pop(el) {
     if (!el || reduceMotion) return;
     el.animate([{ transform: "scale(1)" }, { transform: "scale(1.06) rotate(-2deg)" }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
   }
 
-  // Contadores de la portada
   function countUp() {
     $$("[data-count]").forEach((el) => {
       const end = +el.dataset.count;
@@ -322,25 +358,20 @@
     const p = FEATURED[heroIdx];
     $("#heroSlide").innerHTML = `<div class="slide"><div class="float f1">${bottleSVG(p)}</div><div class="float f2">${decantSVG(p, "10")}</div></div>`;
     tryPhoto(p, $("#heroSlide"));
-    $("#heroGlow").style.background = `radial-gradient(circle, ${shade(p.liquido, 0.25)} 0%, transparent 65%)`;
-    $("#heroCaption").innerHTML = `<span class="muted small">${p.marca}</span><strong>${p.nombre}</strong><span class="small">Decant desde <b>${money(p.decant["3"])}</b></span>`;
+    $("#heroGlow").style.setProperty("--tint", p.liquido);
+    $("#heroCaption").innerHTML = `<span class="cap-brand">${p.marca}</span><span class="cap-name">${p.nombre}</span><span class="cap-price">Decant desde <b>${money(p.decant["3"])}</b> →</span>`;
     $$("#heroDots button").forEach((b, k) => b.classList.toggle("active", k === heroIdx));
   }
   function startHero() {
     clearInterval(heroTimer);
-    if (!reduceMotion) heroTimer = setInterval(() => showHero(heroIdx + 1), 3800);
+    if (!reduceMotion) heroTimer = setInterval(() => showHero(heroIdx + 1), 4000);
   }
   $("#heroDots").innerHTML = FEATURED.map((p, k) => `<button role="tab" aria-label="${p.nombre}" data-k="${k}"></button>`).join("");
   $("#heroDots").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (b) { showHero(+b.dataset.k); startHero(); }
   });
-  $("#heroCaption").addEventListener("click", () => {
-    const p = FEATURED[heroIdx];
-    state.q = p.nombre; $("#search").value = p.nombre;
-    setMode("decant", true);
-  });
-  // Efecto 3D siguiendo el mouse
+  $("#heroCaption").addEventListener("click", () => goDecant(FEATURED[heroIdx].nombre));
   const stage = $("#heroStage");
   if (!reduceMotion && matchMedia("(pointer: fine)").matches) {
     stage.addEventListener("pointermove", (e) => {
@@ -351,16 +382,21 @@
     stage.addEventListener("pointerleave", () => ($("#heroSlide").style.transform = ""));
   }
 
+  // Ilustraciones de las tarjetas "¿Qué buscas?"
+  const pick = (ids) => ids.map((id) => byId[id]).filter(Boolean);
+  $("#artDecants").innerHTML = pick(["afnan-9am-dive", "lattafa-khamrah", "armaf-odyssey-mandarin-sky"])
+    .map((p, i) => decantSVG(p, SIZES[i])).join("");
+  $("#artFull").innerHTML = pick(["dior-sauvage-eau-de-parfum", "lancome-la-vie-est-belle", "jean-paul-gaultier-le-male-elixir"])
+    .map((p) => bottleSVG(p)).join("");
+
   // Marcas en movimiento
-  const brandsAll = [...new Set(ALL.map((p) => p.marca))];
-  const brandRow = brandsAll.map((b) => `<span>${b}</span>`).join("");
+  const brandRow = [...new Set(ALL.map((p) => p.marca))].map((b) => `<span>${b}</span><i>✦</i>`).join("");
   $("#marquee").innerHTML = brandRow + brandRow;
   $("#marquee").addEventListener("click", (e) => {
     const s = e.target.closest("span");
     if (!s) return;
-    setMode("completo");
-    state.brand = s.textContent; fillBrands(); render();
-    $("#catalogo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    catalogs.completo.brand(s.textContent);
+    $("#completos").scrollIntoView({ behavior: smooth });
   });
 
   /* ================= Quiz ================= */
@@ -379,20 +415,20 @@
   let qStep = 0;
   function renderQuiz() {
     const box = $("#quizBox");
+    box.classList.remove("q-anim"); void box.offsetWidth; box.classList.add("q-anim");
     if (qStep >= QUESTIONS.length) {
-      box.innerHTML = `<div class="q-done"><strong>¡Listo! Esto es lo que te recomendamos probar:</strong><button class="link" id="quizReset">Volver a empezar</button></div>`;
+      box.innerHTML = `<div class="q-done"><p class="q-title">Te recomendamos probar estos</p><button class="link" id="quizReset">↺ Volver a empezar</button></div>`;
       $("#quizReset").onclick = () => { qStep = 0; for (const k in answers) delete answers[k]; $("#quizResults").innerHTML = ""; renderQuiz(); };
       showResults();
       return;
     }
     const Q = QUESTIONS[qStep];
-    box.innerHTML = `<div class="q-progress"><span style="width:${(qStep / QUESTIONS.length) * 100}%"></span></div>
+    box.innerHTML = `<div class="q-progress">${QUESTIONS.map((_, k) => `<span class="${k <= qStep ? "on" : ""}"></span>`).join("")}</div>
       <p class="q-count">Pregunta ${qStep + 1} de ${QUESTIONS.length}</p>
-      <h3 class="q-title">${Q.q}</h3>
-      <div class="q-opts">${Q.opts.map(([v, t]) => `<button class="q-opt${Q.key === "f" ? " fam-opt fam-" + v : ""}" data-v="${v}">${t}</button>`).join("")}</div>
+      <p class="q-title">${Q.q}</p>
+      <div class="q-opts">${Q.opts.map(([v, t]) => `<button class="q-opt" data-v="${v}">${Q.key === "f" ? `<i class="dot fam-${v}"></i>` : ""}${t}</button>`).join("")}</div>
       ${qStep ? `<button class="link q-back">← Atrás</button>` : ""}`;
-    box.classList.remove("q-anim"); void box.offsetWidth; box.classList.add("q-anim");
-    $$(".q-opt", box).forEach((b) => b.onclick = () => { answers[Q.key] = b.dataset.v; qStep++; renderQuiz(); });
+    $$(".q-opt", box).forEach((b) => (b.onclick = () => { answers[Q.key] = b.dataset.v; qStep++; renderQuiz(); }));
     const back = $(".q-back", box);
     if (back) back.onclick = () => { qStep--; renderQuiz(); };
   }
@@ -424,9 +460,8 @@
     else cart.push({ ...item, qty: 1 });
     save();
     renderCart();
-    const badge = $("#cartCount");
-    if (!reduceMotion) badge.animate([{ transform: "scale(1)" }, { transform: "scale(1.5)" }, { transform: "scale(1)" }], { duration: 400 });
-    toast(`${byId[item.id].nombre} agregado`);
+    if (!reduceMotion) $("#cartCount").animate([{ transform: "scale(1)" }, { transform: "scale(1.5)" }, { transform: "scale(1)" }], { duration: 400 });
+    toast(`${byId[item.id].nombre} agregado al pedido`);
   }
 
   function renderCart() {
@@ -436,16 +471,16 @@
     $("#cartCount").textContent = count;
     $("#cartTotal").textContent = money(total);
     $("#quoteNote").hidden = !toQuote;
-    $("#quoteNote").textContent = `+ ${toQuote} perfume${toQuote === 1 ? "" : "s"} completo${toQuote === 1 ? "" : "s"} por cotizar`;
+    $("#quoteNote").textContent = `+ ${toQuote} botella${toQuote === 1 ? "" : "s"} completa${toQuote === 1 ? "" : "s"} por cotizar`;
     $("#cartList").innerHTML = cart.length
       ? cart.map((i, k) => {
           const p = byId[i.id], u = unitPrice(i);
           return `<li>
-            <div><div class="ci-name">${p.marca} ${p.nombre}</div><div class="ci-sub">${itemLabel(i)} · ${u ? money(u) : "precio por confirmar"}</div></div>
+            <div><span class="ci-kind ${i.k === "d" ? "is-decant" : "is-full"}">${i.k === "d" ? "Decant" : "Completo"}</span><div class="ci-name">${p.marca} ${p.nombre}</div><div class="ci-sub">${itemLabel(i)} · ${u ? money(u) : "precio por confirmar"}</div></div>
             <div class="qty"><button data-k="${k}" data-d="-1" aria-label="Quitar uno">−</button><span>${i.qty}</span><button data-k="${k}" data-d="1" aria-label="Agregar uno">+</button></div>
           </li>`;
         }).join("")
-      : `<li class="cart-empty">Tu pedido está vacío.</li>`;
+      : `<li class="cart-empty">Tu pedido está vacío.<br><small>Agrega decants o botellas para empezar.</small></li>`;
 
     const send = $("#sendOrder");
     const phone = (CFG.whatsapp || "").replace(/\D/g, "");
@@ -458,7 +493,7 @@
         const p = byId[i.id], u = unitPrice(i);
         return `• ${i.qty} × ${p.marca} ${p.nombre} – ${itemLabel(i)}${u ? ` (${money(u * i.qty)})` : " (¿precio?)"}`;
       });
-      const msg = `Hola, quiero hacer este pedido:\n${lines.join("\n")}\nTotal: ${money(total)}${toQuote ? " + perfumes por cotizar" : ""}`;
+      const msg = `Hola, quiero hacer este pedido:\n${lines.join("\n")}\nTotal: ${money(total)}${toQuote ? " + botellas por cotizar" : ""}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");
       send.textContent = "Enviar pedido por WhatsApp";
@@ -500,14 +535,11 @@
   const phone = (CFG.whatsapp || "").replace(/\D/g, "");
   if (phone) links.push(`<a href="https://wa.me/${phone}" target="_blank" rel="noopener">WhatsApp</a>`);
   if (CFG.instagram) links.push(`<a href="https://instagram.com/${CFG.instagram.replace(/^@/, "")}" target="_blank" rel="noopener">Instagram</a>`);
-  if (CFG.entregas) links.push(`<span class="muted">${CFG.entregas}</span>`);
+  if (CFG.entregas) links.push(`<span>${CFG.entregas}</span>`);
   $("#contactLinks").innerHTML = links.join("");
 
   if (FEATURED.length) { showHero(0); startHero(); }
   countUp();
-  fillBrands();
-  render();
-  moveInk();
   renderQuiz();
   renderCart();
   observe();

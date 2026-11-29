@@ -4,147 +4,175 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Matt Fragstore · Decants y perfumes</title>
-  <meta name="description" content="Decants de 3, 5 y 10 ml y perfumes completos de diseñador, nicho y árabes. Encuentra tu perfume ideal.">
+  <meta name="description" content="Decants de 3, 5 y 10 ml y perfumes completos bajo pedido. Prueba el perfume antes de comprar la botella.">
+  <script>try { const t = localStorage.getItem("mf-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="logo" href="#">Matt<span>Fragstore</span></a>
+    <a class="logo" href="#">Matt <em>Fragstore</em></a>
     <nav class="nav">
-      <a href="#catalogo" data-goto="decant">Decants</a>
-      <a href="#catalogo" data-goto="completo">Perfumes completos</a>
+      <a href="#decants">Decants</a>
+      <a href="#completos">Perfumes completos</a>
       <a href="#quiz">Encuentra tu perfume</a>
-      <a href="#preguntas">Preguntas</a>
+      <a href="#como-pedir">Cómo pedir</a>
     </nav>
-    <button class="cart-btn" id="cartOpen" aria-label="Ver mi pedido">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 7h12l-1 13H7L6 7Zm3 0a3 3 0 0 1 6 0"/></svg>
-      <span>Pedido</span>
-      <span class="badge" id="cartCount">0</span>
-    </button>
+    <div class="top-actions">
+      <button class="theme-btn" id="themeBtn" aria-label="Cambiar a modo oscuro" title="Modo claro / oscuro">
+        <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg>
+      </button>
+      <button class="cart-btn" id="cartOpen" aria-label="Ver mi pedido">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M6 7h12l-1 13H7L6 7Zm3 0a3 3 0 0 1 6 0"/></svg>
+        <span class="cart-label">Pedido</span>
+        <span class="badge" id="cartCount">0</span>
+      </button>
+    </div>
   </header>
 
   <main>
-    <!-- Portada -->
-    <section class="hero" id="hero">
+    <!-- ============ Portada ============ -->
+    <section class="hero">
       <div class="hero-text">
-        <span class="pill">Decants · Perfumes completos</span>
-        <h1>Tu próximo perfume, <span class="grad">en tamaño de prueba.</span></h1>
-        <p class="lead">Un <strong>decant</strong> es una porción del perfume en un atomizador pequeño. Lo usas varios días y decides si te gusta antes de comprar la botella completa, que también te conseguimos.</p>
+        <p class="eyebrow">Decants &amp; perfumes completos</p>
+        <h1>Prueba el perfume <span class="scribble">antes<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15C40 6 90 4 196 11M30 20c40-5 90-7 150-4"/></svg></span> de comprar la botella.</h1>
+        <p class="lead">Un <strong>decant</strong> es una porción del perfume en un atomizador pequeño. Lo usas unos días, y si te enamora, te conseguimos la botella completa.</p>
         <div class="hero-cta">
-          <a class="btn" href="#catalogo" data-goto="decant">Ver decants</a>
-          <a class="btn btn-ghost" href="#quiz">Encuentra tu perfume</a>
+          <a class="btn" href="#decants">Ver decants</a>
+          <a class="btn btn-line" href="#completos">Ver botellas completas</a>
         </div>
         <dl class="stats">
           <div><dt><span data-count="69">0</span></dt><dd>perfumes en decant</dd></div>
-          <div><dt><span data-count="150">0</span>+</dt><dd>perfumes completos</dd></div>
-          <div><dt>$<span data-count="60">0</span></dt><dd>decant desde</dd></div>
+          <div><dt><span data-count="150">0</span>+</dt><dd>botellas bajo pedido</dd></div>
+          <div><dt>$<span data-count="60">0</span></dt><dd>el decant más accesible</dd></div>
         </dl>
       </div>
+
       <div class="hero-art">
-        <div class="hero-stage" id="heroStage" aria-hidden="true">
+        <div class="arch" id="heroStage" aria-hidden="true">
           <div class="glow" id="heroGlow"></div>
           <div class="parallax" id="heroSlide"></div>
+          <svg class="spark s1" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"/></svg>
+          <svg class="spark s2" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"/></svg>
+          <svg class="spark s3" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"/></svg>
         </div>
-        <div class="hero-caption" id="heroCaption"></div>
+        <svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
+          <defs><path id="sealPath" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs>
+          <circle cx="60" cy="60" r="58" class="seal-bg"/>
+          <text><textPath href="#sealPath" textLength="286" lengthAdjust="spacingAndGlyphs">PRUEBA ANTES DE COMPRAR ✦ DECANTS ✦</textPath></text>
+          <path class="seal-star" d="M60 44c1 9 6 14 16 16-10 2-15 7-16 16-1-9-6-14-16-16 10-2 15-7 16-16Z"/>
+        </svg>
+        <button class="hero-caption" id="heroCaption" type="button"></button>
         <div class="hero-dots" id="heroDots" role="tablist" aria-label="Perfumes destacados"></div>
       </div>
     </section>
 
-    <!-- Marcas en movimiento -->
+    <!-- ============ ¿Qué buscas? ============ -->
+    <section class="choose" aria-label="¿Qué quieres comprar?">
+      <a class="choice choice-decant" href="#decants">
+        <div class="choice-art" id="artDecants" aria-hidden="true"></div>
+        <div class="choice-text">
+          <span class="tagline">01 · Para probar</span>
+          <h3>Decants</h3>
+          <p>Atomizadores de <strong>3, 5 y 10 ml</strong> con precio fijo. Ideal para conocer un perfume sin gastar en la botella.</p>
+          <span class="choice-cta">Ver decants · desde $60 <i>→</i></span>
+        </div>
+      </a>
+      <a class="choice choice-full" href="#completos">
+        <div class="choice-art" id="artFull" aria-hidden="true"></div>
+        <div class="choice-text">
+          <span class="tagline">02 · Para quedártelo</span>
+          <h3>Perfumes completos</h3>
+          <p>La <strong>botella completa</strong>, bajo pedido. Te cotizamos precio y tiempo de entrega por WhatsApp.</p>
+          <span class="choice-cta">Ver botellas <i>→</i></span>
+        </div>
+      </a>
+    </section>
+
+    <!-- ============ Marcas ============ -->
     <div class="marquee" aria-label="Marcas">
       <div class="marquee-track" id="marquee"></div>
     </div>
 
-    <!-- Cómo funciona -->
-    <section class="steps-wrap" id="como-funciona" aria-label="Cómo funciona">
-      <ol class="steps">
-        <li class="reveal"><span class="num">1</span><div><strong>Elige un perfume</strong><p>En decant para probar o la botella completa.</p></div></li>
-        <li class="reveal"><span class="num">2</span><div><strong>Escoge el tamaño</strong><p>3 ml para probar, 10 ml para disfrutarlo.</p></div></li>
-        <li class="reveal"><span class="num">3</span><div><strong>Pide por WhatsApp</strong><p>Te confirmamos precio, pago y entrega.</p></div></li>
-      </ol>
+    <!-- ============ Decants ============ -->
+    <section class="catalog-sec sec-decants" id="decants">
+      <header class="sec-head">
+        <span class="sec-num">01</span>
+        <div class="sec-title">
+          <p class="eyebrow">Para probar</p>
+          <h2>Decants</h2>
+          <p class="sec-lead">Elige el perfume y el tamaño. El precio de cada tamaño está a la vista.</p>
+        </div>
+        <ul class="facts">
+          <li><b>3 ml</b><span>≈ 30 usos</span></li>
+          <li><b>5 ml</b><span>≈ 50 usos</span></li>
+          <li><b>10 ml</b><span>≈ 100 usos</span></li>
+        </ul>
+      </header>
+      <div class="catalog" data-mode="decant"></div>
     </section>
 
-    <!-- Catálogo -->
-    <section class="catalogo" id="catalogo">
-      <div class="tabs" role="tablist" aria-label="Tipo de producto">
-        <button class="tab active" role="tab" data-mode="decant" aria-selected="true">
-          <span class="tab-title">Decants</span><span class="tab-sub" id="countDecant"></span>
-        </button>
-        <button class="tab" role="tab" data-mode="completo" aria-selected="false">
-          <span class="tab-title">Perfumes completos</span><span class="tab-sub" id="countCompleto"></span>
-        </button>
-        <span class="tab-ink" id="tabInk"></span>
-      </div>
-
-      <p class="mode-note" id="modeNote"></p>
-
-      <div class="toolbar">
-        <label class="search">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <input id="search" type="search" placeholder="Buscar perfume o marca" aria-label="Buscar">
-        </label>
-        <select id="brand" aria-label="Marca"><option value="">Todas las marcas</option></select>
-        <select id="family" aria-label="Aroma">
-          <option value="">Todos los aromas</option>
-          <option value="fresco">Fresco</option>
-          <option value="dulce">Dulce</option>
-          <option value="amaderado">Amaderado</option>
-          <option value="especiado">Especiado</option>
-          <option value="floral">Floral</option>
-        </select>
-        <select id="sort" aria-label="Ordenar">
-          <option value="recomendados">Recomendados</option>
-          <option value="precio-asc">Menor precio</option>
-          <option value="precio-desc">Mayor precio</option>
-          <option value="nombre">A – Z</option>
-        </select>
-      </div>
-      <div class="chips" id="genders" role="group" aria-label="Para quién">
-        <button class="chip active" data-g="">Todos</button>
-        <button class="chip" data-g="H">Hombre</button>
-        <button class="chip" data-g="M">Mujer</button>
-        <button class="chip" data-g="U">Unisex</button>
-      </div>
-
-      <p class="muted small" id="resultCount"></p>
-      <div class="grid" id="grid"></div>
-      <p class="empty muted" id="empty" hidden>No encontramos ese perfume. Escríbenos y lo buscamos.</p>
-      <p class="note muted small">Precios en pesos mexicanos (MXN). Imágenes de referencia.</p>
+    <!-- ============ Completos ============ -->
+    <section class="catalog-sec sec-full band-green" id="completos">
+      <svg class="band-deco" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="110"/></svg>
+      <header class="sec-head">
+        <span class="sec-num">02</span>
+        <div class="sec-title">
+          <p class="eyebrow">Para quedártelo</p>
+          <h2>Perfumes completos</h2>
+          <p class="sec-lead">Botellas completas <strong>bajo pedido</strong>. Toca “Preguntar precio” y te respondemos con precio y tiempo de entrega.</p>
+        </div>
+        <ul class="facts">
+          <li><b>Bajo pedido</b><span>con proveedor</span></li>
+          <li><b>Cotización</b><span>por WhatsApp</span></li>
+          <li><b>¿No está?</b><span>te lo buscamos</span></li>
+        </ul>
+      </header>
+      <div class="catalog" data-mode="completo"></div>
     </section>
 
-    <!-- Quiz -->
-    <section class="quiz-wrap" id="quiz">
+    <!-- ============ Quiz ============ -->
+    <section class="quiz-sec" id="quiz">
       <div class="quiz-head">
-        <span class="pill">30 segundos</span>
-        <h2>Encuentra tu perfume ideal</h2>
-        <p class="muted">Responde 3 preguntas y te recomendamos qué probar.</p>
+        <p class="eyebrow">¿No sabes cuál elegir?</p>
+        <h2>Encuentra tu perfume <em>ideal</em></h2>
+        <p class="muted">Tres preguntas, treinta segundos.</p>
       </div>
       <div class="quiz" id="quizBox"></div>
       <div class="grid quiz-results" id="quizResults"></div>
     </section>
 
-    <!-- Preguntas -->
-    <section class="faq-wrap" id="preguntas">
-      <h2>Preguntas frecuentes</h2>
-      <div class="faq">
+    <!-- ============ Cómo pedir + Preguntas ============ -->
+    <section class="info-sec" id="como-pedir">
+      <div class="how">
+        <p class="eyebrow">Así de fácil</p>
+        <h2>Cómo pedir</h2>
+        <ol class="steps">
+          <li class="reveal"><span class="n">1</span><div><strong>Elige</strong><p>Decants con su tamaño, o botellas completas.</p></div></li>
+          <li class="reveal"><span class="n">2</span><div><strong>Agrega a tu pedido</strong><p>Se guarda en el botón “Pedido”, arriba a la derecha.</p></div></li>
+          <li class="reveal"><span class="n">3</span><div><strong>Envíalo por WhatsApp</strong><p>Te confirmamos precio, pago y entrega.</p></div></li>
+        </ol>
+      </div>
+      <div class="faq" id="preguntas">
+        <p class="eyebrow">Preguntas frecuentes</p>
         <details>
           <summary>¿Qué es un decant?</summary>
           <p>Es una porción del perfume pasada de la botella a un atomizador pequeño. Así lo pruebas en tu piel varios días antes de invertir en la botella completa.</p>
         </details>
         <details>
           <summary>¿Qué tamaño me conviene?</summary>
-          <p>3 ml (≈30 aplicaciones) para probar, 5 ml (≈50) para usarlo un par de semanas y 10 ml (≈100) si ya sabes que te gusta o para viajar.</p>
+          <p>3 ml para probar, 5 ml para usarlo un par de semanas y 10 ml si ya sabes que te gusta o para viajar.</p>
         </details>
         <details>
           <summary>¿Los perfumes completos están en existencia?</summary>
-          <p>Los conseguimos bajo pedido. Pregúntanos por WhatsApp y te confirmamos precio y tiempo de entrega. Si buscas uno que no está en la lista, también te lo buscamos.</p>
+          <p>Se consiguen bajo pedido. Pregúntanos y te confirmamos precio y tiempo de entrega. Si buscas uno que no está en la lista, también te lo buscamos.</p>
         </details>
         <details>
-          <summary>¿Cómo hago mi pedido?</summary>
-          <p>Agrega lo que quieras con el botón “Agregar” o “Preguntar precio”, abre tu pedido arriba a la derecha y envíalo por WhatsApp.</p>
+          <summary>¿Puedo pedir decants y botellas juntos?</summary>
+          <p>Sí. Todo se junta en el mismo pedido y lo envías en un solo mensaje.</p>
         </details>
       </div>
     </section>
@@ -152,8 +180,8 @@
 
   <footer class="footer" id="contacto">
     <div>
-      <a class="logo" href="#">Matt<span>Fragstore</span></a>
-      <p class="muted small">Decants y perfumes completos.</p>
+      <a class="logo" href="#">Matt <em>Fragstore</em></a>
+      <p class="small">Decants y perfumes completos.</p>
     </div>
     <div class="contact" id="contactLinks"></div>
   </footer>
@@ -168,7 +196,7 @@
     <ul class="cart-list" id="cartList"></ul>
     <div class="drawer-foot">
       <div class="total"><span>Total</span><strong id="cartTotal">$0</strong></div>
-      <p class="muted small quote-note" id="quoteNote" hidden></p>
+      <p class="small quote-note" id="quoteNote" hidden></p>
       <a class="btn btn-block" id="sendOrder" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
     </div>
   </aside>
