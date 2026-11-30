@@ -21,7 +21,7 @@
     <a class="logo" href="#">Matt <em>Fragstore</em></a>
     <nav class="nav">
       <a href="#notas">Por notas</a>
-      <a href="#mas-vendidos">Más vendidos</a>
+      <a href="#mas-vendidos">Destacados</a>
       <a href="#kits">Kits</a>
       <a href="#decants">Decants</a>
       <a href="#completos">Completos</a>
@@ -121,7 +121,6 @@
           <p class="eyebrow">Explora por notas</p>
           <h2>¿Qué te gusta <em>oler</em>?</h2>
           <p class="muted">Gira la rueda o toca una nota y te muestro los perfumes que la tienen.</p>
-          <p class="hand wheel-hint">toca una nota →</p>
         </div>
         <div class="wheel-box">
           <div class="wheel" id="wheel" role="group" aria-label="Notas"></div>
@@ -135,13 +134,6 @@
     <!-- ============ Navidad ============ -->
     <section class="xmas" id="navidad">
       <div class="snow" aria-hidden="true"></div>
-      <svg class="ornaments" viewBox="0 0 600 170" preserveAspectRatio="xMaxYMin meet" aria-hidden="true">
-        <g class="orn" style="--o:-1.2s"><line x1="80" y1="0" x2="80" y2="70"/><circle cx="80" cy="84" r="14" class="b1"/><rect x="75" y="66" width="10" height="6" rx="1"/></g>
-        <g class="orn" style="--o:-.3s"><line x1="190" y1="0" x2="190" y2="110"/><circle cx="190" cy="126" r="17" class="b2"/><rect x="184" y="106" width="12" height="7" rx="1"/></g>
-        <g class="orn" style="--o:-2s"><line x1="300" y1="0" x2="300" y2="50"/><path class="b3" d="M300 52l6 14 15 1-12 9 4 15-13-8-13 8 4-15-12-9 15-1Z"/></g>
-        <g class="orn" style="--o:-.8s"><line x1="420" y1="0" x2="420" y2="90"/><circle cx="420" cy="104" r="13" class="b1"/><rect x="415" y="87" width="10" height="6" rx="1"/></g>
-        <g class="orn" style="--o:-1.6s"><line x1="530" y1="0" x2="530" y2="60"/><circle cx="530" cy="76" r="16" class="b2"/><rect x="524" y="57" width="12" height="7" rx="1"/></g>
-      </svg>
       <svg class="garland" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
         <path class="g-wire" d="M0 8 Q150 60 300 14 T600 14 T900 14 T1200 8"/>
         <g id="garlandLeaves"></g>
@@ -173,13 +165,10 @@
     </section>
 
     <!-- ============ Kits ============ -->
-    <section class="catalog-sec kits-sec" id="kits">
+    <section class="catalog-sec kits-sec head-center" id="kits">
       <header class="sec-head">
-        <span class="sec-num">01</span>
         <div class="sec-title">
-          <p class="eyebrow">Para regalar o regalarte</p>
-          <h2>Kits de decants</h2>
-          <p class="hand hand-note">¡perfectos para regalar!</p>
+                    <h2>Kits de decants</h2>
           <p class="sec-lead">Arma tu kit con 3 decants <strong id="kitLead">a mejor precio</strong>, o elige uno ya armado.</p>
         </div>
       </header>
@@ -209,35 +198,22 @@
 
     </section>
 
-    <!-- ============ Más vendidos ============ -->
-    <section class="new-sec best-sec" id="mas-vendidos">
-      <div class="new-head">
-        <div>
-          <p class="eyebrow">Lo que más se pide</p>
-          <h2>Los más <em>vendidos</em> <span class="hand hand-inline">los que más se piden ↓</span></h2>
+    <!-- ============ Destacados (pestañas) ============ -->
+    <section class="new-sec feat-sec" id="mas-vendidos">
+      <div class="feat-head">
+        <div class="feat-tabs" role="tablist" aria-label="Destacados">
+          <button class="ftab active" role="tab" aria-selected="true" data-tab="best">Más vendidos</button>
+          <button class="ftab" role="tab" aria-selected="false" data-tab="new" id="tabNew">Recién llegados</button>
+          <button class="ftab" role="tab" aria-selected="false" data-tab="recent" id="tabRecent" hidden>Vistos por ti</button>
+          <span class="ftab-ink" id="ftabInk"></span>
         </div>
         <div class="arrows">
-          <button class="arrow" data-row="bestRow" data-dir="-1" aria-label="Anteriores">←</button>
-          <button class="arrow" data-row="bestRow" data-dir="1" aria-label="Siguientes">→</button>
+          <button class="link recent-clear" id="recentClear" hidden>Borrar vistos</button>
+          <button class="arrow" data-row="tabRow" data-dir="-1" aria-label="Anteriores">←</button>
+          <button class="arrow" data-row="tabRow" data-dir="1" aria-label="Siguientes">→</button>
         </div>
       </div>
-      <div class="row" id="bestRow"></div>
-    </section>
-
-    <!-- ============ Vistos recientemente ============ -->
-    <section class="new-sec recent-sec" id="vistos" hidden>
-      <div class="new-head">
-        <div>
-          <p class="eyebrow">Para que no se te pierdan</p>
-          <h2>Vistos <em>recientemente</em></h2>
-        </div>
-        <div class="arrows">
-          <button class="link recent-clear" id="recentClear">Borrar</button>
-          <button class="arrow" data-row="recentRow" data-dir="-1" aria-label="Anteriores">←</button>
-          <button class="arrow" data-row="recentRow" data-dir="1" aria-label="Siguientes">→</button>
-        </div>
-      </div>
-      <div class="row" id="recentRow"></div>
+      <div class="row" id="tabRow"></div>
     </section>
 
     <!-- ============ Quiz ============ -->
@@ -282,21 +258,6 @@
       </ol>
     </section>
 
-    <!-- ============ Recién llegados ============ -->
-    <section class="new-sec" id="nuevos">
-      <div class="new-head">
-        <div>
-          <p class="eyebrow">Recién llegados</p>
-          <h2>Lo <em>nuevo</em> en la tienda</h2>
-        </div>
-        <div class="arrows">
-          <button class="arrow" data-row="nuevosRow" data-dir="-1" aria-label="Anteriores">←</button>
-          <button class="arrow" data-row="nuevosRow" data-dir="1" aria-label="Siguientes">→</button>
-        </div>
-      </div>
-      <div class="row" id="nuevosRow"></div>
-    </section>
-
     <!-- ============ Marcas ============ -->
     <div class="marquee" aria-label="Marcas">
       <div class="marquee-track" id="marquee"></div>
@@ -305,11 +266,8 @@
     <!-- ============ Decants ============ -->
     <section class="catalog-sec sec-decants" id="decants">
       <header class="sec-head">
-        <span class="sec-num">02</span>
         <div class="sec-title">
-          <p class="eyebrow">Para probar</p>
-          <h2>Decants</h2>
-          <p class="hand hand-note">cada uno lo lleno a mano</p>
+                    <h2>Decants</h2>
           <p class="sec-lead">Elige el perfume y el tamaño. El precio de cada tamaño está a la vista.</p>
         </div>
         <ul class="facts">
@@ -325,10 +283,8 @@
     <section class="catalog-sec sec-full band-green" id="completos">
       <svg class="band-deco" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="110"/></svg>
       <header class="sec-head">
-        <span class="sec-num">03</span>
         <div class="sec-title">
-          <p class="eyebrow">Para quedártelo</p>
-          <h2>Perfumes completos</h2>
+                    <h2>Perfumes completos</h2>
           <p class="sec-lead">Botellas completas <strong>bajo pedido</strong>. Toca “Preguntar precio” y te respondemos con precio y tiempo de entrega.</p>
         </div>
         <ul class="facts">

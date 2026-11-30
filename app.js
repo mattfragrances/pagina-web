@@ -181,8 +181,24 @@
   let CMP = [];
   const cmpBtn = (p) => p.decant ? `<button class="cmp${CMP.includes(p.id) ? " on" : ""}" data-cmp="${p.id}" aria-pressed="${CMP.includes(p.id)}" aria-label="Comparar ${p.nombre}" title="Comparar"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg></button>` : "";
   const tilt = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 9) - 4) * 0.8; };
+  function rowHTML(p, i = 0) {
+    return `<article class="card card-row reveal" style="--d:${(i % 6) * 40}ms;--tint:${p.liquido}" data-id="${p.id}" data-mode="completo">
+      <div class="row-thumb">${bottleSVG(p)}</div>
+      <div class="row-main">
+        <span class="brand">${p.marca}</span>
+        <h3 class="name">${p.nombre}</h3>
+        <p class="row-sub">${p.acorde ? `${p.acorde} · ` : ""}${GENEROS[p.genero]} · ${p.ml} ml</p>
+      </div>
+      <div class="row-act">
+        ${p.precio ? `<b class="row-price">${money(p.precio)}</b>` : ""}
+        <button class="btn ${p.precio ? "" : "btn-line"} add" data-add>${p.precio ? "Agregar" : "Preguntar precio"}</button>
+        ${p.decant ? `<button class="link" data-try>o pruébalo desde ${money(p.decant["3"])}</button>` : ""}
+      </div>
+      ${favBtn(p)}
+    </article>`;
+  }
   function cardHTML(p, mode, i = 0) {
-    const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>${notesHTML(p)}`;
+    const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}${duraHTML(p)}`;
     const style = `--d:${(i % 4) * 70}ms;--tint:${p.liquido}`;
     if (mode === "decant") {
       const size = selected[p.id] || "5";
@@ -239,7 +255,9 @@
   function makeCatalog(el) {
     const mode = el.dataset.mode;
     const pool = mode === "decant" ? DECANTS : ALL;
-    const st = { q: "", brand: "", fam: "", g: "", sort: "recomendados", limit: PAGE, fav: false };
+    const movil = matchMedia("(max-width: 760px)").matches;
+    const PG = mode === "completo" ? (movil ? 8 : 16) : (movil ? 8 : PAGE);
+    const st = { q: "", brand: "", fam: "", g: "", sort: "recomendados", limit: PG, fav: false };
     const priceOf = (p) => (mode === "decant" ? p.decant["5"] : p.precio ?? Infinity);
     const brands = [...new Set(pool.map((p) => p.marca))].sort((a, b) => a.localeCompare(b, "es"));
     // "Recomendados": mezcla marcas para que no salgan seguidas
@@ -272,7 +290,7 @@
         </div>
       </div>
       <p class="count small"></p>
-      <div class="grid"></div>
+      <div class="grid${mode === "completo" ? " list" : ""}"></div>
       <p class="empty" hidden>No encontramos ese perfume. Escríbenos y te lo buscamos.</p>
       <div class="more-wrap"><button class="btn btn-line more" hidden></button></div>`;
 
@@ -298,11 +316,11 @@
     }
 
     function render(keep) {
-      if (!keep) st.limit = PAGE;
+      if (!keep) st.limit = PG;
       const list = filtered();
       const shown = list.slice(0, st.limit);
       const from = keep ? $$(".card", grid).length : 0;
-      let html = shown.slice(from).map((p, i) => cardHTML(p, mode, i)).join("");
+      let html = shown.slice(from).map((p, i) => (mode === "completo" ? rowHTML(p, i) : cardHTML(p, mode, i))).join("");
       const sinFiltros = !st.q && !st.brand && !st.fam && !st.g && st.sort === "recomendados";
       if (!keep && sinFiltros && mode === "decant") {
         const parts = html.split("</article>");
@@ -311,7 +329,7 @@
       }
       if (keep) grid.insertAdjacentHTML("beforeend", html);
       else grid.innerHTML = html;
-      $$(".card", grid).slice(from).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
+      $$(".card", grid).slice(from).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual, .row-thumb", c)));
       $(".empty", el).hidden = list.length > 0;
       $(".count", el).textContent = `${list.length} perfume${list.length === 1 ? "" : "s"}${list.length > shown.length ? ` · mostrando ${shown.length}` : ""}`;
       more.hidden = list.length <= shown.length;
@@ -329,7 +347,7 @@
       st[group.dataset.f] = b.dataset.v;
       render();
     }));
-    more.addEventListener("click", () => { st.limit += PAGE; render(true); });
+    more.addEventListener("click", () => { st.limit += PG; render(true); });
     $("[data-surprise]", el).addEventListener("click", () => {
       const list = filtered().filter((p) => p.decant);
       const desc = [st.g && GENEROS[st.g].toLowerCase(), st.fam && FAMILIAS[st.fam].toLowerCase(), st.brand, st.fav && "de tus favoritos"].filter(Boolean).join(" · ");
@@ -365,7 +383,7 @@
     const card = e.target.closest(".card");
     if (!card) return;
     const p = byId[card.dataset.id];
-    if (e.target.closest(".visual, .name") && !e.target.closest("button")) {
+    if (e.target.closest(".visual, .name, .row-thumb") && !e.target.closest("button")) {
       openProduct(p.id, card.dataset.mode === "decant" ? selected[p.id] || "5" : null);
       return;
     }
@@ -981,12 +999,11 @@
   let RECENT = [];
   try { RECENT = JSON.parse(localStorage.getItem("mf-recent") || "[]").filter((id) => byId[id]); } catch {}
   function renderRecent() {
-    const sec = $("#vistos");
-    if (!sec) return;
-    sec.hidden = !RECENT.length;
-    const row = $("#recentRow");
-    row.innerHTML = RECENT.map((id, i) => cardHTML(byId[id], byId[id].decant ? "decant" : "completo", i)).join("");
-    $$(".card", row).forEach((c) => { c.classList.add("in"); tryPhoto(byId[c.dataset.id], $(".visual", c)); });
+    const tab = $("#tabRecent");
+    if (!tab) return;
+    tab.hidden = !RECENT.length;
+    if (typeof moveFtabInk === "function") moveFtabInk();
+    if (typeof featTab !== "undefined" && featTab === "recent") renderTab(RECENT.length ? "recent" : "best", true);
   }
   function pushRecent(id) {
     RECENT = [id, ...RECENT.filter((x) => x !== id)].slice(0, 10);
@@ -998,6 +1015,7 @@
     RECENT = [];
     try { localStorage.removeItem("mf-recent"); } catch {}
     renderRecent();
+    renderTab("best", true);
   });
   renderRecent();
 
@@ -1349,33 +1367,39 @@
     if (tick()) setInterval(tick, 1000);
   }
 
-  /* ================= Más vendidos ================= */
-  if (!BEST.length) {
-    $("#mas-vendidos").hidden = true;
-    $$('a[href="#mas-vendidos"]').forEach((a) => (a.hidden = true));
-  } else {
-    const row = $("#bestRow");
-    row.innerHTML = BEST.map((id, i) => cardHTML(byId[id], byId[id].decant ? "decant" : "completo", i)).join("");
-    $$(".card", row).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
-    observe(row);
+  /* ================= Destacados en pestañas ================= */
+  var featTab = "best";
+  const nuevos = [...NEW].map((id) => byId[id]).filter(Boolean);
+  function tabList(t) {
+    if (t === "best") return BEST.map((id) => byId[id]);
+    if (t === "new") return nuevos;
+    return RECENT.map((id) => byId[id]).filter(Boolean);
   }
+  function moveFtabInk() {
+    const t = $(".ftab.active"), ink = $("#ftabInk");
+    if (t && ink) { ink.style.width = t.offsetWidth + "px"; ink.style.transform = `translateX(${t.offsetLeft}px)`; }
+  }
+  function renderTab(t, animate) {
+    featTab = t;
+    $$(".ftab").forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on)); });
+    moveFtabInk();
+    $("#recentClear").hidden = t !== "recent";
+    const row = $("#tabRow");
+    const list = tabList(t);
+    row.innerHTML = list.map((p, i) => cardHTML(p, p.decant ? "decant" : "completo", i)).join("");
+    $$(".card", row).forEach((c) => { tryPhoto(byId[c.dataset.id], $(".visual", c)); if (animate) c.classList.add("in"); });
+    row.scrollLeft = 0;
+    if (!animate) observe(row);
+    else if (!reduceMotion) row.animate([{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+  $$(".ftab").forEach((b) => b.addEventListener("click", () => renderTab(b.dataset.tab, true)));
+  addEventListener("resize", moveFtabInk);
+  if (!nuevos.length) $("#tabNew").hidden = true;
   $$(".arrow[data-row]").forEach((b) => b.addEventListener("click", () => {
     const row = document.getElementById(b.dataset.row);
     if (row) row.scrollBy({ left: +b.dataset.dir * row.clientWidth * 0.8, behavior: smooth });
   }));
-
-  /* ================= Recién llegados ================= */
-  const nuevos = [...NEW].map((id) => byId[id]).filter(Boolean);
-  if (!nuevos.length) {
-    $("#nuevos").remove();
-    $$('a[href="#nuevos"]').forEach((a) => a.remove());
-  } else {
-    const row = $("#nuevosRow");
-    row.innerHTML = nuevos.map((p, i) => cardHTML(p, p.decant ? "decant" : "completo", i)).join("");
-    $$(".card", row).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
-    observe(row);
-
-  }
+  renderTab("best", false);
 
   /* ================= Kits ================= */
   const kitPrices = (items) => {
