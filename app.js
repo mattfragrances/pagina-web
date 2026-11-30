@@ -164,6 +164,8 @@
   try { FAVS = new Set(JSON.parse(localStorage.getItem("mf-favs") || "[]")); } catch {}
   const saveFavs = () => { try { localStorage.setItem("mf-favs", JSON.stringify([...FAVS])); } catch {} };
   const favBtn = (p) => `<button class="fav${FAVS.has(p.id) ? " on" : ""}" data-fav="${p.id}" aria-pressed="${FAVS.has(p.id)}" aria-label="Guardar ${p.nombre} en favoritos"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2.1 0 3.5 1.2 5 3 1.5-1.8 2.9-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg></button>`;
+  let CMP = [];
+  const cmpBtn = (p) => p.decant ? `<button class="cmp${CMP.includes(p.id) ? " on" : ""}" data-cmp="${p.id}" aria-pressed="${CMP.includes(p.id)}" aria-label="Comparar ${p.nombre}" title="Comparar"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg></button>` : "";
   const tilt = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 9) - 4) * 0.8; };
   function cardHTML(p, mode, i = 0) {
     const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>${notesHTML(p)}`;
@@ -173,7 +175,7 @@
       return `<article class="card card-decant reveal" style="${style};--tilt:${tilt(p.id)}deg" data-id="${p.id}" data-mode="decant">
         <div class="visual">
           <span class="kind">Decant</span>
-          ${favBtn(p)}<span class="glare"></span>
+          ${favBtn(p)}${cmpBtn(p)}<span class="glare"></span>
           ${badge(p)}
           ${bottleSVG(p)}
           ${decantSVG(p, size)}
@@ -193,7 +195,7 @@
     return `<article class="card card-full reveal" style="${style}" data-id="${p.id}" data-mode="completo">
       <div class="visual">
         <span class="kind">Botella ${p.ml} ml</span>
-        ${favBtn(p)}<span class="glare"></span>
+        ${favBtn(p)}${cmpBtn(p)}<span class="glare"></span>
         ${badge(p)}
         ${bottleSVG(p)}
       </div>
@@ -244,6 +246,7 @@
         </select>
       </div>
       <div class="chip-rows">
+        <button class="chip chip-surprise" data-surprise>✦ Sorpréndeme</button>
         <button class="chip chip-fav" data-favfilter aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2.1 0 3.5 1.2 5 3 1.5-1.8 2.9-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg>Mis favoritos <span class="fav-n"></span></button>
         <div class="chips" data-f="g" role="group" aria-label="Para quién">
           ${[["", "Todos"], ["H", "Hombre"], ["M", "Mujer"], ["U", "Unisex"]].map(([v, t]) => `<button class="chip${v ? "" : " active"}" data-v="${v}">${t}</button>`).join("")}
@@ -311,6 +314,11 @@
       render();
     }));
     more.addEventListener("click", () => { st.limit += PAGE; render(true); });
+    $("[data-surprise]", el).addEventListener("click", () => {
+      const list = filtered().filter((p) => p.decant);
+      const desc = [st.g && GENEROS[st.g].toLowerCase(), st.fam && FAMILIAS[st.fam].toLowerCase(), st.brand, st.fav && "de tus favoritos"].filter(Boolean).join(" · ");
+      surprise(list.length ? list : DECANTS, desc);
+    });
     const favChip = $("[data-favfilter]", el);
     favChip.addEventListener("click", () => {
       st.fav = !st.fav;
@@ -562,7 +570,7 @@
     return Math.min(6, (NOTAS_CLAVE[clave] || []).filter((w) => t.includes(w)).length * 2);
   }
   function puntosIntensidad(p, nivel) {
-    const t = sinAcento((p.acorde || "") + " " + p.nombre);
+    const t = sinAcento((p.acorde || "") + " " + p.nombre).replace("eau de parfum", "");
     const fuerte = /elixir|intense|intens|parfum|extrait|oriental|gourmand|tabaco|oud|noche|nocturno/.test(t);
     const suave = /citric|acuatic|almizclado|jabon|te |limpio|fresco/.test(t);
     if (nivel === "fuerte") return fuerte ? 2 : 0;
@@ -684,6 +692,11 @@
         : `
           <p class="pm-label">Botella completa bajo pedido</p>
           <button class="btn btn-block pm-add" data-pm-full>${p.precio ? `Agregar · ${money(p.precio)}` : "Preguntar precio"}</button>`}
+        <div class="pm-actions">
+          <button class="pm-act" data-pm-share><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0-4 4m4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Compartir</button>
+          <button class="pm-act" data-pm-wa><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20Z"/></svg>Mandar por WhatsApp</button>
+          ${p.decant ? `<button class="pm-act${CMP.includes(p.id) ? " on" : ""}" data-cmp="${p.id}"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg><span>${CMP.includes(p.id) ? "En comparación" : "Comparar"}</span></button>` : ""}
+        </div>
         <div class="pm-similar">
           <p class="pm-label">Si te gusta, prueba también</p>
           <div class="pm-sim">${similares(p).map((q) => `<button class="pm-sim-item" data-pm-open="${q.id}" style="--tint:${q.liquido}"><span class="pm-sim-img">${bottleSVG(q)}</span><span class="pm-sim-txt"><small>${q.marca}</small><b>${q.nombre}</b><em>desde ${money(q.decant["3"])}</em></span></button>`).join("")}</div>
@@ -698,6 +711,7 @@
     if (!p) return;
     pmState = { id, size: p.decant ? size || "5" : null };
     renderProduct();
+    pushRecent(id);
     pModal.hidden = false;
     document.body.classList.add("modal-open");
     requestAnimationFrame(() => pModal.classList.add("open"));
@@ -721,6 +735,19 @@
   }
   pModal.addEventListener("click", (e) => {
     if (e.target.closest("[data-close]")) return closeProduct();
+    if (e.target.closest("[data-pm-share], [data-pm-wa]")) {
+      const p0 = byId[pmState.id];
+      const url = location.href.split("#")[0] + "#p/" + p0.id;
+      const text = `Mira este perfume: ${p0.marca} ${p0.nombre}${p0.decant ? ` (decant desde ${money(p0.decant["3"])})` : ""} en Matt Fragstore`;
+      if (e.target.closest("[data-pm-share]") && navigator.share) {
+        navigator.share({ title: `${p0.marca} ${p0.nombre}`, text, url }).catch(() => {});
+      } else if (e.target.closest("[data-pm-share]") && navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => toast("Link copiado"), () => {});
+      } else {
+        open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank", "noopener");
+      }
+      return;
+    }
     const fvm = e.target.closest("[data-fav]");
     if (fvm) return toggleFav(fvm.dataset.fav, fvm);
     const p = byId[pmState.id];
@@ -928,6 +955,243 @@
     b.appendChild(rip);
     rip.animate([{ transform: "scale(0)", opacity: 0.35 }, { transform: "scale(1)", opacity: 0 }], { duration: 550, easing: "ease-out" }).onfinish = () => rip.remove();
   });
+
+  /* ================= Vistos recientemente ================= */
+  let RECENT = [];
+  try { RECENT = JSON.parse(localStorage.getItem("mf-recent") || "[]").filter((id) => byId[id]); } catch {}
+  function renderRecent() {
+    const sec = $("#vistos");
+    if (!sec) return;
+    sec.hidden = !RECENT.length;
+    const row = $("#recentRow");
+    row.innerHTML = RECENT.map((id, i) => cardHTML(byId[id], byId[id].decant ? "decant" : "completo", i)).join("");
+    $$(".card", row).forEach((c) => { c.classList.add("in"); tryPhoto(byId[c.dataset.id], $(".visual", c)); });
+  }
+  function pushRecent(id) {
+    RECENT = [id, ...RECENT.filter((x) => x !== id)].slice(0, 10);
+    try { localStorage.setItem("mf-recent", JSON.stringify(RECENT)); } catch {}
+    clearTimeout(pushRecent.t);
+    pushRecent.t = setTimeout(renderRecent, 300);
+  }
+  $("#recentClear") && $("#recentClear").addEventListener("click", () => {
+    RECENT = [];
+    try { localStorage.removeItem("mf-recent"); } catch {}
+    renderRecent();
+  });
+  renderRecent();
+
+  /* ================= Sorpréndeme (ruleta) ================= */
+  const sModal = $("#sModal");
+  let sList = [], sPick = null, sDesc = "";
+  function openModalEl(m) { m.hidden = false; document.body.classList.add("modal-open"); requestAnimationFrame(() => m.classList.add("open")); }
+  function closeModalEl(m) {
+    if (m.hidden) return;
+    m.classList.remove("open");
+    setTimeout(() => { m.hidden = true; if (pModal.hidden && sModal.hidden && $("#cModal").hidden) document.body.classList.remove("modal-open"); }, 220);
+  }
+  function surprise(list, desc) {
+    sList = list; sDesc = desc || "";
+    openModalEl(sModal);
+    spin();
+  }
+  function spin() {
+    const track = $("#reelTrack"), res = $("#sResult");
+    res.innerHTML = ""; res.classList.remove("show");
+    $("#sSub").textContent = sDesc ? `Entre ${sList.length} perfumes · ${sDesc}` : `Entre ${sList.length} perfumes`;
+    sPick = sList[Math.floor(Math.random() * sList.length)];
+    const N = 34, target = N - 4;
+    const items = Array.from({ length: N }, (_, k) => (k === target ? sPick : sList[Math.floor(Math.random() * sList.length)]));
+    track.innerHTML = items.map((p) => `<div class="reel-item" style="--tint:${p.liquido}">${bottleSVG(p)}</div>`).join("");
+    $$(".reel-item", track).forEach((it, k) => tryPhoto(items[k], it));
+    const itemW = ($(".reel-item", track) || {}).offsetWidth || 132;
+    const box = track.parentElement.clientWidth;
+    const endX = -(target * itemW) + box / 2 - itemW / 2 + (Math.random() * 40 - 20);
+    track.getAnimations().forEach((an) => an.cancel());
+    const dur = reduceMotion ? 10 : 3200;
+    const an = track.animate([{ transform: "translateX(0)" }, { transform: `translateX(${endX}px)` }], { duration: dur, easing: "cubic-bezier(.12,.75,.16,1)", fill: "forwards" });
+    an.onfinish = () => {
+      $$(".reel-item", track)[target].classList.add("win");
+      const p = sPick;
+      res.innerHTML = `
+        <p class="brand">${p.marca}</p>
+        <h3>${p.nombre}</h3>
+        ${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}
+        <p class="s-price">decant desde <b>${money(p.decant["3"])}</b></p>
+        <div class="s-btns">
+          <button class="btn" data-s-view>Ver perfume</button>
+          <button class="btn btn-line" data-s-add>Agregar 5 ml · ${money(p.decant["5"])}</button>
+          <button class="link" data-s-again>↻ Girar otra vez</button>
+        </div>`;
+      res.classList.add("show");
+      sparkle($(".reel", sModal));
+    };
+  }
+  sModal.addEventListener("click", (e) => {
+    if (e.target.closest("[data-sclose]")) return closeModalEl(sModal);
+    if (e.target.closest("[data-s-again]")) return spin();
+    if (e.target.closest("[data-s-view]")) { closeModalEl(sModal); return openProduct(sPick.id, "5"); }
+    if (e.target.closest("[data-s-add]")) {
+      addToCart({ k: "d", id: sPick.id, size: "5" });
+      spray($(".reel-item.win", sModal), sPick.liquido);
+    }
+  });
+
+  /* ================= Comparador ================= */
+  const cModal = $("#cModal"), tray = $("#cmpTray");
+  function syncCmpUI() {
+    $$("[data-cmp]").forEach((b) => {
+      const on = CMP.includes(b.dataset.cmp);
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+      const t = $("span", b);
+      if (t && b.classList.contains("pm-act")) t.textContent = on ? "En comparación" : "Comparar";
+    });
+    tray.hidden = !CMP.length;
+    document.body.classList.toggle("has-tray", CMP.length > 0);
+    $("#cmpThumbs").innerHTML = CMP.map((id) => `<button class="cmp-thumb" data-cmp-rm="${id}" title="Quitar ${byId[id].nombre}" style="--tint:${byId[id].liquido}">${bottleSVG(byId[id])}<span>×</span></button>`).join("") +
+      Array.from({ length: 3 - CMP.length }, () => `<span class="cmp-slot">+</span>`).join("");
+    $$(".cmp-thumb", tray).forEach((b) => tryPhoto(byId[b.dataset.cmpRm], b));
+    $("#cmpGo").textContent = CMP.length < 2 ? "Elige otro más" : `Comparar (${CMP.length})`;
+    $("#cmpGo").disabled = CMP.length < 2;
+  }
+  function toggleCmp(id) {
+    if (CMP.includes(id)) CMP = CMP.filter((x) => x !== id);
+    else {
+      if (CMP.length >= 3) { toast("Puedes comparar hasta 3 perfumes"); return; }
+      CMP.push(id);
+      if (!reduceMotion) tray.animate([{ transform: "translate(-50%, 8px)" }, { transform: "translate(-50%, 0)" }], { duration: 260, easing: "cubic-bezier(.3,1.6,.5,1)" });
+    }
+    syncCmpUI();
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cmp]");
+    if (!b) return;
+    e.stopPropagation();
+    toggleCmp(b.dataset.cmp);
+    if (b.closest("#cModal")) { if (CMP.length >= 2) openCompare(); else closeModalEl(cModal); }
+  }, true);
+  tray.addEventListener("click", (e) => {
+    const rm = e.target.closest("[data-cmp-rm]");
+    if (rm) return toggleCmp(rm.dataset.cmpRm);
+  });
+  $("#cmpClear").addEventListener("click", () => { CMP = []; syncCmpUI(); });
+  $("#cmpGo").addEventListener("click", () => { if (CMP.length >= 2) openCompare(); });
+  function bar(label, value, max) {
+    return `<div class="c-bar"><span>${label}</span><i style="--v:${Math.round((value / max) * 100)}%"></i></div>`;
+  }
+  function openCompare() {
+    const ps = CMP.map((id) => byId[id]);
+    const fuerte = (p) => { const t = sinAcento((p.acorde || "") + " " + p.nombre).replace("eau de parfum", ""); return /elixir|intense|intens|parfum|extrait|oriental|gourmand|tabaco|oud/.test(t) ? 3 : /citric|acuatic|almizclado|jabon|limpio/.test(t) ? 1 : 2; };
+    $("#cGrid").style.setProperty("--n", ps.length);
+    $("#cGrid").innerHTML = ps.map((p) => `
+      <div class="c-col" style="--tint:${p.liquido}">
+        <button class="c-img" data-c-open="${p.id}">${bottleSVG(p)}${decantSVG(p, "5")}</button>
+        <p class="brand">${p.marca}</p>
+        <h3>${p.nombre}</h3>
+        ${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}
+        <div class="c-tags"><span class="chip-s">${GENEROS[p.genero]}</span>${famTag(p)}</div>
+        ${bar("Intensidad", fuerte(p), 3)}
+        <div class="c-notes">${(p.notas || "").split(";").map((t, k, arr) => `<p><b>${arr.length === 3 ? ["Salida", "Corazón", "Fondo"][k] : arr.length === 2 ? ["Salida", "Fondo"][k] : "Notas"}</b>${t.trim()}</p>`).join("")}</div>
+        <div class="c-prices">${SIZES.map((s) => `<button class="c-price" data-c-add="${p.id}" data-size="${s}"><small>${s} ml</small><b>${money(p.decant[s])}</b></button>`).join("")}</div>
+        <button class="link" data-cmp="${p.id}">Quitar de la comparación</button>
+      </div>`).join("");
+    $$(".c-col", cModal).forEach((c, k) => tryPhoto(ps[k], $(".c-img", c)));
+    openModalEl(cModal);
+  }
+  cModal.addEventListener("click", (e) => {
+    if (e.target.closest("[data-cclose]")) return closeModalEl(cModal);
+    const ad = e.target.closest("[data-c-add]");
+    if (ad) {
+      addToCart({ k: "d", id: ad.dataset.cAdd, size: ad.dataset.size });
+      spray($(`[data-c-open="${ad.dataset.cAdd}"] .decant`, cModal), byId[ad.dataset.cAdd].liquido);
+      return;
+    }
+    const op = e.target.closest("[data-c-open]");
+    if (op) { closeModalEl(cModal); openProduct(op.dataset.cOpen, "5"); return; }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeModalEl(sModal); closeModalEl(cModal); } });
+  syncCmpUI();
+
+  /* ================= Rueda de notas ================= */
+  const RUEDA = [
+    ["vainilla", "Vainilla", "#e2b866"], ["citrico", "Cítricos", "#e8d24a"], ["frutal", "Frutas", "#e8875a"],
+    ["marino", "Mar", "#5aa6d6"], ["especias", "Especias", "#c0613a"], ["maderas", "Maderas", "#8a6542"],
+    ["tabaco", "Tabaco", "#6b4a3a"], ["cafe", "Café", "#7a4a2a"], ["coco", "Tropical", "#4fb3a0"],
+    ["flores", "Flores", "#d07aa6"],
+  ];
+  let wheelRot = 0;
+  function buildWheel() {
+    const w = $("#wheel");
+    if (!w) return;
+    const n = RUEDA.length;
+    w.innerHTML = RUEDA.map(([k, label, col], i) => {
+      const ang = (i / n) * 360;
+      const cnt = DECANTS.filter((p) => puntosNotas(p, k) > 0).length;
+      return `<button class="w-note" data-note="${k}" data-i="${i}" style="--a:${ang}deg;--c:${col}" aria-label="${label}, ${cnt} perfumes"><span>${label}</span></button>`;
+    }).join("") + `<svg class="w-ring" viewBox="0 0 200 200" aria-hidden="true">${RUEDA.map(([, , col], i) => {
+      const a0 = (i / n) * Math.PI * 2 - Math.PI / 2 - Math.PI / n, a1 = a0 + (Math.PI * 2) / n;
+      const r = 98, ri = 58;
+      const p = (rr, aa) => `${100 + rr * Math.cos(aa)} ${100 + rr * Math.sin(aa)}`;
+      return `<path d="M${p(r, a0)} A${r} ${r} 0 0 1 ${p(r, a1)} L${p(ri, a1)} A${ri} ${ri} 0 0 0 ${p(ri, a0)} Z" fill="${col}"/>`;
+    }).join("")}</svg>`;
+    selectNote("vainilla", true);
+  }
+  function selectNote(k, first) {
+    const i = RUEDA.findIndex((r) => r[0] === k);
+    const n = RUEDA.length;
+    // gira por el camino más corto para dejar la nota arriba
+    let target = -(i / n) * 360;
+    while (target - wheelRot > 180) target -= 360;
+    while (target - wheelRot < -180) target += 360;
+    wheelRot = target;
+    $("#wheel").style.setProperty("--rot", `${wheelRot}deg`);
+    $$(".w-note").forEach((b) => b.classList.toggle("active", b.dataset.note === k));
+    const list = DECANTS.map((p) => ({ p, s: puntosNotas(p, k) })).filter((x) => x.s > 0).sort((x, y) => y.s - x.s).map((x) => x.p);
+    const [, label, col] = RUEDA[i];
+    $("#wheelCenter").innerHTML = `<b style="color:${col}">${label}</b><span>${list.length} perfumes</span>`;
+    const row = $("#wheelRow");
+    row.innerHTML = list.slice(0, 12).map((p, j) => cardHTML(p, "decant", j)).join("");
+    $$(".card", row).forEach((c) => { tryPhoto(byId[c.dataset.id], $(".visual", c)); if (!first) c.classList.add("in"); });
+    row.scrollLeft = 0;
+    if (first) observe(row);
+  }
+  $("#wheel") && $("#wheel").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-note]");
+    if (b) selectNote(b.dataset.note);
+  });
+  // girar arrastrando
+  (() => {
+    const w = $("#wheel");
+    if (!w) return;
+    let drag = null;
+    w.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("[data-note]") && e.pointerType === "mouse") return;
+      const r = w.getBoundingClientRect();
+      drag = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, a0: Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)), rot0: wheelRot, moved: false };
+    });
+    addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const a = Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx);
+      const d = ((a - drag.a0) * 180) / Math.PI;
+      if (Math.abs(d) > 3) drag.moved = true;
+      if (!drag.moved) return;
+      wheelRot = drag.rot0 + d;
+      w.classList.add("dragging");
+      w.style.setProperty("--rot", `${wheelRot}deg`);
+    });
+    addEventListener("pointerup", () => {
+      if (!drag) return;
+      const moved = drag.moved;
+      drag = null;
+      w.classList.remove("dragging");
+      if (!moved) return;
+      const n = RUEDA.length;
+      let i = Math.round((-wheelRot / 360) * n) % n;
+      if (i < 0) i += n;
+      selectNote(RUEDA[i][0]);
+    });
+  })();
+  buildWheel();
 
   /* ================= Barra de promoción ================= */
   if (PROMOS.barra) {

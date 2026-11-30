@@ -203,6 +203,22 @@
       <div class="row" id="bestRow"></div>
     </section>
 
+    <!-- ============ Vistos recientemente ============ -->
+    <section class="new-sec recent-sec" id="vistos" hidden>
+      <div class="new-head">
+        <div>
+          <p class="eyebrow">Para que no se te pierdan</p>
+          <h2>Vistos <em>recientemente</em></h2>
+        </div>
+        <div class="arrows">
+          <button class="link recent-clear" id="recentClear">Borrar</button>
+          <button class="arrow" data-row="recentRow" data-dir="-1" aria-label="Anteriores">←</button>
+          <button class="arrow" data-row="recentRow" data-dir="1" aria-label="Siguientes">→</button>
+        </div>
+      </div>
+      <div class="row" id="recentRow"></div>
+    </section>
+
     <!-- ============ Quiz ============ -->
     <section class="quiz-sec" id="quiz">
       <svg class="quiz-deco" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="140"/><circle cx="200" cy="200" r="90"/></svg>
@@ -221,6 +237,24 @@
         <div class="quiz" id="quizBox"></div>
       </div>
       <div class="grid quiz-results" id="quizResults"></div>
+    </section>
+
+    <!-- ============ Rueda de notas ============ -->
+    <section class="wheel-sec" id="notas">
+      <div class="wheel-wrap">
+        <div class="wheel-side">
+          <p class="eyebrow">Explora por notas</p>
+          <h2>¿Qué te gusta <em>oler</em>?</h2>
+          <p class="muted">Gira la rueda o toca una nota y te muestro los perfumes que la tienen.</p>
+          <p class="hand wheel-hint">toca una nota →</p>
+        </div>
+        <div class="wheel-box">
+          <div class="wheel" id="wheel" role="group" aria-label="Notas"></div>
+          <div class="wheel-center" id="wheelCenter" aria-live="polite"></div>
+          <span class="wheel-pointer" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="row wheel-row" id="wheelRow"></div>
     </section>
 
     <!-- ============ Hecho a mano ============ -->
@@ -345,6 +379,33 @@
   </footer>
 
   <!-- Pedido -->
+  <div class="pmodal smodal" id="sModal" hidden>
+    <div class="pm-backdrop" data-sclose></div>
+    <article class="pm-sheet s-sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+      <button class="pm-close" data-sclose aria-label="Cerrar">✕</button>
+      <p class="hand s-hand">a ver qué te toca…</p>
+      <h2 id="sTitle">Sorpréndeme</h2>
+      <p class="muted s-sub" id="sSub"></p>
+      <div class="reel"><div class="reel-track" id="reelTrack"></div><span class="reel-mark" aria-hidden="true"></span></div>
+      <div class="s-result" id="sResult" aria-live="polite"></div>
+    </article>
+  </div>
+
+  <div class="pmodal cmodal" id="cModal" hidden>
+    <div class="pm-backdrop" data-cclose></div>
+    <article class="pm-sheet c-sheet" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+      <button class="pm-close" data-cclose aria-label="Cerrar">✕</button>
+      <h2 id="cTitle">Comparar</h2>
+      <div class="c-grid" id="cGrid"></div>
+    </article>
+  </div>
+
+  <div class="cmp-tray" id="cmpTray" hidden>
+    <div class="cmp-thumbs" id="cmpThumbs"></div>
+    <button class="btn cmp-go" id="cmpGo">Comparar</button>
+    <button class="link cmp-clear" id="cmpClear">Limpiar</button>
+  </div>
+
   <div class="pmodal" id="pModal" hidden>
     <div class="pm-backdrop" data-close></div>
     <article class="pm-sheet" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
