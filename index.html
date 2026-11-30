@@ -8,7 +8,7 @@
   <script>try { const t = localStorage.getItem("mf-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Manrope:wght@400;500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -36,6 +36,7 @@
         <span class="badge" id="cartCount">0</span>
       </button>
     </div>
+    <div class="lights" id="lights" aria-hidden="true"></div>
   </header>
 
   <main>
@@ -55,6 +56,9 @@
 
       <div class="hero-art">
         <p class="hero-label"><span>✦</span> Destacados</p>
+        <p class="hand hand-hero" aria-hidden="true">así llega tu decant
+          <svg viewBox="0 0 80 60"><path d="M6 8c22 2 44 12 58 38M64 46l-12-2M64 46l2-12"/></svg>
+        </p>
         <div class="arch" id="heroStage" aria-roledescription="carrusel" aria-label="Perfumes destacados">
           <div class="glow" id="heroGlow" aria-hidden="true"></div>
           <div class="parallax" id="heroSlide" aria-hidden="true"></div>
@@ -117,8 +121,18 @@
         <g class="orn" style="--o:-.8s"><line x1="420" y1="0" x2="420" y2="90"/><circle cx="420" cy="104" r="13" class="b1"/><rect x="415" y="87" width="10" height="6" rx="1"/></g>
         <g class="orn" style="--o:-1.6s"><line x1="530" y1="0" x2="530" y2="60"/><circle cx="530" cy="76" r="16" class="b2"/><rect x="524" y="57" width="12" height="7" rx="1"/></g>
       </svg>
+      <svg class="garland" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+        <path class="g-wire" d="M0 8 Q150 60 300 14 T600 14 T900 14 T1200 8"/>
+        <g id="garlandLeaves"></g>
+      </svg>
+      <svg class="gifts" viewBox="0 0 230 130" aria-hidden="true">
+        <g class="gift g1"><rect x="10" y="58" width="88" height="70" rx="4"/><rect class="lid" x="4" y="46" width="100" height="18" rx="3"/><rect class="rib" x="48" y="46" width="12" height="82"/><path class="bow2" d="M54 46c-14-22-36-16-28-4 6 8 20 6 28 4Zm0 0c14-22 36-16 28-4-6 8-20 6-28 4Z"/></g>
+        <g class="gift g2"><rect x="112" y="82" width="62" height="46" rx="4"/><rect class="lid" x="108" y="72" width="70" height="14" rx="3"/><rect class="rib" x="139" y="72" width="9" height="56"/><path class="bow2" d="M143 72c-10-16-26-12-20-3 4 6 14 5 20 3Zm0 0c10-16 26-12 20-3-4 6-14 5-20 3Z"/></g>
+        <g class="gift g3"><rect x="182" y="100" width="40" height="28" rx="3"/><rect class="rib" x="198" y="100" width="7" height="28"/><rect class="rib" x="182" y="110" width="40" height="7"/></g>
+      </svg>
       <div class="xmas-inner">
         <div class="xmas-text">
+          <p class="hand hand-xmas">¡Feliz Navidad!</p>
           <p class="eyebrow">Temporada navideña</p>
           <h2 id="xmasTitle"></h2>
           <p id="xmasText"></p>
@@ -143,6 +157,7 @@
         <div class="sec-title">
           <p class="eyebrow">Para regalar o regalarte</p>
           <h2>Kits de decants</h2>
+          <p class="hand hand-note">¡perfectos para regalar!</p>
           <p class="sec-lead">Arma tu kit con 3 decants <strong id="kitLead">a mejor precio</strong>, o elige uno ya armado.</p>
         </div>
       </header>
@@ -177,7 +192,7 @@
       <div class="new-head">
         <div>
           <p class="eyebrow">Lo que más se pide</p>
-          <h2>Los más <em>vendidos</em></h2>
+          <h2>Los más <em>vendidos</em> <span class="hand hand-inline">los que más se van ↓</span></h2>
         </div>
         <div class="arrows">
           <button class="arrow" data-row="bestRow" data-dir="-1" aria-label="Anteriores">←</button>
@@ -207,6 +222,28 @@
       <div class="grid quiz-results" id="quizResults"></div>
     </section>
 
+    <!-- ============ Hecho a mano ============ -->
+    <section class="handmade" aria-label="Cómo preparo tus decants">
+      <div class="hm-head">
+        <p class="hand hand-big">Hecho a mano, con cariño</p>
+        <p class="muted">Así preparo cada decant antes de que llegue a ti.</p>
+      </div>
+      <ol class="hm-steps">
+        <li class="polaroid p1">
+          <svg viewBox="0 0 80 80" aria-hidden="true"><rect x="30" y="20" width="20" height="50" rx="8"/><rect x="33" y="8" width="14" height="14" rx="3"/><path d="M18 30c4-6 4-12 0-18M62 30c-4-6-4-12 0-18"/></svg>
+          <b>Limpio cada atomizador</b><span>nuevo y sin olores</span>
+        </li>
+        <li class="polaroid p2">
+          <svg viewBox="0 0 80 80" aria-hidden="true"><path d="M20 12l26 26M44 36l10 10-6 6-10-10M54 46l12 12"/><rect x="30" y="52" width="16" height="22" rx="6"/><path d="M38 40v8"/></svg>
+          <b>Lo lleno a mano</b><span>mililitro por mililitro</span>
+        </li>
+        <li class="polaroid p3">
+          <svg viewBox="0 0 80 80" aria-hidden="true"><rect x="16" y="30" width="48" height="36" rx="4"/><path d="M16 42h48M40 30v36M40 30c-8-14-22-10-16-2 4 4 12 3 16 2Zm0 0c8-14 22-10 16-2-4 4-12 3-16 2Z"/></svg>
+          <b>Lo cierro y te lo entrego</b><span>listo para usar</span>
+        </li>
+      </ol>
+    </section>
+
     <!-- ============ Recién llegados ============ -->
     <section class="new-sec" id="nuevos">
       <div class="new-head">
@@ -234,12 +271,13 @@
         <div class="sec-title">
           <p class="eyebrow">Para probar</p>
           <h2>Decants</h2>
+          <p class="hand hand-note">llenados a mano, uno por uno</p>
           <p class="sec-lead">Elige el perfume y el tamaño. El precio de cada tamaño está a la vista.</p>
         </div>
         <ul class="facts">
-          <li><b>3 ml</b><span>≈ 30 usos</span></li>
-          <li><b>5 ml</b><span>≈ 50 usos</span></li>
-          <li><b>10 ml</b><span>≈ 100 usos</span></li>
+          <li><b>3 ml</b><span>≈ 45 atomizaciones</span></li>
+          <li><b>5 ml</b><span>≈ 75 atomizaciones</span></li>
+          <li><b>10 ml</b><span>≈ 150 atomizaciones</span></li>
         </ul>
       </header>
       <div class="catalog" data-mode="decant"></div>
@@ -283,7 +321,7 @@
         </details>
         <details>
           <summary>¿Qué tamaño me conviene?</summary>
-          <p>3 ml para probar, 5 ml para usarlo un par de semanas y 10 ml si ya sabes que te gusta o para viajar.</p>
+          <p>3 ml (≈45 atomizaciones) para probar, 5 ml (≈75) para usarlo un par de semanas y 10 ml (≈150) si ya sabes que te gusta o para viajar.</p>
         </details>
         <details>
           <summary>¿Los perfumes completos están en existencia?</summary>
@@ -306,6 +344,14 @@
   </footer>
 
   <!-- Pedido -->
+  <div class="pmodal" id="pModal" hidden>
+    <div class="pm-backdrop" data-close></div>
+    <article class="pm-sheet" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+      <button class="pm-close" data-close aria-label="Cerrar">✕</button>
+      <div class="pm-body" id="pBody"></div>
+    </article>
+  </div>
+
   <div class="overlay" id="overlay" hidden></div>
   <aside class="drawer" id="drawer" aria-label="Mi pedido" aria-hidden="true">
     <div class="drawer-head">

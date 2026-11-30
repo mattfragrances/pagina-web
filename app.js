@@ -160,12 +160,13 @@
     const rows = parts.map((t, k) => `<li>${labels[k] ? `<b>${labels[k]}</b>` : ""}${t}</li>`).join("");
     return `${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}${rows ? `<div class="notas"><ul>${rows}</ul><button class="notas-more" type="button">Ver notas</button></div>` : ""}`;
   }
+  const tilt = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 9) - 4) * 0.8; };
   function cardHTML(p, mode, i = 0) {
     const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>${notesHTML(p)}`;
     const style = `--d:${(i % 4) * 70}ms;--tint:${p.liquido}`;
     if (mode === "decant") {
       const size = selected[p.id] || "5";
-      return `<article class="card card-decant reveal" style="${style}" data-id="${p.id}" data-mode="decant">
+      return `<article class="card card-decant reveal" style="${style};--tilt:${tilt(p.id)}deg" data-id="${p.id}" data-mode="decant">
         <div class="visual">
           <span class="kind">Decant</span>
           ${badge(p)}
@@ -273,8 +274,14 @@
       if (!keep) st.limit = PAGE;
       const list = filtered();
       const shown = list.slice(0, st.limit);
-      const from = keep ? grid.children.length : 0;
-      const html = shown.slice(from).map((p, i) => cardHTML(p, mode, i)).join("");
+      const from = keep ? $$(".card", grid).length : 0;
+      let html = shown.slice(from).map((p, i) => cardHTML(p, mode, i)).join("");
+      const sinFiltros = !st.q && !st.brand && !st.fam && !st.g && st.sort === "recomendados";
+      if (!keep && sinFiltros && mode === "decant") {
+        const parts = html.split("</article>");
+        TIPS.forEach(([pos, tip]) => { if (parts.length > pos) parts[pos] = tip + parts[pos]; });
+        html = parts.join("</article>");
+      }
       if (keep) grid.insertAdjacentHTML("beforeend", html);
       else grid.innerHTML = html;
       $$(".card", grid).slice(from).forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
@@ -304,6 +311,11 @@
     };
   }
 
+  // Notitas "a mano" que rompen la cuadrícula (posición, contenido)
+  const TIPS = [
+    [4, `<aside class="tip tip-a" aria-label="Consejo"><p class="hand">¿primera vez?</p><p>Pide <b>3 ml</b> de varios y descubre cuál te enamora antes de comprar más.</p><span class="tip-pin"></span></aside>`],
+    [10, `<aside class="tip tip-b" aria-label="Consejo"><p class="hand">tip</p><p>Rocíalo en cuello y muñecas, <b>sin frotar</b>. Así dura más y no se “rompen” las notas.</p><span class="tip-pin"></span></aside>`],
+  ];
   const catalogs = {};
   $$(".catalog").forEach((el) => (catalogs[el.dataset.mode] = makeCatalog(el)));
   const goDecant = (name) => { catalogs.decant.search(name); $("#decants").scrollIntoView({ behavior: smooth }); };
@@ -313,6 +325,10 @@
     const card = e.target.closest(".card");
     if (!card) return;
     const p = byId[card.dataset.id];
+    if (e.target.closest(".visual, .name") && !e.target.closest("button")) {
+      openProduct(p.id, card.dataset.mode === "decant" ? selected[p.id] || "5" : null);
+      return;
+    }
     const more = e.target.closest(".notas-more");
     if (more) {
       const box = more.closest(".notas");
@@ -549,6 +565,168 @@
     $$("#quizResults .card").forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
     observe($("#quizResults"));
   }
+
+  /* ================= Vista grande del perfume ================= */
+  const USOS = { 3: 45, 5: 75, 10: 150 };
+  const pModal = $("#pModal"), pBody = $("#pBody");
+  let pmState = null, pmPushed = false;
+  function similares(p, n = 4) {
+    const t = sinAcento(p.notas || "");
+    return DECANTS.filter((q) => q.id !== p.id)
+      .map((q) => {
+        const tq = sinAcento(q.notas || "");
+        let s = (q.familia === p.familia ? 3 : 0) + (q.tipo === p.tipo ? 1 : 0) + (q.genero === p.genero || q.genero === "U" ? 1 : 0);
+        Object.values(NOTAS_CLAVE).forEach((ws) => ws.forEach((w) => { if (t.includes(w) && tq.includes(w)) s += 0.5; }));
+        return { q, s };
+      })
+      .sort((x, y) => y.s - x.s).slice(0, n).map((x) => x.q);
+  }
+  function piramide(p) {
+    const parts = (p.notas || "").split(";").map((s) => s.trim()).filter(Boolean);
+    if (!parts.length) return "";
+    const labels = parts.length === 3 ? ["Salida", "Corazón", "Fondo"] : parts.length === 2 ? ["Salida", "Fondo"] : ["Notas"];
+    const hints = { Salida: "lo primero que hueles", "Corazón": "a los 20–30 min", Fondo: "lo que se queda horas", Notas: "" };
+    return `<div class="pm-pyr">${parts.map((t, k) => `<div class="pm-tier t${k}"><p><b>${labels[k]}</b><span class="hand">${hints[labels[k]]}</span></p><div>${t.split(",").map((n) => `<span class="note">${n.trim()}</span>`).join("")}</div></div>`).join("")}</div>`;
+  }
+  function renderProduct() {
+    const { id, size } = pmState;
+    const p = byId[id];
+    const isDec = !!p.decant && size;
+    pBody.innerHTML = `
+      <div class="pm-visual" style="--tint:${p.liquido}">
+        <span class="pm-kind ${isDec ? "k-dec" : "k-full"}">${isDec ? `Decant ${size} ml` : `Botella ${p.ml} ml`}</span>
+        <div class="pm-stage">${bottleSVG(p)}${isDec ? decantSVG(p, size) : ""}</div>
+        ${isDec ? `<p class="hand pm-hand">tu decant de ${size} ml</p>` : ""}
+      </div>
+      <div class="pm-info">
+        <p class="brand">${p.marca}</p>
+        <h2 id="pmTitle">${p.nombre}</h2>
+        ${p.acorde ? `<p class="acorde pm-acorde">${p.acorde}</p>` : ""}
+        <div class="pm-chips">
+          <span class="chip-s">${GENEROS[p.genero]}</span>${famTag(p)}<span class="chip-s">${TIPOS[p.tipo]}</span><span class="chip-s">Botella de ${p.ml} ml</span>
+        </div>
+        ${piramide(p)}
+        ${p.decant ? `
+          <p class="pm-label">Elige tu decant</p>
+          <div class="pm-sizes">${SIZES.map((s) => `<button class="pm-size${s === size ? " active" : ""}" data-pm-size="${s}"><b>${s} ml</b><strong>${money(p.decant[s])}</strong><small>≈ ${USOS[s]} atomizaciones</small></button>`).join("")}</div>
+          <button class="btn btn-block pm-add" data-pm-add>${isDec ? `Agregar decant ${size} ml · ${money(p.decant[size])}` : "Elige un tamaño"}</button>
+          <button class="link pm-full" data-pm-full>¿La quieres completa? Pregunta por la botella de ${p.ml} ml</button>`
+        : `
+          <p class="pm-label">Botella completa bajo pedido</p>
+          <button class="btn btn-block pm-add" data-pm-full>${p.precio ? `Agregar · ${money(p.precio)}` : "Preguntar precio"}</button>`}
+        <div class="pm-similar">
+          <p class="pm-label">Si te gusta, prueba también</p>
+          <div class="pm-sim">${similares(p).map((q) => `<button class="pm-sim-item" data-pm-open="${q.id}" style="--tint:${q.liquido}"><span class="pm-sim-img">${bottleSVG(q)}</span><span class="pm-sim-txt"><small>${q.marca}</small><b>${q.nombre}</b><em>desde ${money(q.decant["3"])}</em></span></button>`).join("")}</div>
+        </div>
+      </div>`;
+    tryPhoto(p, $(".pm-stage", pBody));
+    $$(".pm-sim-item", pBody).forEach((b) => tryPhoto(byId[b.dataset.pmOpen], $(".pm-sim-img", b)));
+  }
+  function openProduct(id, size, fromHash) {
+    const p = byId[id];
+    if (!p) return;
+    pmState = { id, size: p.decant ? size || "5" : null };
+    renderProduct();
+    pModal.hidden = false;
+    document.body.classList.add("modal-open");
+    requestAnimationFrame(() => pModal.classList.add("open"));
+    $(".pm-sheet", pModal).scrollTop = 0;
+    if (!fromHash) {
+      const h = `#p/${id}`;
+      if (location.hash.startsWith("#p/")) history.replaceState(null, "", h);
+      else { history.pushState(null, "", h); pmPushed = true; }
+    }
+  }
+  function closeProduct(fromHash) {
+    if (pModal.hidden) return;
+    pModal.classList.remove("open");
+    document.body.classList.remove("modal-open");
+    setTimeout(() => { pModal.hidden = true; }, 220);
+    if (!fromHash && location.hash.startsWith("#p/")) {
+      if (pmPushed) history.back();
+      else history.replaceState(null, "", location.pathname + location.search);
+    }
+    pmPushed = false;
+  }
+  pModal.addEventListener("click", (e) => {
+    if (e.target.closest("[data-close]")) return closeProduct();
+    const p = byId[pmState.id];
+    const sz = e.target.closest("[data-pm-size]");
+    if (sz) {
+      pmState.size = sz.dataset.pmSize;
+      selected[p.id] = pmState.size;
+      $$(".pm-size", pBody).forEach((b) => b.classList.toggle("active", b === sz));
+      $(".pm-stage .decant", pBody).outerHTML = decantSVG(p, pmState.size);
+      $(".pm-kind", pBody).textContent = `Decant ${pmState.size} ml`;
+      $(".pm-hand", pBody).textContent = `tu decant de ${pmState.size} ml`;
+      $("[data-pm-add]", pBody).textContent = `Agregar decant ${pmState.size} ml · ${money(p.decant[pmState.size])}`;
+      return;
+    }
+    if (e.target.closest("[data-pm-add]")) {
+      addToCart({ k: "d", id: p.id, size: pmState.size });
+      spray($(".pm-stage .decant", pBody), p.liquido);
+      return;
+    }
+    if (e.target.closest("[data-pm-full]")) {
+      addToCart({ k: "c", id: p.id });
+      pop($(".pm-stage .bottle", pBody));
+      return;
+    }
+    const o = e.target.closest("[data-pm-open]");
+    if (o) openProduct(o.dataset.pmOpen, selected[o.dataset.pmOpen] || "5");
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeProduct(); });
+  function syncHash() {
+    const m = location.hash.match(/^#p\/(.+)$/);
+    if (m && byId[m[1]]) openProduct(m[1], selected[m[1]] || "5", true);
+    else closeProduct(true);
+  }
+  addEventListener("hashchange", syncHash);
+  addEventListener("popstate", syncHash);
+
+  /* ================= Foquitos y guirnalda navideña ================= */
+  function buildLights() {
+    const box = $("#lights");
+    if (!box || !(PROMOS.navidad && PROMOS.navidad.activa)) return;
+    const w = box.clientWidth || innerWidth;
+    const n = Math.max(10, Math.round(w / 46));
+    const colors = ["#e0463c", "#f2c14e", "#3fa45b", "#4a8fe0", "#f6efe0"];
+    let wire = "", bulbs = "";
+    for (let k = 0; k <= n; k++) {
+      const x = (k / n) * 100, sag = k % 2 ? 9 : 3;
+      wire += `${k ? "L" : "M"}${x.toFixed(2)} ${sag}`;
+      if (k < n) {
+        const bx = ((k + 0.5) / n) * 100;
+        bulbs += `<i style="left:${bx.toFixed(2)}%;top:${k % 2 ? 4 : 8}px;--c:${colors[k % colors.length]};animation-delay:${((k * 0.37) % 2.4).toFixed(2)}s"></i>`;
+      }
+    }
+    box.innerHTML = `<svg viewBox="0 0 100 12" preserveAspectRatio="none"><path d="${wire}"/></svg>${bulbs}`;
+  }
+  function buildGarland() {
+    const g = $("#garlandLeaves");
+    if (!g) return;
+    let out = "";
+    const yAt = (x) => 8 + 40 * Math.sin((x / 300) * Math.PI) ** 2 * 0.95;
+    for (let x = 0; x <= 1200; x += 14) {
+      const y = yAt(x);
+      for (let j = 0; j < 3; j++) {
+        const ang = (x * 7 + j * 120) % 360;
+        out += `<ellipse cx="${x + (j - 1) * 5}" cy="${y + (j % 2 ? 5 : -2)}" rx="11" ry="4" transform="rotate(${ang} ${x} ${y})" class="leaf${j}"/>`;
+      }
+    }
+    for (let x = 40; x < 1200; x += 75) {
+      const y = yAt(x) + 10;
+      out += `<circle cx="${x}" cy="${y}" r="5.5" class="berry"/><circle cx="${x + 9}" cy="${y + 3}" r="4.5" class="berry"/>`;
+    }
+    for (let x = 75; x < 1200; x += 150) {
+      const y = yAt(x) + 14;
+      out += `<line x1="${x}" y1="${y - 6}" x2="${x}" y2="${y + 18}" class="string"/><circle cx="${x}" cy="${y + 28}" r="10" class="ball b${((x / 150) | 0) % 3}"/>`;
+    }
+    g.innerHTML = out;
+  }
+  buildLights();
+  buildGarland();
+  addEventListener("resize", () => { clearTimeout(buildLights.t); buildLights.t = setTimeout(buildLights, 200); });
 
   /* ================= Barra de promoción ================= */
   if (PROMOS.barra) {
@@ -787,6 +965,7 @@
   $("#contactLinks").innerHTML = links.join("");
 
   if (FEATURED.length) { showHero(0); startHero(); }
+  syncHash();
   $("#statDecants").dataset.count = DECANTS.length;
   $("#statFull").dataset.count = Math.floor(ALL.length / 10) * 10;
   countUp();
