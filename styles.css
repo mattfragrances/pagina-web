@@ -1222,3 +1222,30 @@ body.has-tray .to-top { bottom: 84px; }
   .door-front::after { right: 6px; width: 4px; height: 10px; }
   .door-back small { font-size: 9.5px; }
 }
+
+/* v12 · Duración y estela */
+.dura { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; font-size: 12.5px; color: var(--text); font-weight: 600; }
+.dura svg { width: 14px; height: 14px; fill: none; stroke: var(--amber); stroke-width: 2; stroke-linecap: round; }
+.estela { font-style: normal; font-weight: 600; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--tile); color: var(--muted); }
+.estela.e-fuerte { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+.pm-dura { margin: 4px 0 2px; padding: 12px 14px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); display: grid; gap: 8px; }
+.pm-dura-top { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.pm-dura-top b { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); min-width: 110px; }
+.pm-dura-top span { font-weight: 700; color: var(--ink); }
+.pm-dura-top em { font-style: normal; font-size: 13px; color: var(--muted); }
+.dbar { position: relative; height: 10px; border-radius: 999px; background: var(--tile); margin-bottom: 14px; }
+.dbar i { position: absolute; top: 0; bottom: 0; left: var(--a); width: calc(var(--b) - var(--a)); border-radius: 999px; background: linear-gradient(90deg, #e2b866, var(--amber)); animation: growBar .9s cubic-bezier(.2,.8,.2,1) .2s both; transform-origin: left; }
+.dbar span { position: absolute; top: 13px; font-size: 10px; color: var(--muted); transform: translateX(-50%); }
+.dbar span:nth-of-type(1) { left: 0; transform: none; } .dbar span:nth-of-type(2) { left: 50%; } .dbar span:nth-of-type(3) { left: 100%; transform: translateX(-100%); }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.dots.l1 i:nth-child(-n+1), .dots.l2 i:nth-child(-n+2), .dots.l3 i:nth-child(-n+3) { background: var(--amber); }
+.pm-dura-note { margin: 0; font-size: 11.5px; color: var(--muted); }
+.c-bar { grid-template-columns: 74px 1fr auto !important; }
+.c-bar b { font-size: 12px; color: var(--ink); font-weight: 700; }
+.dbar span { white-space: nowrap; }
+@media (min-width: 861px) {
+  .pm-body { align-items: start; }
+  .pm-visual { position: sticky; top: 0; height: min(94vh, 760px); align-items: center; padding-top: 60px; }
+  .pm-stage { height: min(64vh, 480px); }
+}

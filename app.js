@@ -153,12 +153,26 @@
   const selected = {}; // id -> tamaño de decant elegido
   const famTag = (p) => `<span class="fam fam-${p.familia}">${FAMILIAS[p.familia]}</span>`;
 
+  const RELOJ = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const duraTxt = (p) => p.duracion ? `${p.duracion[0]}–${p.duracion[1]} h` : "";
+  const duraHTML = (p) => p.duracion ? `<p class="dura" title="Duración aproximada según usuarios">${RELOJ}<span>${duraTxt(p)}</span><i class="estela e-${p.estela}">estela ${p.estela}</i></p>` : "";
+  function duraBar(p) {
+    if (!p.duracion) return "";
+    const [mn, mx] = p.duracion, MAX = 12;
+    const lvl = { suave: 1, moderada: 2, fuerte: 3 }[p.estela] || 2;
+    return `<div class="pm-dura">
+      <div class="pm-dura-top"><b>Duración aprox.</b><span>${mn}–${mx} horas</span></div>
+      <div class="dbar" style="--a:${(mn / MAX) * 100}%;--b:${(mx / MAX) * 100}%"><i></i><span>0 h</span><span>6 h</span><span>12 h</span></div>
+      <div class="pm-dura-top"><b>Estela</b><span class="dots l${lvl}"><i></i><i></i><i></i></span><em>${p.estela}</em></div>
+      <p class="pm-dura-note">Aproximado según experiencias de usuarios. Cambia con tu piel, el clima y cuánto te pongas.</p>
+    </div>`;
+  }
   function notesHTML(p) {
     if (!p.acorde && !p.notas) return "";
     const parts = (p.notas || "").split(";").map((s) => s.trim()).filter(Boolean);
     const labels = parts.length === 3 ? ["Salida", "Corazón", "Fondo"] : parts.length === 2 ? ["Salida", "Fondo"] : [""];
     const rows = parts.map((t, k) => `<li>${labels[k] ? `<b>${labels[k]}</b>` : ""}${t}</li>`).join("");
-    return `${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}${rows ? `<div class="notas"><ul>${rows}</ul><button class="notas-more" type="button">Ver notas</button></div>` : ""}`;
+    return `${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}${duraHTML(p)}${rows ? `<div class="notas"><ul>${rows}</ul><button class="notas-more" type="button">Ver notas</button></div>` : ""}`;
   }
   let FAVS = new Set();
   try { FAVS = new Set(JSON.parse(localStorage.getItem("mf-favs") || "[]")); } catch {}
@@ -242,6 +256,7 @@
         <select data-f="sort" aria-label="Ordenar">
           <option value="recomendados">Recomendados</option>
           ${mode === "decant" ? '<option value="precio-asc">Menor precio</option><option value="precio-desc">Mayor precio</option>' : ""}
+          ${mode === "decant" ? '<option value="duracion">Más duración</option>' : ""}
           <option value="nombre">A – Z</option>
         </select>
       </div>
@@ -277,6 +292,7 @@
         "precio-asc": (a, b) => priceOf(a) - priceOf(b),
         "precio-desc": (a, b) => priceOf(b) - priceOf(a),
         nombre: (a, b) => (a.marca + a.nombre).localeCompare(b.marca + b.nombre, "es"),
+        duracion: (a, b) => ((b.duracion || [0, 0])[1] - (a.duracion || [0, 0])[1]) || ((b.duracion || [0, 0])[0] - (a.duracion || [0, 0])[0]),
       };
       return list.sort(sorters[st.sort]);
     }
@@ -570,6 +586,10 @@
     return Math.min(6, (NOTAS_CLAVE[clave] || []).filter((w) => t.includes(w)).length * 2);
   }
   function puntosIntensidad(p, nivel) {
+    if (p.estela) {
+      const m = { suave: "suave", medio: "moderada", fuerte: "fuerte" }[nivel];
+      return p.estela === m ? 2.5 : (nivel === "medio" ? 0.5 : 0);
+    }
     const t = sinAcento((p.acorde || "") + " " + p.nombre).replace("eau de parfum", "");
     const fuerte = /elixir|intense|intens|parfum|extrait|oriental|gourmand|tabaco|oud|noche|nocturno/.test(t);
     const suave = /citric|acuatic|almizclado|jabon|te |limpio|fresco/.test(t);
@@ -683,6 +703,7 @@
         <div class="pm-chips">
           <span class="chip-s">${GENEROS[p.genero]}</span>${famTag(p)}<span class="chip-s">${TIPOS[p.tipo]}</span><span class="chip-s">Botella de ${p.ml} ml</span>
         </div>
+        ${duraBar(p)}
         ${piramide(p)}
         ${p.decant ? `
           <p class="pm-label">Elige tu decant</p>
@@ -1090,7 +1111,8 @@
         <h3>${p.nombre}</h3>
         ${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}
         <div class="c-tags"><span class="chip-s">${GENEROS[p.genero]}</span>${famTag(p)}</div>
-        ${bar("Intensidad", fuerte(p), 3)}
+        ${p.duracion ? `<div class="c-bar"><span>Duración</span><i style="--v:${Math.round((p.duracion[1] / 12) * 100)}%"></i><b>${duraTxt(p)}</b></div>` : bar("Intensidad", fuerte(p), 3)}
+        ${p.estela ? `<div class="c-bar"><span>Estela</span><i style="--v:${({ suave: 33, moderada: 66, fuerte: 100 })[p.estela]}%"></i><b>${p.estela}</b></div>` : ""}
         <div class="c-notes">${(p.notas || "").split(";").map((t, k, arr) => `<p><b>${arr.length === 3 ? ["Salida", "Corazón", "Fondo"][k] : arr.length === 2 ? ["Salida", "Fondo"][k] : "Notas"}</b>${t.trim()}</p>`).join("")}</div>
         <div class="c-prices">${SIZES.map((s) => `<button class="c-price" data-c-add="${p.id}" data-size="${s}"><small>${s} ml</small><b>${money(p.decant[s])}</b></button>`).join("")}</div>
         <button class="link" data-cmp="${p.id}">Quitar de la comparación</button>
