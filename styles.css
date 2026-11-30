@@ -1316,3 +1316,42 @@ body.has-tray .to-top { bottom: 84px; }
   .dura .estela::before { content: ""; width: 18px; height: 6px; border-radius: 3px; background: currentColor; opacity: .35; }
   .dura .estela.e-suave::before { width: 8px; } .dura .estela.e-moderada::before { width: 13px; } .dura .estela.e-fuerte::before { opacity: .9; }
 }
+
+/* =========================================================
+   v14 · Logo de la marca (MF + MATT FRAGSTORE)
+   ========================================================= */
+:root { --logo-word: #6b3a16; --logo-mono: var(--ink); }
+:root[data-theme="dark"] { --logo-word: #e3a46c; --logo-mono: #f3eee5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --logo-word: #e3a46c; --logo-mono: #f3eee5; } }
+.logo { display: inline-flex; align-items: center; gap: 10px; line-height: 0; }
+.logo-mf, .logo-word { display: block; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: left center; mask-position: left center; }
+.logo-mf { width: 34px; height: 25px; background: var(--logo-mono); -webkit-mask-image: url(img/logo/mf.png); mask-image: url(img/logo/mf.png); }
+.logo-word { width: 132px; height: 35px; background: var(--logo-word); -webkit-mask-image: url(img/logo/wordmark.png); mask-image: url(img/logo/wordmark.png); }
+.logo:hover { letter-spacing: 0; }
+.logo:hover .logo-mf { animation: wiggle .5s ease; }
+.footer .logo { --logo-word: var(--amber); --logo-mono: var(--bg); }
+.footer .logo-word { width: 170px; height: 45px; } .footer .logo-mf { width: 44px; height: 32px; }
+@media (max-width: 760px) { .topbar .logo-word { width: 112px; height: 30px; } .topbar .logo-mf { width: 28px; height: 21px; } }
+
+/* =========================================================
+   v14 · Disponibilidad (inventario por ml)
+   ========================================================= */
+.stock-pill { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: .03em; padding: 3px 9px; border-radius: 999px; }
+.stock-pill.s-ok { background: color-mix(in srgb, #2f8a4a 14%, transparent); color: #2f8a4a; }
+.stock-pill.s-pocos { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+.stock-pill.s-ultimos { background: #c0392b; color: #fff; animation: pulseSoft 1.8s ease-in-out infinite; }
+.stock-pill.s-agotado { background: var(--tile); color: var(--muted); }
+@keyframes pulseSoft { 50% { box-shadow: 0 0 0 5px rgba(192,57,43,.15); } }
+.size:disabled, .pm-size:disabled { opacity: .38; cursor: not-allowed; text-decoration: line-through; }
+.card.is-sold .visual { filter: grayscale(.7); opacity: .75; }
+.pm-stock { margin: 4px 0 2px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); display: grid; gap: 8px; }
+.pm-stock.s-ultimos { border-color: color-mix(in srgb, #c0392b 45%, var(--line)); }
+.pm-stock-top { display: flex; align-items: center; justify-content: space-between; }
+.pm-stock-top b { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pm-stock-top .stock-pill { margin: 0; }
+.sbar { height: 12px; border-radius: 999px; background: var(--tile); overflow: hidden; }
+.sbar i { display: block; height: 100%; width: var(--v); border-radius: inherit; background: linear-gradient(90deg, #e2b866, var(--amber)); animation: growBar 1s cubic-bezier(.2,.8,.2,1) .15s both; }
+.pm-stock.s-ultimos .sbar i { background: linear-gradient(90deg, #e07a5f, #c0392b); }
+.pm-stock.s-agotado .sbar i { background: var(--line); }
+.pm-stock p { margin: 0; font-size: 13.5px; color: var(--text); }
+.pm-stock .muted { font-size: 12px; }

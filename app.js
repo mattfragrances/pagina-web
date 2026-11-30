@@ -2,6 +2,12 @@
   const ALL = window.PERFUMES || [];
   const CFG = window.CONFIG || {};
   const SIZES = ["3", "5", "10"];
+  const STOCKML = (window.STOCK && window.STOCK.ml) || {};
+  const EST = window.ESTADO;
+  const stockOf = (p) => (p && p.decant && EST ? EST.estado(STOCKML[p.id], p.ml) : null);
+  const sizeOk = (p, s) => { const st = stockOf(p); return !st || st.ml >= EST.mlPara(s); };
+  const agotado = (p) => { const st = stockOf(p); return !!st && st.nivel === "agotado"; };
+  const stockPill = (p) => { const st = stockOf(p); return st && st.nivel !== "ok" ? `<span class="stock-pill s-${st.nivel}">${st.etiqueta}</span>` : ""; };
   const PAGE = 12;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -201,8 +207,10 @@
     const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}${duraHTML(p)}`;
     const style = `--d:${(i % 4) * 70}ms;--tint:${p.liquido}`;
     if (mode === "decant") {
-      const size = selected[p.id] || "5";
-      return `<article class="card card-decant reveal" style="${style};--tilt:${tilt(p.id)}deg" data-id="${p.id}" data-mode="decant">
+      let size = selected[p.id] || "5";
+      if (!sizeOk(p, size)) size = SIZES.find((s) => sizeOk(p, s)) || size;
+      const sold = agotado(p);
+      return `<article class="card card-decant reveal${sold ? " is-sold" : ""}" style="${style};--tilt:${tilt(p.id)}deg" data-id="${p.id}" data-mode="decant">
         <div class="visual">
           <span class="kind">Decant</span>
           ${favBtn(p)}${cmpBtn(p)}<span class="glare"></span>
@@ -211,11 +219,11 @@
           ${decantSVG(p, size)}
         </div>
         <div class="body">
-          <div>${head}</div>
+          <div>${head}${stockPill(p)}</div>
           <div class="sizes" role="group" aria-label="Tamaño del decant">
-            ${SIZES.map((s) => `<button class="size${s === size ? " active" : ""}" data-size="${s}"><small>${s} ml</small><b>${money(p.decant[s])}</b></button>`).join("")}
+            ${SIZES.map((s) => `<button class="size${s === size ? " active" : ""}" data-size="${s}"${sizeOk(p, s) ? "" : " disabled title=\"Ya no alcanza para este tamaño\""}><small>${s} ml</small><b>${money(p.decant[s])}</b></button>`).join("")}
           </div>
-          <button class="btn add" data-add>Agregar · ${money(p.decant[size])}</button>
+          ${sold ? `<button class="btn btn-line add" data-notify>Agotado · Avísame</button>` : `<button class="btn add" data-add>Agregar · ${money(p.decant[size])}</button>`}
         </div>
       </article>`;
     }
@@ -349,9 +357,9 @@
     }));
     more.addEventListener("click", () => { st.limit += PG; render(true); });
     $("[data-surprise]", el).addEventListener("click", () => {
-      const list = filtered().filter((p) => p.decant);
+      const list = filtered().filter((p) => p.decant && !agotado(p));
       const desc = [st.g && GENEROS[st.g].toLowerCase(), st.fam && FAMILIAS[st.fam].toLowerCase(), st.brand, st.fav && "de tus favoritos"].filter(Boolean).join(" · ");
-      surprise(list.length ? list : DECANTS, desc);
+      surprise(list.length ? list : DECANTS.filter((p) => !agotado(p)), desc);
     });
     const favChip = $("[data-favfilter]", el);
     favChip.addEventListener("click", () => {
@@ -396,7 +404,9 @@
       more.textContent = box.classList.contains("open") ? "Ver menos" : "Ver notas";
       return;
     }
+    if (e.target.closest("[data-notify]")) { avisame(p); return; }
     const sizeBtn = e.target.closest(".size");
+    if (sizeBtn && sizeBtn.disabled) return;
     if (sizeBtn) {
       const size = sizeBtn.dataset.size;
       selected[p.id] = size;
@@ -697,6 +707,21 @@
       })
       .sort((x, y) => y.s - x.s).slice(0, n).map((x) => x.q);
   }
+  function stockBlock(p) {
+    const st = stockOf(p);
+    if (!st) return "";
+    const msg = {
+      ok: `Hay suficiente para ${st.alcanza[5]} decants de 5 ml.`,
+      pocos: `Solo alcanza para unos ${st.alcanza[5]} decants de 5 ml más.`,
+      ultimos: st.alcanza[5] ? `Quedan los últimos ${st.alcanza[5] === 1 ? "decant" : st.alcanza[5] + " decants"} de 5 ml.` : `Solo queda para ${st.alcanza[3]} decant${st.alcanza[3] === 1 ? "" : "s"} de 3 ml.`,
+      agotado: "Se acabó por ahora. Escríbenos y te avisamos cuando vuelva.",
+    }[st.nivel];
+    return `<div class="pm-stock s-${st.nivel}">
+      <div class="pm-stock-top"><b>Disponibilidad</b><span class="stock-pill s-${st.nivel}">${st.etiqueta}</span></div>
+      <div class="sbar"><i style="--v:${st.pct}%"></i></div>
+      <p>${msg} <span class="muted">Quedan ~${Math.round(st.ml)} ml de la botella de ${p.ml} ml.</span></p>
+    </div>`;
+  }
   function piramide(p) {
     const parts = (p.notas || "").split(";").map((s) => s.trim()).filter(Boolean);
     if (!parts.length) return "";
@@ -721,12 +746,13 @@
         <div class="pm-chips">
           <span class="chip-s">${GENEROS[p.genero]}</span>${famTag(p)}<span class="chip-s">${TIPOS[p.tipo]}</span><span class="chip-s">Botella de ${p.ml} ml</span>
         </div>
+        ${stockBlock(p)}
         ${duraBar(p)}
         ${piramide(p)}
         ${p.decant ? `
           <p class="pm-label">Elige tu decant</p>
-          <div class="pm-sizes">${SIZES.map((s) => `<button class="pm-size${s === size ? " active" : ""}" data-pm-size="${s}"><b>${s} ml</b><strong>${money(p.decant[s])}</strong><small>≈ ${USOS[s]} atomizaciones</small></button>`).join("")}</div>
-          <button class="btn btn-block pm-add" data-pm-add>${isDec ? `Agregar decant ${size} ml · ${money(p.decant[size])}` : "Elige un tamaño"}</button>
+          <div class="pm-sizes">${SIZES.map((s) => `<button class="pm-size${s === size ? " active" : ""}" data-pm-size="${s}"${sizeOk(p, s) ? "" : " disabled"}><b>${s} ml</b><strong>${money(p.decant[s])}</strong><small>${sizeOk(p, s) ? `≈ ${USOS[s]} atomizaciones` : "ya no alcanza"}</small></button>`).join("")}</div>
+          ${agotado(p) ? `<button class="btn btn-block pm-add" data-pm-notify>Agotado · Avísame cuando haya</button>` : `<button class="btn btn-block pm-add" data-pm-add>${isDec ? `Agregar decant ${size} ml · ${money(p.decant[size])}` : "Elige un tamaño"}</button>`}
           <button class="link pm-full" data-pm-full>¿La quieres completa? Pregunta por la botella de ${p.ml} ml</button>`
         : `
           <p class="pm-label">Botella completa bajo pedido</p>
@@ -748,6 +774,7 @@
   function openProduct(id, size, fromHash) {
     const p = byId[id];
     if (!p) return;
+    if (p.decant && size && !sizeOk(p, size)) size = SIZES.find((s) => sizeOk(p, s)) || size;
     pmState = { id, size: p.decant ? size || "5" : null };
     renderProduct();
     pushRecent(id);
@@ -790,7 +817,9 @@
     const fvm = e.target.closest("[data-fav]");
     if (fvm) return toggleFav(fvm.dataset.fav, fvm);
     const p = byId[pmState.id];
+    if (e.target.closest("[data-pm-notify]")) return avisame(p);
     const sz = e.target.closest("[data-pm-size]");
+    if (sz && sz.disabled) return;
     if (sz) {
       pmState.size = sz.dataset.pmSize;
       selected[p.id] = pmState.size;
@@ -1330,6 +1359,12 @@
     render();
   })();
 
+  function avisame(p) {
+    const phone = (CFG.whatsapp || "").replace(/\D/g, "");
+    if (!phone) return toast("Pronto podrás pedir aviso por WhatsApp");
+    open(`https://wa.me/${phone}?text=${encodeURIComponent(`Hola, ¿me avisas cuando vuelva a haber decant de ${p.marca} ${p.nombre}?`)}`, "_blank", "noopener");
+  }
+
   /* ================= Barra de promoción ================= */
   if (PROMOS.barra) {
     let closed = false;
@@ -1493,7 +1528,27 @@
   } catch { cart = []; }
   const save = () => { try { localStorage.setItem("mf-cart", JSON.stringify(cart)); } catch {} };
 
+  function mlEnPedido(id) {
+    return cart.reduce((n, i) => {
+      if (i.k === "d" && i.id === id) return n + EST.mlPara(i.size) * i.qty;
+      if (i.k === "k") return n + i.items.filter(([x]) => x === id).reduce((m, [, s]) => m + EST.mlPara(s), 0) * i.qty;
+      return n;
+    }, 0);
+  }
+  function faltaStock(item) {
+    if (!EST) return null;
+    const pares = item.k === "d" ? [[item.id, item.size]] : item.k === "k" ? item.items : [];
+    for (const [id, s] of pares) {
+      const st = stockOf(byId[id]);
+      if (!st) continue;
+      const libre = st.ml - mlEnPedido(id) - (item.k === "k" ? pares.filter(([x]) => x === id).reduce((m, [, z]) => m + EST.mlPara(z), 0) - EST.mlPara(s) : 0);
+      if (libre < EST.mlPara(s)) return `Ya no alcanza ${byId[id].nombre} para otro decant de ${s} ml`;
+    }
+    return null;
+  }
   function addToCart(item) {
+    const falta = faltaStock(item);
+    if (falta) { toast(falta); return; }
     const found = cart.find((i) => sameItem(i, item));
     if (found) found.qty++;
     else cart.push({ ...item, qty: 1 });
@@ -1538,6 +1593,7 @@
     const b = e.target.closest("button[data-k]");
     if (!b) return;
     const i = cart[+b.dataset.k];
+    if (+b.dataset.d > 0) { const f = faltaStock(i); if (f) { toast(f); return; } }
     i.qty += +b.dataset.d;
     if (i.qty <= 0) cart.splice(+b.dataset.k, 1);
     save();

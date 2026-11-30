@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Inventario · Matt Fragstore</title>
+  <link rel="icon" href="img/logo/favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #fbfaf7; --surface: #fff; --tile: #f2efe9; --ink: #1c1a17; --text: #36322c; --muted: #7b756b; --line: #e6e0d5; --amber: #b8612a; --red: #c0392b; --green: #2f8a4a; color-scheme: light; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #121110; --surface: #1c1a17; --tile: #24221e; --ink: #f3eee5; --text: #d8d1c6; --muted: #9b9488; --line: #2f2b26; --amber: #e3925a; color-scheme: dark; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Manrope", system-ui, sans-serif; }
+    header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+    header h1 { margin: 0; font-size: 18px; color: var(--ink); }
+    header small { color: var(--muted); }
+    main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    .box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+    .box h2 { margin: 0 0 10px; font-size: 15px; color: var(--ink); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select, textarea, button { font: inherit; color: var(--ink); }
+    input, select, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; min-width: 0; }
+    textarea { width: 100%; min-height: 96px; resize: vertical; }
+    button { cursor: pointer; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); border-radius: 999px; padding: 9px 16px; font-weight: 700; }
+    button.line { background: transparent; color: var(--ink); }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    .muted { color: var(--muted); }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .kpi { background: var(--tile); border-radius: 12px; padding: 10px 12px; }
+    .kpi b { display: block; font-size: 22px; color: var(--ink); }
+    .kpi span { font-size: 12px; color: var(--muted); }
+    .refill li { margin: 4px 0; }
+    .refill b { color: var(--ink); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    td input { width: 78px; }
+    .bar { width: 120px; height: 9px; border-radius: 9px; background: var(--tile); overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 9px; background: var(--amber); }
+    .pill { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .p-ok { background: color-mix(in srgb, var(--green) 15%, transparent); color: var(--green); }
+    .p-pocos { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+    .p-ultimos { background: var(--red); color: #fff; }
+    .p-agotado, .p-nd { background: var(--tile); color: var(--muted); }
+    .rf { color: var(--red); font-weight: 700; font-size: 12px; }
+    .log li { font-size: 13px; }
+    .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    @media (max-width: 760px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      thead { display: none; }
+      tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+      td { border: 0; padding: 2px 0; }
+      td.c-name { grid-column: 1 / -1; }
+      .bar { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Inventario de decants</h1>
+    <small id="upd"></small>
+    <span style="flex:1"></span>
+    <button class="line small" id="btnDownload">Descargar stock.js</button>
+    <button class="small" id="btnCopy">Copiar resumen</button>
+  </header>
+  <main>
+    <section class="kpis" id="kpis"></section>
+
+    <section class="box">
+      <h2>Registrar un pedido</h2>
+      <p class="muted" style="margin-top:0">Pega aquí el mensaje de WhatsApp tal como te llegó y se descuentan los ml solos (incluye la merma de 5&nbsp;%).</p>
+      <textarea id="paste" placeholder="Hola, quiero hacer este pedido:&#10;• 1 × Lattafa Khamrah – Decant 10 ml ($150)"></textarea>
+      <div class="row" style="margin-top:8px"><button id="btnPaste">Descontar pedido</button><span class="muted" id="pasteMsg"></span></div>
+      <details style="margin-top:12px">
+        <summary class="muted">O regístralo a mano</summary>
+        <div class="row" style="margin-top:8px">
+          <select id="selP" style="flex:1 1 260px"></select>
+          <select id="selS"><option value="3">3 ml</option><option value="5" selected>5 ml</option><option value="10">10 ml</option></select>
+          <input id="selQ" type="number" min="1" value="1" style="width:70px">
+          <button id="btnSale">Descontar</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="box">
+      <h2>🔔 Pide refill de estos</h2>
+      <ul class="refill" id="refill"></ul>
+    </section>
+
+    <section class="box">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">Todos los perfumes</h2>
+        <div class="row"><input id="q" type="search" placeholder="Buscar"><label class="muted"><input type="checkbox" id="onlyNd"> solo sin dato</label></div>
+      </div>
+      <p class="muted" style="margin-top:0">Escribe los ml que te quedan en cada botella. Se guarda solo en este celular o computadora. Cuando termines, toca <b>Descargar stock.js</b> y súbelo a GitHub (o mándamelo) para que se actualice la página.</p>
+      <table><thead><tr><th>Perfume</th><th>Botella</th><th>Quedan (ml)</th><th>Nivel</th><th>Estado</th><th>Alcanza (5 ml)</th><th>Ritmo</th></tr></thead><tbody id="tbody"></tbody></table>
+    </section>
+
+    <section class="box">
+      <h2>Últimos movimientos</h2>
+      <ul class="log" id="log"></ul>
+      <button class="line small" id="btnReset">Volver a los datos de stock.js</button>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+
+  <script src="catalogo.js"></script>
+  <script src="stock.js"></script>
+  <script src="estado.js"></script>
+  <script>
+  (() => {
+    const $ = (s) => document.querySelector(s);
+    const P = (window.PERFUMES || []).filter((p) => p.decant).sort((a, b) => (a.marca + a.nombre).localeCompare(b.marca + b.nombre, "es"));
+    const byId = Object.fromEntries(P.map((p) => [p.id, p]));
+    const { estado, mlPara } = window.ESTADO;
+    const KEY = "mf-inv";
+    let db;
+    try { db = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { db = null; }
+    if (!db) db = { ml: { ...(window.STOCK && window.STOCK.ml) }, ventas: [], log: [] };
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+    const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 2200); };
+    const name = (p) => `${p.marca} ${p.nombre}`;
+    const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+    // ml vendidos en los últimos 30 días -> días que quedan a este ritmo
+    function ritmo(id, ml) {
+      const desde = Date.now() - 30 * 864e5;
+      const vend = db.ventas.filter((v) => v.id === id && v.t >= desde).reduce((n, v) => n + v.ml, 0);
+      if (!vend || ml == null) return null;
+      const porDia = vend / 30;
+      return { porSemana: porDia * 7, dias: Math.floor(ml / porDia) };
+    }
+    const sinDato = new Set();
+    function descontar(id, size, qty, origen) {
+      const p = byId[id];
+      if (db.ml[id] == null) { sinDato.add(name(p)); return false; }
+      const ml = mlPara(size) * qty;
+      db.ml[id] = Math.max(0, Math.round((db.ml[id] - ml) * 10) / 10);
+      db.ventas.push({ t: Date.now(), id, ml });
+      db.log.unshift(`${new Date().toLocaleString("es-MX")} · −${ml.toFixed(1)} ml · ${qty} × ${name(p)} ${size} ml${origen ? " (" + origen + ")" : ""}`);
+      db.log = db.log.slice(0, 60);
+      return true;
+    }
+
+    function render() {
+      const q = norm($("#q").value), nd = $("#onlyNd").checked;
+      let conDato = 0, alertas = 0, agot = 0, mlTot = 0;
+      const rows = P.map((p) => {
+        const ml = db.ml[p.id];
+        const st = estado(ml, p.ml);
+        if (st) { conDato++; mlTot += st.ml; if (st.refill) alertas++; if (st.nivel === "agotado") agot++; }
+        return { p, st, ml };
+      });
+      $("#kpis").innerHTML = `
+        <div class="kpi"><b>${conDato}/${P.length}</b><span>con ml registrados</span></div>
+        <div class="kpi"><b>${Math.round(mlTot)} ml</b><span>de perfume en total</span></div>
+        <div class="kpi"><b>${alertas}</b><span>para refill</span></div>
+        <div class="kpi"><b>${agot}</b><span>agotados</span></div>`;
+      const ref = rows.filter((r) => r.st && r.st.refill).sort((a, b) => a.st.ml - b.st.ml);
+      $("#refill").innerHTML = ref.length ? ref.map(({ p, st }) => {
+        const r = ritmo(p.id, st.ml);
+        return `<li><b>${name(p)}</b> — quedan ${Math.round(st.ml)} ml (${st.pct}% de ${p.ml} ml)${r ? ` · a este ritmo se acaba en ~${r.dias} días` : ""}</li>`;
+      }).join("") : `<li class="muted">${conDato ? "Todo bien por ahora. Nada necesita refill." : "Registra los ml de cada perfume para ver recomendaciones."}</li>`;
+      $("#tbody").innerHTML = rows
+        .filter(({ p, ml }) => (!q || norm(name(p)).includes(q)) && (!nd || ml == null))
+        .map(({ p, st, ml }) => {
+          const r = st && ritmo(p.id, st.ml);
+          return `<tr>
+            <td class="c-name"><b>${name(p)}</b></td>
+            <td class="muted">${p.ml} ml</td>
+            <td><input type="number" min="0" step="0.5" value="${ml ?? ""}" data-id="${p.id}" placeholder="?"></td>
+            <td>${st ? `<div class="bar"><i style="width:${st.pct}%"></i></div>` : ""}</td>
+            <td>${st ? `<span class="pill p-${st.nivel}">${st.etiqueta}</span>${st.refill && st.nivel !== "agotado" ? ` <span class="rf">refill</span>` : ""}` : `<span class="pill p-nd">sin dato</span>`}</td>
+            <td>${st ? `${st.alcanza[5]} decants` : ""}</td>
+            <td class="muted">${r ? `${r.porSemana.toFixed(1)} ml/sem` : ""}</td>
+          </tr>`;
+        }).join("");
+      $("#log").innerHTML = db.log.length ? db.log.slice(0, 15).map((l) => `<li>${l}</li>`).join("") : `<li class="muted">Aún no registras pedidos.</li>`;
+      $("#upd").textContent = window.STOCK && window.STOCK.actualizado ? `stock.js del ${window.STOCK.actualizado}` : "";
+    }
+
+    $("#selP").innerHTML = P.map((p) => `<option value="${p.id}">${name(p)}</option>`).join("");
+    $("#btnSale").addEventListener("click", () => {
+      sinDato.clear();
+      if (descontar($("#selP").value, $("#selS").value, Math.max(1, +$("#selQ").value || 1), "a mano")) { save(); render(); toast("Descontado"); }
+      else toast("Primero escribe abajo cuántos ml tienes de ese perfume");
+    });
+    $("#tbody").addEventListener("change", (e) => {
+      const i = e.target.closest("input[data-id]");
+      if (!i) return;
+      const id = i.dataset.id, v = i.value === "" ? null : Math.max(0, +i.value);
+      db.ml[id] = v;
+      db.log.unshift(`${new Date().toLocaleString("es-MX")} · ${name(byId[id])}: ahora ${v ?? "sin dato"} ml`);
+      save(); render();
+    });
+    $("#q").addEventListener("input", render);
+    $("#onlyNd").addEventListener("change", render);
+
+    // Pegar el mensaje del pedido de WhatsApp
+    const nombres = P.map((p) => ({ p, n: norm(name(p)), s: norm(p.nombre) })).sort((a, b) => b.n.length - a.n.length);
+    const buscar = (txt) => {
+      const t = norm(txt);
+      const hit = nombres.find((x) => t.includes(x.n)) || nombres.find((x) => t.includes(x.s));
+      return hit && hit.p;
+    };
+    $("#btnPaste").addEventListener("click", () => {
+      const lines = $("#paste").value.split("\n").map((l) => l.trim()).filter((l) => /×|x\s/i.test(l));
+      let ok = 0; const no = []; sinDato.clear();
+      lines.forEach((line) => {
+        const qty = +((line.match(/(\d+)\s*[×x]/) || [])[1] || 1);
+        if (/kit/i.test(line) && line.includes("+")) {
+          const parte = line.split(/[–-]\s/).slice(1).join(" - ").replace(/\(\$[\d,]+\)/, "");
+          parte.split("+").forEach((pz) => {
+            const m = pz.match(/(\d+)\s*ml/i), p = buscar(pz.replace(/\d+\s*ml/i, ""));
+            if (p && m) { if (descontar(p.id, m[1], qty, "kit")) ok++; } else if (pz.trim()) no.push(pz.trim());
+          });
+          return;
+        }
+        const m = line.match(/decant\s*(\d+)\s*ml/i);
+        if (!m) return; // botellas completas no descuentan inventario
+        const p = buscar(line);
+        if (p) { if (descontar(p.id, m[1], qty, "WhatsApp")) ok++; } else no.push(line);
+      });
+      save(); render();
+      $("#pasteMsg").textContent = `${ok} decant${ok === 1 ? "" : "s"} descontado${ok === 1 ? "" : "s"}${sinDato.size ? ` · sin ml registrados (no se descontó): ${[...sinDato].join(", ")}` : ""}${no.length ? ` · no reconocí: ${no.join("; ")}` : ""}`;
+      if (ok) $("#paste").value = "";
+    });
+
+    // Exportar
+    $("#btnDownload").addEventListener("click", () => {
+      const fecha = new Date().toISOString().slice(0, 10);
+      const body = P.map((p) => `    "${p.id}": ${db.ml[p.id] ?? "null"},${" ".repeat(Math.max(1, 52 - p.id.length))}// ${name(p)} (${p.ml} ml)`).join("\n");
+      const txt = `// ====== INVENTARIO DE DECANTS (ml que quedan en cada botella) ======\n// Pon el número de ml que te quedan. null = sin dato (la página no muestra disponibilidad).\n// Lo más fácil: usa inventario.html para registrar ventas y descargar este archivo actualizado.\nwindow.STOCK = {\n  actualizado: "${fecha}",\n  ml: {\n${body}\n  },\n};\n`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([txt], { type: "text/javascript" }));
+      a.download = "stock.js"; a.click();
+      toast("Descargado stock.js");
+    });
+    $("#btnCopy").addEventListener("click", () => {
+      const lines = P.filter((p) => db.ml[p.id] != null).map((p) => { const st = estado(db.ml[p.id], p.ml); return `${name(p)}: ${db.ml[p.id]} ml${st.refill ? " (REFILL)" : ""}`; });
+      const txt = `Inventario ${new Date().toLocaleDateString("es-MX")}\n` + (lines.join("\n") || "Sin datos");
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Resumen copiado"), () => prompt("Copia el resumen:", txt));
+    });
+    $("#btnReset").addEventListener("click", () => {
+      if (!confirm("¿Borrar lo guardado en este dispositivo y volver a los datos de stock.js?")) return;
+      db = { ml: { ...(window.STOCK && window.STOCK.ml) }, ventas: [], log: [] };
+      save(); render();
+    });
+    render();
+  })();
+  </script>
+</body>
+</html>
