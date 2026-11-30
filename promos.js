@@ -43,7 +43,8 @@ window.PROMOS = {
 
   // Recién llegados: ids de catalogo.js (salen con la etiqueta "Nuevo")
   nuevos: [
-    "french-avenue-vulcan-feu", "bharara-green-phantom", "xerjoff-torino-21",
-    "jean-paul-gaultier-le-beau-narcisse", "khadlaj-vanilla-dunes", "rayhaan-pacific-aloha",
+    "rasasi-hawas-atlantis", "jean-paul-gaultier-le-beau-le-parfum", "carolina-herrera-bad-boy-cobalt-elixir",
+    "valentino-uomo-born-in-roma-purple-melancholia", "lattafa-asad-elixir", "gulf-orchid-mango-ice",
+    "mast-rome-uomo", "rasasi-hawas-verde", "lattafa-opulent-dubai", "azzaro-the-most-wanted-edp-intense",
   ],
 };

@@ -732,6 +732,8 @@
   $("#contactLinks").innerHTML = links.join("");
 
   if (FEATURED.length) { showHero(0); startHero(); }
+  $("#statDecants").dataset.count = DECANTS.length;
+  $("#statFull").dataset.count = Math.floor(ALL.length / 10) * 10;
   countUp();
   renderQuiz();
   renderCart();
