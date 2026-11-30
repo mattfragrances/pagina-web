@@ -153,8 +153,15 @@
   const selected = {}; // id -> tamaño de decant elegido
   const famTag = (p) => `<span class="fam fam-${p.familia}">${FAMILIAS[p.familia]}</span>`;
 
+  function notesHTML(p) {
+    if (!p.acorde && !p.notas) return "";
+    const parts = (p.notas || "").split(";").map((s) => s.trim()).filter(Boolean);
+    const labels = parts.length === 3 ? ["Salida", "Corazón", "Fondo"] : parts.length === 2 ? ["Salida", "Fondo"] : [""];
+    const rows = parts.map((t, k) => `<li>${labels[k] ? `<b>${labels[k]}</b>` : ""}${t}</li>`).join("");
+    return `${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}${rows ? `<div class="notas"><ul>${rows}</ul><button class="notas-more" type="button">Ver notas</button></div>` : ""}`;
+  }
   function cardHTML(p, mode, i = 0) {
-    const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>`;
+    const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>${notesHTML(p)}`;
     const style = `--d:${(i % 4) * 70}ms;--tint:${p.liquido}`;
     if (mode === "decant") {
       const size = selected[p.id] || "5";
@@ -306,6 +313,13 @@
     const card = e.target.closest(".card");
     if (!card) return;
     const p = byId[card.dataset.id];
+    const more = e.target.closest(".notas-more");
+    if (more) {
+      const box = more.closest(".notas");
+      box.classList.toggle("open");
+      more.textContent = box.classList.contains("open") ? "Ver menos" : "Ver notas";
+      return;
+    }
     const sizeBtn = e.target.closest(".size");
     if (sizeBtn) {
       const size = sizeBtn.dataset.size;
@@ -469,7 +483,35 @@
     { key: "g", q: "¿Para quién es?", opts: [["H", "Para hombre"], ["M", "Para mujer"], ["*", "Me da igual"]] },
     { key: "o", q: "¿Cuándo lo usarías más?", opts: [["dia", "Diario u oficina"], ["noche", "Noche o fiesta"], ["cita", "Una cita"], ["calor", "Días de calor"]] },
     { key: "f", q: "¿Qué aroma te gusta más?", opts: [["fresco", "Fresco y limpio"], ["dulce", "Dulce, tipo vainilla"], ["amaderado", "Amaderado"], ["especiado", "Especiado"], ["floral", "Floral"]] },
+    { key: "n", q: "¿Qué notas te gustan?", opts: [["vainilla", "Vainilla y caramelo"], ["citrico", "Cítricos"], ["frutal", "Frutas"], ["marino", "Mar y agua"], ["especias", "Especias"], ["maderas", "Maderas"], ["tabaco", "Tabaco, cuero e incienso"], ["cafe", "Café, cacao y licores"], ["coco", "Coco y tropical"], ["flores", "Flores"]] },
+    { key: "i", q: "¿Qué tan fuerte lo quieres?", opts: [["suave", "Suave, que no moleste"], ["medio", "Que se note"], ["fuerte", "Que deje estela"]] },
   ];
+  // Palabras que se buscan en las notas de cada perfume
+  const NOTAS_CLAVE = {
+    vainilla: ["vainilla", "caramelo", "tonka", "praline", "toffee", "miel", "azucar", "benjui"],
+    citrico: ["limon", "bergamota", "mandarina", "toronja", "naranja", "lima", "yuzu", "citric"],
+    frutal: ["manzana", "pina", "pera", "mango", "frutos", "grosella", "ciruela", "sandia", "melon", "durazno", "maracuya", "cereza", "fruta", "datiles", "guayaba", "pitahaya"],
+    marino: ["marin", "acuatic", "acuos", "sal", "alga", "agua", "ozono", "deriva", "mineral"],
+    especias: ["canela", "cardamomo", "pimienta", "nuez moscada", "azafran", "jengibre", "clavo", "especia", "anis"],
+    maderas: ["cedro", "sandalo", "vetiver", "oud", "madera", "guayaco", "pachuli", "musgo", "amberwood", "abedul"],
+    tabaco: ["tabaco", "cuero", "gamuza", "incienso", "ahumad", "olibano", "mirra"],
+    cafe: ["cafe", "cacao", "conac", "ron", "bourbon", "avellana", "licor"],
+    coco: ["coco", "tropical", "mango", "pina", "maracuya"],
+    flores: ["rosa", "jazmin", "azahar", "iris", "violeta", "magnolia", "flor", "peonia", "gardenia", "tuberosa", "neroli", "lirio"],
+  };
+  const sinAcento = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function puntosNotas(p, clave) {
+    const t = sinAcento((p.notas || "") + " " + (p.acorde || ""));
+    return Math.min(6, (NOTAS_CLAVE[clave] || []).filter((w) => t.includes(w)).length * 2);
+  }
+  function puntosIntensidad(p, nivel) {
+    const t = sinAcento((p.acorde || "") + " " + p.nombre);
+    const fuerte = /elixir|intense|intens|parfum|extrait|oriental|gourmand|tabaco|oud|noche|nocturno/.test(t);
+    const suave = /citric|acuatic|almizclado|jabon|te |limpio|fresco/.test(t);
+    if (nivel === "fuerte") return fuerte ? 2 : 0;
+    if (nivel === "suave") return suave && !fuerte ? 2 : 0;
+    return !fuerte && !suave ? 1 : 0.5;
+  }
   const OCASION = {
     dia: { fresco: 2, floral: 1, amaderado: 1 },
     noche: { dulce: 2, especiado: 2, amaderado: 1 },
@@ -500,7 +542,7 @@
   function showResults() {
     const scored = ALL
       .filter((p) => answers.g === "*" || p.genero === answers.g || p.genero === "U")
-      .map((p) => ({ p, s: (p.familia === answers.f ? 5 : 0) + (OCASION[answers.o][p.familia] || 0) + (p.decant ? 1.5 : 0) + Math.random() * 0.8 }))
+      .map((p) => ({ p, s: (p.familia === answers.f ? 5 : 0) + (OCASION[answers.o][p.familia] || 0) + puntosNotas(p, answers.n) + puntosIntensidad(p, answers.i) + (p.decant ? 1.5 : 0) + Math.random() * 0.8 }))
       .sort((a, b) => b.s - a.s)
       .slice(0, 4);
     $("#quizResults").innerHTML = scored.map(({ p }, i) => cardHTML(p, p.decant ? "decant" : "completo", i)).join("");

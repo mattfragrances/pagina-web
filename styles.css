@@ -609,19 +609,34 @@ h2 em, h1 em { font-style: italic; color: var(--amber); }
 .decant .vial { position: relative; display: block; }
 .decant .vial img { position: relative; z-index: 2; display: block; height: 100%; width: auto; user-select: none; -webkit-user-drag: none; }
 .decant .liq {
-  position: absolute; z-index: 1; border-radius: 0 0 8% 8% / 0 0 2% 2%; opacity: var(--liq-op, .85);
+  position: absolute; z-index: 1; border-radius: 0 0 10% 10% / 0 0 2.5% 2.5%;
   background:
-    linear-gradient(90deg, rgba(0,0,0,.2) 0%, rgba(0,0,0,0) 16%, rgba(255,255,255,.32) 26%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 74%, rgba(255,255,255,.12) 84%, rgba(0,0,0,.22) 100%),
-    linear-gradient(180deg, rgba(255,255,255,.18), rgba(0,0,0,.1)),
-    var(--juice);
+    linear-gradient(90deg, rgba(0,0,0,.10) 0%, rgba(0,0,0,0) 14%, rgba(255,255,255,.22) 24%, rgba(255,255,255,0) 36%, rgba(255,255,255,0) 78%, rgba(0,0,0,.12) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--juice) 70%, #fff) 0%, var(--juice) 35%, color-mix(in srgb, var(--juice) 88%, #000) 100%);
+  opacity: var(--liq-op, .3); mix-blend-mode: multiply;
   transform-origin: 50% 100%; animation: liqIn .55s cubic-bezier(.3,.8,.3,1);
 }
-.decant .liq::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 4px; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(0,0,0,.18)); }
-.decant .shine { position: absolute; z-index: 3; top: 30%; bottom: 4%; left: 20%; width: 7%; border-radius: 4px; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+.decant .liq::before { content: ""; position: absolute; left: 1px; right: 1px; top: -2px; height: 3px; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.5), color-mix(in srgb, var(--juice) 70%, #000)); opacity: .55; }
+:root[data-theme="dark"] .decant .liq { mix-blend-mode: normal; opacity: calc(var(--liq-op, .3) * 1.35); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .decant .liq { mix-blend-mode: normal; opacity: calc(var(--liq-op, .3) * 1.35); } }
+.decant .shine { position: absolute; z-index: 3; top: 30%; bottom: 5%; left: 19%; width: 5%; border-radius: 4px; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.4), rgba(255,255,255,0)); }
 .slide .decant .liq { animation-duration: 1.2s; animation-delay: .25s; animation-fill-mode: both; }
 @keyframes liqIn { from { transform: scaleY(0); } }
 :root[data-theme="dark"] .decant .vial img { filter: drop-shadow(0 0 .6px rgba(255,255,255,.55)); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .decant .vial img { filter: drop-shadow(0 0 .6px rgba(255,255,255,.55)); } }
+
+/* ---------- Tipo de aroma y notas ---------- */
+.acorde { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--amber); }
+.notas { margin-top: 6px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.notas ul { list-style: none; margin: 0; padding: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.notas.open ul { display: block; }
+.notas li { display: inline; }
+.notas.open li { display: block; margin-bottom: 3px; }
+.notas li + li::before { content: " · "; }
+.notas.open li + li::before { content: none; }
+.notas b { color: var(--ink); font-weight: 700; margin-right: 4px; }
+.notas-more { background: none; border: 0; padding: 0; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--amber); cursor: pointer; }
+.notas-more:hover { text-decoration: underline; }
 
 /* ---------- Tableta y celular ---------- */
 @media (max-width: 1020px) {
