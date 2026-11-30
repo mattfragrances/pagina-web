@@ -987,7 +987,7 @@
   function closeModalEl(m) {
     if (m.hidden) return;
     m.classList.remove("open");
-    setTimeout(() => { m.hidden = true; if (pModal.hidden && sModal.hidden && $("#cModal").hidden) document.body.classList.remove("modal-open"); }, 220);
+    setTimeout(() => { m.hidden = true; if ($$(".pmodal").every((x) => x.hidden)) document.body.classList.remove("modal-open"); }, 220);
   }
   function surprise(list, desc) {
     sList = list; sDesc = desc || "";
@@ -1192,6 +1192,103 @@
     });
   })();
   buildWheel();
+
+  /* ================= Calendario de adviento ================= */
+  (() => {
+    const cfg = PROMOS.adviento;
+    const sec = $("#adviento");
+    if (!sec) return;
+    if (!cfg || !cfg.activo || !Array.isArray(cfg.dias)) {
+      sec.hidden = true;
+      $$("[data-advent-link]").forEach((l) => (l.hidden = true));
+      return;
+    }
+    const prueba = new URLSearchParams(location.search).get("adviento") === "prueba";
+    const year = cfg.anio || new Date().getFullYear();
+    const hoy = new Date();
+    const abre = (d) => new Date(year, 11, d);
+    const disponible = (d) => prueba || hoy >= abre(d);
+    let abiertos = new Set();
+    try { abiertos = new Set(JSON.parse(localStorage.getItem("mf-advent") || "[]")); } catch {}
+    const guardar = () => { try { localStorage.setItem("mf-advent", JSON.stringify([...abiertos])); } catch {} };
+    // orden revuelto (siempre el mismo), como un calendario de verdad
+    const orden = cfg.dias.map((_, i) => i + 1).sort((x, y) => ((x * 7919) % 31) - ((y * 7919) % 31));
+    const ICONOS = {
+      tip: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg>',
+      dato: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+      juego: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/></svg>',
+    };
+    const COLORES = ["#a8322f", "#2f6b3a", "#b8862e", "#7a2a2a", "#2c4a6e", "#8a3a52"];
+    const diaHoy = hoy.getFullYear() === year && hoy.getMonth() === 11 ? hoy.getDate() : 0;
+
+    function render() {
+      const grid = $("#adventGrid");
+      grid.innerHTML = orden.map((d, k) => {
+        const info = cfg.dias[d - 1];
+        const ok = disponible(d), open = abiertos.has(d);
+        const p = info.perfume && byId[info.perfume];
+        const back = p ? `<span class="door-img">${bottleSVG(p)}</span>` : `<span class="door-ico">${ICONOS[info.tipo] || ICONOS.dato}</span>`;
+        return `<button class="door${ok ? " ok" : " locked"}${open ? " open" : ""}${d === diaHoy && !open ? " today" : ""}${d === 24 ? " big" : ""}" data-day="${d}"
+          style="--c:${COLORES[(k + Math.floor(k / 6) * 2 + (d % 3)) % COLORES.length]};--r:${((d * 37) % 7) - 3}deg" aria-label="Día ${d}${ok ? "" : ", se abre el " + d + " de diciembre"}">
+          <span class="door-back">${back}<small>${info.titulo}</small></span>
+          <span class="door-front"><b class="hand">${d}</b><small>${ok ? (open ? "abierta" : "¡ábreme!") : "dic"}</small>${ok ? "" : '<i class="lock"></i>'}</span>
+        </button>`;
+      }).join("");
+      $$(".door-img", grid).forEach((el, i) => { const btn = el.closest(".door"); const pid = cfg.dias[+btn.dataset.day - 1].perfume; tryPhoto(byId[pid], el); });
+      const sub = $("#adventSub");
+      if (prueba) sub.textContent = "Modo de prueba: todas las casillas están abiertas.";
+      else if (hoy < abre(1)) {
+        const dias = Math.ceil((abre(1) - hoy) / 86400000);
+        sub.textContent = `La primera casilla se abre el 1 de diciembre${dias > 0 ? ` · falta${dias === 1 ? "" : "n"} ${dias} día${dias === 1 ? "" : "s"}` : ""}.`;
+      } else if (diaHoy && diaHoy <= 24) sub.textContent = `Hoy es ${diaHoy} de diciembre: abre tu casilla de hoy.`;
+      else sub.textContent = "¡Gracias por acompañarnos este diciembre!";
+    }
+
+    const aModal = $("#aModal"), aBody = $("#aBody");
+    function mostrar(d) {
+      const info = cfg.dias[d - 1];
+      const p = info.perfume && byId[info.perfume];
+      aBody.innerHTML = `
+        <div class="a-day"><span class="hand">día</span><b>${d}</b><small>de diciembre</small></div>
+        <p class="eyebrow">${info.titulo}</p>
+        ${p ? `<div class="a-prod" style="--tint:${p.liquido}"><div class="a-stage">${bottleSVG(p)}${p.decant ? decantSVG(p, "5") : ""}</div>
+            <p class="brand">${p.marca}</p><h3 id="aTitle">${p.nombre}</h3>${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}</div>`
+          : `<h3 id="aTitle" class="a-title">${info.titulo}</h3>`}
+        <p class="a-text">${info.texto}</p>
+        <div class="a-btns">
+          ${p ? `<button class="btn" data-a-view="${p.id}">Ver perfume</button>${p.decant ? `<button class="btn btn-line" data-a-add="${p.id}">Agregar 5 ml · ${money(p.decant["5"])}</button>` : ""}` : ""}
+          ${info.link ? `<a class="btn${p ? " btn-line" : ""}" href="${info.link}" data-aclose>${info.boton || "Ver"}</a>` : ""}
+        </div>`;
+      if (p) tryPhoto(p, $(".a-stage", aBody));
+      openModalEl(aModal);
+      sparkle($(".a-day", aBody));
+    }
+    $("#adventGrid").addEventListener("click", (e) => {
+      const door = e.target.closest(".door");
+      if (!door) return;
+      const d = +door.dataset.day;
+      if (!disponible(d)) {
+        if (!reduceMotion) door.animate([{ transform: "rotate(var(--r))" }, { transform: "rotate(calc(var(--r) - 4deg))" }, { transform: "rotate(calc(var(--r) + 4deg))" }, { transform: "rotate(var(--r))" }], { duration: 380 });
+        toast(`Esta casilla se abre el ${d} de diciembre`);
+        return;
+      }
+      if (!abiertos.has(d)) {
+        abiertos.add(d); guardar();
+        door.classList.add("open"); door.classList.remove("today");
+        $(".door-front small", door).textContent = "abierta";
+        setTimeout(() => mostrar(d), reduceMotion ? 0 : 650);
+      } else mostrar(d);
+    });
+    aModal.addEventListener("click", (e) => {
+      if (e.target.closest("[data-aclose]")) return closeModalEl(aModal);
+      const v = e.target.closest("[data-a-view]");
+      if (v) { closeModalEl(aModal); return openProduct(v.dataset.aView, "5"); }
+      const ad = e.target.closest("[data-a-add]");
+      if (ad) { addToCart({ k: "d", id: ad.dataset.aAdd, size: "5" }); spray($(".a-stage .decant", aBody), byId[ad.dataset.aAdd].liquido); }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModalEl(aModal); });
+    render();
+  })();
 
   /* ================= Barra de promoción ================= */
   if (PROMOS.barra) {

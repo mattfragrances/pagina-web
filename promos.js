@@ -41,6 +41,42 @@ window.PROMOS = {
     "armaf-club-de-nuit-intense-man", "afnan-9pm", "lattafa-asad", "rabanne-invictus-elixir",
   ],
 
+  // ====== CALENDARIO DE ADVIENTO ======
+  // Cada casilla se abre el día que le toca (1 al 24 de diciembre).
+  // tipo: "perfume" (muestra ese perfume), "tip", "dato" o "juego". link: a dónde lleva el botón (opcional).
+  // Si quieres poner una promo en algún día, cambia el texto (ej. "Hoy: 2x1 en decants de 3 ml").
+  // Para verlo completo antes de diciembre, abre la página con ?adviento=prueba al final del link.
+  adviento: {
+    activo: true,
+    anio: 2026,
+    dias: [
+      { tipo: "tip", titulo: "Empieza probando", texto: "Arma un kit con 3 decants y descubre cuál te enamora.", link: "#kits", boton: "Armar mi kit" },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "lattafa-khamrah", texto: "Huele a canela, dátiles y vainilla. Navidad en una botella." },
+      { tipo: "dato", titulo: "¿Sabías que…?", texto: "Las notas de salida duran 15 a 30 minutos; las de fondo se quedan horas en tu piel." },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "dior-sauvage-eau-de-parfum", texto: "Fresco, especiado y elegante. El que nunca falla." },
+      { tipo: "tip", titulo: "Regalo sin fallar", texto: "Si no conoces su gusto, regala 3 decants distintos: uno fresco, uno dulce y uno amaderado." },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "jean-paul-gaultier-le-beau-paradise-garden", texto: "Verde, higo y agua de coco. Un paraíso en invierno." },
+      { tipo: "tip", titulo: "Dónde aplicarlo", texto: "En cuello, muñecas y detrás de las orejas. Y sin frotar." },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "rasasi-hawas-atlantis", texto: "Acuático y frutal, para los que extrañan el mar." },
+      { tipo: "juego", titulo: "¿No sabes cuál?", texto: "Toca la nota que te gusta en la rueda y te muestro los perfumes.", link: "#notas", boton: "Ir a la rueda" },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "xerjoff-erba-pura", texto: "Frutal y almizclado, de los más pedidos en nicho." },
+      { tipo: "dato", titulo: "¿Sabías que…?", texto: "Con el frío, los perfumes dulces y ambarinos lucen más y duran más." },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "lattafa-asad-bourbon", texto: "Vainilla bourbon y cacao, perfecto para las posadas." },
+      { tipo: "tip", titulo: "Cuida tus perfumes", texto: "Guárdalos lejos del sol y del baño: el calor y la humedad los echan a perder." },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "jean-paul-gaultier-le-male-elixir", texto: "Miel, tabaco y vainilla. Para la cena de Navidad." },
+      { tipo: "juego", titulo: "Descubre tu perfume", texto: "Responde 5 preguntas y te digo cuál va contigo.", link: "#quiz", boton: "Hacer el quiz" },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "french-avenue-royal-blend", texto: "Coñac, canela y ciruela. Huele a brindis." },
+      { tipo: "dato", titulo: "¿Sabías que…?", texto: "Un decant de 10 ml rinde unas 150 atomizaciones: más de un mes de uso diario." },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "gulf-orchid-sweet-heaven", texto: "Cacao, avellana y vainilla, como un postre calientito." },
+      { tipo: "tip", titulo: "Pide con tiempo", texto: "Haz tu pedido ya para que llegue antes del 24.", link: "#decants", boton: "Ver decants" },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "parfums-de-marly-layton", texto: "Manzana, lavanda y vainilla. Elegancia pura." },
+      { tipo: "dato", titulo: "¿Qué es gourmand?", texto: "Son los perfumes que huelen “a postre”: vainilla, caramelo, café o chocolate." },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "khadlaj-vanilla-dunes", texto: "Vainilla, canela y praliné. Abrazo en una botella." },
+      { tipo: "tip", titulo: "Regalo de último momento", texto: "Un kit ya armado y listo para regalar.", link: "#kits", boton: "Ver kits" },
+      { tipo: "dato", titulo: "¡Feliz Nochebuena!", texto: "Gracias por estar aquí este diciembre. Que tu Navidad huela increíble." },
+    ],
+  },
+
   // Recién llegados: ids de catalogo.js (salen con la etiqueta "Nuevo")
   nuevos: [
     "rasasi-hawas-atlantis", "jean-paul-gaultier-le-beau-le-parfum", "carolina-herrera-bad-boy-cobalt-elixir",
