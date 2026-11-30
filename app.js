@@ -88,27 +88,36 @@
     </svg>`;
   }
 
-  const LEVEL = { 3: 0.42, 5: 0.64, 10: 0.9 };
+  // Decant real (foto) con el líquido pintado del color de cada perfume.
+  // VIAL: proporción de altura de cada tamaño y zona del líquido (en % de la foto).
+  const VIAL = {"3": {"r": 0.518, "l": 10.58, "t": 51.0, "w": 78.85, "h": 45.27}, "5": {"r": 0.6572, "l": 12.26, "t": 39.41, "w": 77.36, "h": 57.65}, "10": {"r": 1.0, "l": 10.58, "t": 26.42, "w": 76.92, "h": 71.91}};
+  const JUGO_FAMILIA = { fresco: "#efe6c2", dulce: "#e2a44e", amaderado: "#d8a866", especiado: "#d98c42", floral: "#f0d2c4" };
+  function hexToRgb(hex) {
+    let h = hex.replace("#", "");
+    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+    const n = parseInt(h, 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  }
+  // Color del perfume dentro del decant: "jugo" si existe; si la botella es muy oscura, el típico de su familia;
+  // si no, el color de la botella suavizado hacia ámbar claro (casi todos los perfumes son claros o ambarinos).
+  function juice(p) {
+    if (p.jugo) return p.jugo;
+    const [r, g, b] = hexToRgb(p.liquido);
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (lum < 70) return JUGO_FAMILIA[p.familia] || JUGO_FAMILIA.fresco;
+    const [cr, cg, cb] = [243, 227, 181], k = 0.5;
+    return `rgb(${Math.round(r * k + cr * (1 - k))},${Math.round(g * k + cg * (1 - k))},${Math.round(b * k + cb * (1 - k))})`;
+  }
   function decantSVG(p, size) {
-    const u = "d" + uid++;
-    return `<svg class="decant" viewBox="0 0 44 130" role="img" aria-label="Decant de ${size} ml">
-      <defs>
-        <clipPath id="${u}c"><rect x="10" y="38" width="24" height="88" rx="11"/></clipPath>
-        <linearGradient id="${u}m" x1="0" x2="1"><stop offset="0" stop-color="#8d8d95"/><stop offset=".4" stop-color="#e8e8ee"/><stop offset="1" stop-color="#77777f"/></linearGradient>
-        <linearGradient id="${u}l" x1="0" x2="1"><stop offset="0" stop-color="${shade(p.liquido, 0.15)}"/><stop offset="1" stop-color="${shade(p.liquido, -0.2)}"/></linearGradient>
-      </defs>
-      <rect x="18" y="2" width="8" height="6" rx="2" fill="url(#${u}m)"/>
-      <rect x="12" y="7" width="20" height="25" rx="4" fill="url(#${u}m)"/>
-      <rect x="13" y="31" width="18" height="8" rx="1" fill="url(#${u}m)"/>
-      <rect class="glass" x="10" y="38" width="24" height="88" rx="11"/>
-      <g clip-path="url(#${u}c)">
-        <rect class="lvl" x="10" y="38" width="24" height="88" fill="url(#${u}l)" style="transform:scaleY(${LEVEL[size]})"/>
-        <rect x="13" y="38" width="4" height="88" fill="#fff" opacity=".28"/>
-      </g>
-      <rect class="edge" x="10" y="38" width="24" height="88" rx="11" fill="none" stroke-width="1"/>
-      <rect x="10" y="66" width="24" height="16" fill="#fff" stroke="rgba(0,0,0,.08)" stroke-width=".5"/>
-      <text class="lbl" x="22" y="77" text-anchor="middle" font-size="7.5" font-family="Manrope, sans-serif" font-weight="700" fill="#222">${size} ml</text>
-    </svg>`;
+    const g = VIAL[size] || VIAL["5"];
+    const top = g.t + g.h * 0.05, h = g.h * 0.95;
+    return `<span class="decant" data-size="${size}" role="img" aria-label="Decant de ${size} ml">
+      <span class="vial" style="height:${(g.r * 100).toFixed(2)}%">
+        <span class="liq" style="--juice:${juice(p)};left:${g.l}%;top:${top.toFixed(2)}%;width:${g.w}%;height:${h.toFixed(2)}%"></span>
+        <img src="img/decants/${size}ml.webp" alt="" draggable="false">
+        <span class="shine"></span>
+      </span>
+    </span>`;
   }
 
   // Foto real opcional: img/botellas/<id>.jpg|png|webp reemplaza la ilustración
@@ -297,8 +306,7 @@
       const size = sizeBtn.dataset.size;
       selected[p.id] = size;
       $$(".size", card).forEach((b) => b.classList.toggle("active", b === sizeBtn));
-      $(".decant .lvl", card).style.transform = `scaleY(${LEVEL[size]})`;
-      $(".decant .lbl", card).textContent = `${size} ml`;
+      $(".decant", card).outerHTML = decantSVG(p, size);
       $("[data-add]", card).textContent = `Agregar · ${money(p.decant[size])}`;
       return;
     }
