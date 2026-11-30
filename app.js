@@ -91,29 +91,34 @@
   // Decant real (foto) con el líquido pintado del color de cada perfume.
   // VIAL: proporción de altura de cada tamaño y zona del líquido (en % de la foto).
   const VIAL = {"3": {"r": 0.518, "l": 10.58, "t": 51.0, "w": 78.85, "h": 45.27}, "5": {"r": 0.6572, "l": 12.26, "t": 39.41, "w": 77.36, "h": 57.65}, "10": {"r": 1.0, "l": 10.58, "t": 26.42, "w": 76.92, "h": 71.91}};
-  const JUGO_FAMILIA = { fresco: "#efe6c2", dulce: "#e2a44e", amaderado: "#d8a866", especiado: "#d98c42", floral: "#f0d2c4" };
+  // Color del perfume dentro del decant. Los frescos/cítricos son casi transparentes (como en la realidad);
+  // los demás van de amarillo pálido a ámbar según su familia, con un toque del color de su botella.
+  // Para un color exacto, agrega "jugo": "#xxxxxx" (y opcional "jugoOp": 0.5) al perfume en catalogo.js.
+  const JUGO_FAMILIA = {
+    fresco: ["#f7f2df", 0.38], floral: ["#f6e4d6", 0.5], amaderado: ["#e2bd84", 0.72],
+    dulce: ["#dba35a", 0.8], especiado: ["#d6904a", 0.8],
+  };
   function hexToRgb(hex) {
     let h = hex.replace("#", "");
     if (h.length === 3) h = h.split("").map((c) => c + c).join("");
     const n = parseInt(h, 16);
     return [n >> 16, (n >> 8) & 255, n & 255];
   }
-  // Color del perfume dentro del decant: "jugo" si existe; si la botella es muy oscura, el típico de su familia;
-  // si no, el color de la botella suavizado hacia ámbar claro (casi todos los perfumes son claros o ambarinos).
   function juice(p) {
-    if (p.jugo) return p.jugo;
-    const [r, g, b] = hexToRgb(p.liquido);
+    const [base, op] = JUGO_FAMILIA[p.familia] || JUGO_FAMILIA.fresco;
+    if (p.jugo) return [p.jugo, p.jugoOp ?? 0.85];
+    if (p.familia === "fresco" || p.familia === "floral") return [base, op];
+    const [r, g, b] = hexToRgb(p.liquido), [br, bg, bb] = hexToRgb(base);
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    if (lum < 70) return JUGO_FAMILIA[p.familia] || JUGO_FAMILIA.fresco;
-    const [cr, cg, cb] = [243, 227, 181], k = 0.5;
-    return `rgb(${Math.round(r * k + cr * (1 - k))},${Math.round(g * k + cg * (1 - k))},${Math.round(b * k + cb * (1 - k))})`;
+    const k = lum < 70 ? 0 : 0.22; // botellas oscuras: solo el color de la familia
+    return [`rgb(${Math.round(r * k + br * (1 - k))},${Math.round(g * k + bg * (1 - k))},${Math.round(b * k + bb * (1 - k))})`, op];
   }
   function decantSVG(p, size) {
     const g = VIAL[size] || VIAL["5"];
     const top = g.t + g.h * 0.05, h = g.h * 0.95;
     return `<span class="decant" data-size="${size}" role="img" aria-label="Decant de ${size} ml">
       <span class="vial" style="height:${(g.r * 100).toFixed(2)}%">
-        <span class="liq" style="--juice:${juice(p)};left:${g.l}%;top:${top.toFixed(2)}%;width:${g.w}%;height:${h.toFixed(2)}%"></span>
+        <span class="liq" style="--juice:${juice(p)[0]};--liq-op:${juice(p)[1]};left:${g.l}%;top:${top.toFixed(2)}%;width:${g.w}%;height:${h.toFixed(2)}%"></span>
         <img src="img/decants/${size}ml.webp" alt="" draggable="false">
         <span class="shine"></span>
       </span>
