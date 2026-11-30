@@ -7,7 +7,7 @@ Consejos: foto vertical, solo la botella, fondo blanco o transparente (PNG). El 
 
 | Perfume | Nombre del archivo |
 |---|---|
-| Aether Aether Extrait | `aether-aether-extrait.jpg` |
+| French Avenue Aether Extrait | `french-avenue-aether-extrait.jpg` |
 | Afnan 9AM Dive | `afnan-9am-dive.jpg` |
 | Afnan 9PM | `afnan-9pm.jpg` |
 | Afnan 9PM Elixir | `afnan-9pm-elixir.jpg` |
