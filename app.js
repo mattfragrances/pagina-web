@@ -160,6 +160,10 @@
     const rows = parts.map((t, k) => `<li>${labels[k] ? `<b>${labels[k]}</b>` : ""}${t}</li>`).join("");
     return `${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}${rows ? `<div class="notas"><ul>${rows}</ul><button class="notas-more" type="button">Ver notas</button></div>` : ""}`;
   }
+  let FAVS = new Set();
+  try { FAVS = new Set(JSON.parse(localStorage.getItem("mf-favs") || "[]")); } catch {}
+  const saveFavs = () => { try { localStorage.setItem("mf-favs", JSON.stringify([...FAVS])); } catch {} };
+  const favBtn = (p) => `<button class="fav${FAVS.has(p.id) ? " on" : ""}" data-fav="${p.id}" aria-pressed="${FAVS.has(p.id)}" aria-label="Guardar ${p.nombre} en favoritos"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2.1 0 3.5 1.2 5 3 1.5-1.8 2.9-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg></button>`;
   const tilt = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 9) - 4) * 0.8; };
   function cardHTML(p, mode, i = 0) {
     const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>${notesHTML(p)}`;
@@ -169,6 +173,7 @@
       return `<article class="card card-decant reveal" style="${style};--tilt:${tilt(p.id)}deg" data-id="${p.id}" data-mode="decant">
         <div class="visual">
           <span class="kind">Decant</span>
+          ${favBtn(p)}<span class="glare"></span>
           ${badge(p)}
           ${bottleSVG(p)}
           ${decantSVG(p, size)}
@@ -188,6 +193,7 @@
     return `<article class="card card-full reveal" style="${style}" data-id="${p.id}" data-mode="completo">
       <div class="visual">
         <span class="kind">Botella ${p.ml} ml</span>
+        ${favBtn(p)}<span class="glare"></span>
         ${badge(p)}
         ${bottleSVG(p)}
       </div>
@@ -217,7 +223,7 @@
   function makeCatalog(el) {
     const mode = el.dataset.mode;
     const pool = mode === "decant" ? DECANTS : ALL;
-    const st = { q: "", brand: "", fam: "", g: "", sort: "recomendados", limit: PAGE };
+    const st = { q: "", brand: "", fam: "", g: "", sort: "recomendados", limit: PAGE, fav: false };
     const priceOf = (p) => (mode === "decant" ? p.decant["5"] : p.precio ?? Infinity);
     const brands = [...new Set(pool.map((p) => p.marca))].sort((a, b) => a.localeCompare(b, "es"));
     // "Recomendados": mezcla marcas para que no salgan seguidas
@@ -238,6 +244,7 @@
         </select>
       </div>
       <div class="chip-rows">
+        <button class="chip chip-fav" data-favfilter aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2.1 0 3.5 1.2 5 3 1.5-1.8 2.9-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg>Mis favoritos <span class="fav-n"></span></button>
         <div class="chips" data-f="g" role="group" aria-label="Para quién">
           ${[["", "Todos"], ["H", "Hombre"], ["M", "Mujer"], ["U", "Unisex"]].map(([v, t]) => `<button class="chip${v ? "" : " active"}" data-v="${v}">${t}</button>`).join("")}
         </div>
@@ -259,7 +266,8 @@
         (!q || norm(p.marca + " " + p.nombre).includes(q)) &&
         (!st.brand || p.marca === st.brand) &&
         (!st.fam || p.familia === st.fam) &&
-        (!st.g || p.genero === st.g)
+        (!st.g || p.genero === st.g) &&
+        (!st.fav || FAVS.has(p.id))
       );
       const sorters = {
         recomendados: (a, b) => rank[a.id] - rank[b.id] || TIPO_ORDEN[a.tipo] - TIPO_ORDEN[b.tipo],
@@ -303,9 +311,17 @@
       render();
     }));
     more.addEventListener("click", () => { st.limit += PAGE; render(true); });
+    const favChip = $("[data-favfilter]", el);
+    favChip.addEventListener("click", () => {
+      st.fav = !st.fav;
+      favChip.classList.toggle("active", st.fav);
+      favChip.setAttribute("aria-pressed", String(st.fav));
+      render();
+    });
 
     render();
     return {
+      refresh() { if (st.fav) render(); },
       search(q) { st.q = q; $("[data-f=q]", el).value = q; render(); },
       brand(b) { st.brand = b; $("[data-f=brand]", el).value = b; render(); },
     };
@@ -314,7 +330,7 @@
   // Notitas "a mano" que rompen la cuadrícula (posición, contenido)
   const TIPS = [
     [4, `<aside class="tip tip-a" aria-label="Consejo"><p class="hand">¿primera vez?</p><p>Pide <b>3 ml</b> de varios y descubre cuál te enamora antes de comprar más.</p><span class="tip-pin"></span></aside>`],
-    [10, `<aside class="tip tip-b" aria-label="Consejo"><p class="hand">tip</p><p>Rocíalo en cuello y muñecas, <b>sin frotar</b>. Así dura más y no se “rompen” las notas.</p><span class="tip-pin"></span></aside>`],
+    [10, `<aside class="tip tip-b" aria-label="Consejo"><p class="hand">tip</p><p>Rocíalo en cuello y muñecas y <b>no lo frotes</b>: así el olor dura más.</p><span class="tip-pin"></span></aside>`],
   ];
   const catalogs = {};
   $$(".catalog").forEach((el) => (catalogs[el.dataset.mode] = makeCatalog(el)));
@@ -329,6 +345,8 @@
       openProduct(p.id, card.dataset.mode === "decant" ? selected[p.id] || "5" : null);
       return;
     }
+    const fv = e.target.closest("[data-fav]");
+    if (fv) { toggleFav(fv.dataset.fav, fv); return; }
     const more = e.target.closest(".notas-more");
     if (more) {
       const box = more.closest(".notas");
@@ -342,7 +360,9 @@
       selected[p.id] = size;
       $$(".size", card).forEach((b) => b.classList.toggle("active", b === sizeBtn));
       $(".decant", card).outerHTML = decantSVG(p, size);
-      $("[data-add]", card).textContent = `Agregar · ${money(p.decant[size])}`;
+      const addB = $("[data-add]", card);
+      addB.textContent = `Agregar · ${money(p.decant[size])}`;
+      if (!reduceMotion) addB.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 260 });
       return;
     }
     if (e.target.closest("[data-try]")) return goDecant(p.nombre);
@@ -359,7 +379,27 @@
 
   /* ================= Animaciones ================= */
   // Bruma del atomizador al agregar un decant
+  function flyToCart(el) {
+    const cartBtn = $("#cartOpen");
+    if (!el || !cartBtn || reduceMotion) return;
+    const r = el.getBoundingClientRect(), c = cartBtn.getBoundingClientRect();
+    if (!r.width) return;
+    const ghost = el.cloneNode(true);
+    ghost.classList.add("fly-ghost");
+    Object.assign(ghost.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    document.body.appendChild(ghost);
+    const dx = c.left + c.width / 2 - (r.left + r.width / 2), dy = c.top + c.height / 2 - (r.top + r.height / 2);
+    ghost.animate([
+      { transform: "translate(0,0) scale(1) rotate(0)", opacity: 1 },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 90}px) scale(.6) rotate(-12deg)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.12) rotate(-30deg)`, opacity: 0.2 },
+    ], { duration: 780, easing: "cubic-bezier(.45,.05,.4,1)" }).onfinish = () => {
+      ghost.remove();
+      cartBtn.animate([{ transform: "rotate(0)" }, { transform: "rotate(-8deg) scale(1.08)" }, { transform: "rotate(6deg)" }, { transform: "rotate(0)" }], { duration: 420 });
+    };
+  }
   function spray(el, color) {
+    flyToCart(el);
     if (!el || reduceMotion) return;
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height * 0.04;
@@ -381,6 +421,7 @@
     }
   }
   function pop(el) {
+    flyToCart(el);
     if (!el || reduceMotion) return;
     el.animate([{ transform: "scale(1)" }, { transform: "scale(1.06) rotate(-2deg)" }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
   }
@@ -564,6 +605,35 @@
     $("#quizResults").innerHTML = scored.map(({ p }, i) => cardHTML(p, p.decant ? "decant" : "completo", i)).join("");
     $$("#quizResults .card").forEach((c) => tryPhoto(byId[c.dataset.id], $(".visual", c)));
     observe($("#quizResults"));
+    sparkle($("#quizBox"));
+  }
+
+  function syncFavUI() {
+    $$("[data-fav]").forEach((b) => {
+      const on = FAVS.has(b.dataset.fav);
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    $$(".fav-n").forEach((n) => (n.textContent = FAVS.size ? `(${FAVS.size})` : ""));
+  }
+  function toggleFav(id, btn) {
+    const on = !FAVS.has(id);
+    if (on) FAVS.add(id); else FAVS.delete(id);
+    saveFavs();
+    syncFavUI();
+    Object.values(catalogs).forEach((c) => c.refresh());
+    if (on && btn && !reduceMotion) {
+      const r = btn.getBoundingClientRect();
+      for (let k = 0; k < 8; k++) {
+        const d = document.createElement("span");
+        d.className = "heart-pop";
+        d.style.left = r.left + r.width / 2 + "px"; d.style.top = r.top + r.height / 2 + "px";
+        document.body.appendChild(d);
+        const ang = (k / 8) * Math.PI * 2, dist = 22 + Math.random() * 14;
+        d.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist}px)) scale(1)`, opacity: 0 }], { duration: 600, easing: "cubic-bezier(.2,.7,.3,1)" }).onfinish = () => d.remove();
+      }
+    }
+    toast(on ? `Guardado en favoritos` : `Quitado de favoritos`);
   }
 
   /* ================= Vista grande del perfume ================= */
@@ -600,7 +670,7 @@
       </div>
       <div class="pm-info">
         <p class="brand">${p.marca}</p>
-        <h2 id="pmTitle">${p.nombre}</h2>
+        <div class="pm-title"><h2 id="pmTitle">${p.nombre}</h2>${favBtn(p)}</div>
         ${p.acorde ? `<p class="acorde pm-acorde">${p.acorde}</p>` : ""}
         <div class="pm-chips">
           <span class="chip-s">${GENEROS[p.genero]}</span>${famTag(p)}<span class="chip-s">${TIPOS[p.tipo]}</span><span class="chip-s">Botella de ${p.ml} ml</span>
@@ -620,6 +690,7 @@
         </div>
       </div>`;
     tryPhoto(p, $(".pm-stage", pBody));
+    $$(".note, .pm-size, .pm-sim-item", pBody).forEach((n, k) => n.style.setProperty("--i", k));
     $$(".pm-sim-item", pBody).forEach((b) => tryPhoto(byId[b.dataset.pmOpen], $(".pm-sim-img", b)));
   }
   function openProduct(id, size, fromHash) {
@@ -650,6 +721,8 @@
   }
   pModal.addEventListener("click", (e) => {
     if (e.target.closest("[data-close]")) return closeProduct();
+    const fvm = e.target.closest("[data-fav]");
+    if (fvm) return toggleFav(fvm.dataset.fav, fvm);
     const p = byId[pmState.id];
     const sz = e.target.closest("[data-pm-size]");
     if (sz) {
@@ -727,6 +800,134 @@
   buildLights();
   buildGarland();
   addEventListener("resize", () => { clearTimeout(buildLights.t); buildLights.t = setTimeout(buildLights, 200); });
+
+  function sparkle(el) {
+    if (!el || reduceMotion) return;
+    const r = el.getBoundingClientRect();
+    for (let k = 0; k < 22; k++) {
+      const s = document.createElement("span");
+      s.className = "sparkle"; s.textContent = "✦";
+      s.style.left = r.left + r.width / 2 + "px"; s.style.top = r.top + 60 + "px";
+      s.style.color = ["#e2b866", "#b8612a", "#f6e7d0", "#d98c42"][k % 4];
+      document.body.appendChild(s);
+      const ang = Math.random() * Math.PI * 2, dist = 80 + Math.random() * 160;
+      s.animate([{ transform: "translate(-50%,-50%) scale(.2) rotate(0)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist}px)) scale(1) rotate(${Math.random() * 180}deg)`, opacity: 0 }], { duration: 1000 + Math.random() * 500, easing: "cubic-bezier(.2,.7,.3,1)" }).onfinish = () => s.remove();
+    }
+  }
+
+  /* ================= Movimiento e interacción ================= */
+  const fine = matchMedia("(pointer: fine)").matches;
+  // Barra de progreso, botón para subir y menú que marca la sección actual
+  const prog = $("#scrollProg"), toTop = $("#toTop");
+  let lastY = scrollY, vel = 0, ticking = false;
+  function onScroll() {
+    const h = document.documentElement.scrollHeight - innerHeight;
+    const k = h > 0 ? scrollY / h : 0;
+    if (prog) prog.style.transform = `scaleX(${k})`;
+    if (toTop) {
+      toTop.classList.toggle("show", scrollY > innerHeight * 0.9);
+      toTop.style.setProperty("--p", (k * 100).toFixed(1));
+    }
+    vel = scrollY - lastY; lastY = scrollY;
+    ticking = false;
+  }
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+  if (toTop) toTop.addEventListener("click", () => scrollTo({ top: 0, behavior: smooth }));
+  const navLinks = $$(".nav a");
+  if ("IntersectionObserver" in window) {
+    const spy = new IntersectionObserver((ents) => ents.forEach((en) => {
+      if (!en.isIntersecting) return;
+      navLinks.forEach((l) => l.classList.toggle("active", l.getAttribute("href") === "#" + en.target.id));
+    }), { rootMargin: "-45% 0px -50% 0px" });
+    navLinks.forEach((l) => { const t = document.querySelector(l.getAttribute("href")); if (t) spy.observe(t); });
+  }
+
+  // La franja de marcas acelera con el scroll (y cambia de sentido si subes)
+  const mq = $("#marquee");
+  const mqAnim = mq && mq.getAnimations ? mq.getAnimations()[0] : null;
+  if (mqAnim && !reduceMotion) {
+    let rate = 1;
+    (function loop() {
+      const target = 1 + Math.min(6, Math.abs(vel) / 6);
+      rate += ((vel < -1 ? -target : target) - rate) * 0.08;
+      vel *= 0.9;
+      mqAnim.playbackRate = rate;
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  // Títulos que aparecen palabra por palabra
+  function splitWords(h) {
+    if (h.dataset.split) return;
+    h.dataset.split = "1";
+    let i = 0;
+    const wrap = (node) => {
+      [...node.childNodes].forEach((n) => {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach((w) => {
+            if (!w) return;
+            if (/^\s+$/.test(w)) { frag.appendChild(document.createTextNode(w)); return; }
+            const s = document.createElement("span"); s.className = "w"; s.style.setProperty("--i", i++); s.textContent = w; frag.appendChild(s);
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1 && !n.classList.contains("hand") && n.tagName !== "svg") {
+          if (n.tagName === "EM") { n.classList.add("w"); n.style.setProperty("--i", i++); }
+          else wrap(n);
+        }
+      });
+    };
+    wrap(h);
+    h.classList.add("split");
+  }
+  const rvObs = "IntersectionObserver" in window ? new IntersectionObserver((ents) => ents.forEach((en) => {
+    if (en.isIntersecting) { en.target.classList.add("in"); rvObs.unobserve(en.target); }
+  }), { rootMargin: "0px 0px -60px 0px" }) : null;
+  if (!reduceMotion && rvObs) {
+    $$("main h2:not(#xmasTitle)").forEach((h) => { splitWords(h); rvObs.observe(h); });
+    $$(".choice, .polaroid, .kit, .faq details, .sec-head .facts li, .builder, .countdown, .hm-head, .quiz, .quiz-intro, .steps li, .tip").forEach((el2, k) => {
+      el2.classList.add("rv"); el2.style.setProperty("--d", `${(k % 4) * 90}ms`); rvObs.observe(el2);
+    });
+  }
+
+  // Tarjetas en 3D con brillo que sigue al mouse
+  if (fine && !reduceMotion) {
+    document.addEventListener("pointermove", (e) => {
+      const v = e.target.closest && e.target.closest(".card .visual, .kit-art");
+      $$(".tilting").forEach((t) => { if (t !== v) { t.classList.remove("tilting"); t.style.removeProperty("--rx"); t.style.removeProperty("--ry"); } });
+      if (!v) return;
+      const r = v.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      v.classList.add("tilting");
+      v.style.setProperty("--rx", `${(0.5 - y) * 8}deg`);
+      v.style.setProperty("--ry", `${(x - 0.5) * 10}deg`);
+      v.style.setProperty("--gx", `${x * 100}%`);
+      v.style.setProperty("--gy", `${y * 100}%`);
+    }, { passive: true });
+    // Botones "magnéticos"
+    document.addEventListener("pointermove", (e) => {
+      const b = e.target.closest && e.target.closest(".btn, .cart-btn, .quiz-fab, .arrow, .hero-nav");
+      $$(".magnet").forEach((m) => { if (m !== b) { m.classList.remove("magnet"); m.style.translate = ""; } });
+      if (!b || b.closest(".pm-sheet .pm-sizes")) return;
+      const r = b.getBoundingClientRect();
+      b.classList.add("magnet");
+      b.style.translate = `${((e.clientX - r.left) / r.width - 0.5) * 8}px ${((e.clientY - r.top) / r.height - 0.5) * 6}px`;
+    }, { passive: true });
+  }
+
+  // Ondita al tocar botones
+  document.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest(".btn, .q-opt, .chip, .size, .pm-size, .b-sizes button");
+    if (!b || reduceMotion) return;
+    const r = b.getBoundingClientRect();
+    const rip = document.createElement("span");
+    rip.className = "ripple";
+    const s = Math.max(r.width, r.height) * 1.4;
+    Object.assign(rip.style, { width: s + "px", height: s + "px", left: e.clientX - r.left - s / 2 + "px", top: e.clientY - r.top - s / 2 + "px" });
+    b.appendChild(rip);
+    rip.animate([{ transform: "scale(0)", opacity: 0.35 }, { transform: "scale(1)", opacity: 0 }], { duration: 550, easing: "ease-out" }).onfinish = () => rip.remove();
+  });
 
   /* ================= Barra de promoción ================= */
   if (PROMOS.barra) {
@@ -965,6 +1166,7 @@
   $("#contactLinks").innerHTML = links.join("");
 
   if (FEATURED.length) { showHero(0); startHero(); }
+  syncFavUI();
   syncHash();
   $("#statDecants").dataset.count = DECANTS.length;
   $("#statFull").dataset.count = Math.floor(ALL.length / 10) * 10;
