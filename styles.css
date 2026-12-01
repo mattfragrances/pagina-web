@@ -1782,3 +1782,17 @@ body.view-cal .footer, body.view-cal .adv-tab { display: none; }
   .cal-grid .door-ico svg, .cal-grid .door-prize svg { width: 18px; height: 18px; }
 }
 .cal-grid { grid-auto-flow: dense; }
+
+/* Menos espacio entre la portada (Destacados) y los decants */
+.hero { padding-bottom: 24px; }
+#decants { padding-top: 20px; }
+#decants .sec-head { margin-bottom: 16px; padding-bottom: 14px; gap: 14px; }
+#decants .facts li { padding: 7px 12px; min-width: 0; }
+@media (max-width: 760px) {
+  .hero { padding-bottom: 8px; }
+  #decants { padding-top: 8px; }
+  #decants .sec-head { margin-bottom: 12px; padding-bottom: 10px; gap: 8px; }
+  #decants .sec-lead { margin-top: 2px; }
+  #decants .facts { gap: 6px; }
+  #decants .facts li { padding: 6px 9px; }
+}
