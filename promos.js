@@ -26,7 +26,7 @@ window.PROMOS = {
     { nombre: "Kit Nicho", etiqueta: "Lujo", descripcion: "Prueba perfumes de nicho sin pagar la botella.",
       items: [["parfums-de-marly-layton", "3"], ["xerjoff-erba-pura", "3"], ["louis-vuitton-pacific-chill", "3"]] },
     { nombre: "Kit Para empezar", etiqueta: "Económico", descripcion: "Tu primer acercamiento a los perfumes árabes.",
-      items: [["lattafa-ramz", "3"], ["emper-stallion-53", "3"], ["assala-saphir", "3"]] },
+      items: [["lattafa-ramz", "3"], ["emper-stallion-53", "3"], ["lattafa-fakhar-black", "3"]] },
   ],
 
   // Perfumes del carrusel de la portada (distintos a los más vendidos)
