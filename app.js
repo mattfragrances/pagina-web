@@ -157,6 +157,19 @@
       ${favBtn(p)}
     </article>`;
   }
+  // Tarjeta compacta (página "Todos los decants", 3 columnas en celular)
+  function miniHTML(p, i = 0) {
+    const sold = agotado(p);
+    return `<article class="card card-mini reveal${sold ? " is-sold" : ""}" style="--d:${(i % 6) * 40}ms;--tint:${p.liquido}" data-id="${p.id}" data-mode="decant">
+      <div class="visual">${favBtn(p)}${badge(p)}${bottleSVG(p)}${decantSVG(p, "5")}</div>
+      <div class="mini-body">
+        <span class="brand">${p.marca}</span>
+        <h3 class="name">${p.nombre}</h3>
+        <p class="mini-price">desde <b>${money(p.decant["3"])}</b></p>
+        ${sold ? `<button class="btn btn-line mini-add" data-notify>Avísame</button>` : `<button class="btn mini-add" data-open>Ver tamaños</button>`}
+      </div>
+    </article>`;
+  }
   function cardHTML(p, mode, i = 0) {
     const head = `<div class="meta"><span class="brand">${p.marca}</span>${famTag(p)}</div><h3 class="name">${p.nombre}</h3>${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}${duraHTML(p)}`;
     const style = `--d:${(i % 4) * 70}ms;--tint:${p.liquido}`;
@@ -216,9 +229,10 @@
 
   function makeCatalog(el) {
     const mode = el.dataset.mode;
+    const full = "full" in el.dataset, preview = "preview" in el.dataset;
     const pool = mode === "decant" ? DECANTS : ALL;
     const movil = matchMedia("(max-width: 760px)").matches;
-    const PG = mode === "completo" ? (movil ? 8 : 16) : (movil ? 8 : PAGE);
+    const PG = full ? Infinity : preview ? (movil ? 5 : 7) : mode === "completo" ? (movil ? 8 : 16) : (movil ? 8 : PAGE);
     const st = { q: "", brand: "", fam: "", g: "", sort: "recomendados", limit: PG, fav: false };
     const priceOf = (p) => (mode === "decant" ? p.decant["5"] : p.precio ?? Infinity);
     const brands = [...new Set(pool.map((p) => p.marca))].sort((a, b) => a.localeCompare(b, "es"));
@@ -227,6 +241,11 @@
     pool.forEach((p) => { rank[p.id] = seen[p.marca] = (seen[p.marca] ?? -1) + 1; });
 
     el.innerHTML = `
+      ${mode === "decant" ? `<button class="surprise-big" data-surprise type="button">
+        <span class="sb-ico"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="7"/><circle cx="10" cy="10" r="2.3"/><circle cx="22" cy="10" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="10" cy="22" r="2.3"/><circle cx="22" cy="22" r="2.3"/></svg></span>
+        <span class="sb-txt"><b>Sorpréndeme</b><small>¿No sabes cuál? Te elijo un decant al azar</small></span>
+        <span class="sb-go" aria-hidden="true">→</span>
+      </button>` : ""}
       <div class="controls">
         <label class="search">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -241,7 +260,7 @@
         </select>
       </div>
       <div class="chip-rows">
-        <button class="chip chip-surprise" data-surprise>✦ Sorpréndeme</button>
+        ${mode === "decant" ? "" : '<button class="chip chip-surprise" data-surprise>✦ Sorpréndeme</button>'}
         <button class="chip chip-fav" data-favfilter aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2.1 0 3.5 1.2 5 3 1.5-1.8 2.9-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg>Mis favoritos <span class="fav-n"></span></button>
         <div class="chips" data-f="g" role="group" aria-label="Para quién">
           ${[["", "Todos"], ["H", "Hombre"], ["M", "Mujer"], ["U", "Unisex"]].map(([v, t]) => `<button class="chip${v ? "" : " active"}" data-v="${v}">${t}</button>`).join("")}
@@ -252,9 +271,9 @@
         </div>
       </div>
       <p class="count small"></p>
-      <div class="grid${mode === "completo" ? " list" : ""}"></div>
+      <div class="grid${mode === "completo" ? " list" : full ? " mini" : ""}"></div>
       <p class="empty" hidden>No encontramos ese perfume. Escríbenos y te lo buscamos.</p>
-      <div class="more-wrap"><button class="btn btn-line more" hidden></button></div>`;
+      <div class="more-wrap"><button class="btn ${preview ? "more-all" : "btn-line"} more" hidden></button></div>`;
 
     const grid = $(".grid", el), more = $(".more", el);
 
@@ -282,11 +301,16 @@
       const list = filtered();
       const shown = list.slice(0, st.limit);
       const from = keep ? $$(".card", grid).length : 0;
-      let html = shown.slice(from).map((p, i) => (mode === "completo" ? rowHTML(p, i) : cardHTML(p, mode, i))).join("");
+      let html = shown.slice(from).map((p, i) => (mode === "completo" ? rowHTML(p, i) : full ? miniHTML(p, i) : cardHTML(p, mode, i))).join("");
       const sinFiltros = !st.q && !st.brand && !st.fam && !st.g && st.sort === "recomendados";
       if (!keep && sinFiltros && mode === "decant") {
         const parts = html.split("</article>");
-        TIPS.forEach(([pos, tip]) => { if (parts.length > pos) parts[pos] = tip + parts[pos]; });
+        // En la página completa los post-its van entre filas completas (según cuántas columnas haya)
+        const cols = full ? Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length) : 0;
+        TIPS.forEach(([pos, tip], k) => {
+          const at = full ? cols * [2, 5, 9][k] : pos;
+          if (parts.length > at) parts[at] = tip + parts[at];
+        });
         html = parts.join("</article>");
       }
       if (keep) grid.insertAdjacentHTML("beforeend", html);
@@ -294,7 +318,7 @@
       $(".empty", el).hidden = list.length > 0;
       $(".count", el).textContent = `${list.length} perfume${list.length === 1 ? "" : "s"}${list.length > shown.length ? ` · mostrando ${shown.length}` : ""}`;
       more.hidden = list.length <= shown.length;
-      more.textContent = `Ver más (${list.length - shown.length})`;
+      more.textContent = preview ? `Ver todos los decants (${list.length}) →` : `Ver más (${list.length - shown.length})`;
       observe(grid);
     }
 
@@ -308,7 +332,7 @@
       st[group.dataset.f] = b.dataset.v;
       render();
     }));
-    more.addEventListener("click", () => { st.limit += PG; render(true); });
+    more.addEventListener("click", () => { if (preview) openAll({ ...st }); else { st.limit += PG; render(true); } });
     $("[data-surprise]", el).addEventListener("click", () => {
       const list = filtered().filter((p) => p.decant && !agotado(p));
       const desc = [st.g && GENEROS[st.g].toLowerCase(), st.fam && FAMILIAS[st.fam].toLowerCase(), st.brand, st.fav && "de tus favoritos"].filter(Boolean).join(" · ");
@@ -327,16 +351,62 @@
       refresh() { if (st.fav) render(); },
       search(q) { st.q = q; $("[data-f=q]", el).value = q; render(); },
       brand(b) { st.brand = b; $("[data-f=brand]", el).value = b; render(); },
+      state: () => ({ ...st }),
+      // Copia los filtros de la vista previa a la página completa
+      apply(s) {
+        ["q", "brand", "sort", "g", "fam", "fav"].forEach((k) => (st[k] = s[k]));
+        $("[data-f=q]", el).value = st.q;
+        $("[data-f=brand]", el).value = st.brand;
+        $("[data-f=sort]", el).value = st.sort;
+        $$(".chips", el).forEach((g) => $$(".chip", g).forEach((c) => c.classList.toggle("active", c.dataset.v === st[g.dataset.f])));
+        favChip.classList.toggle("active", st.fav);
+        favChip.setAttribute("aria-pressed", String(st.fav));
+        render();
+      },
     };
   }
 
   // Notitas "a mano" que rompen la cuadrícula (posición, contenido)
   const TIPS = [
-    [4, `<aside class="tip tip-a" aria-label="Consejo"><p class="hand">¿primera vez?</p><p>Pide <b>3 ml</b> de varios y descubre cuál te enamora antes de comprar más.</p><span class="tip-pin"></span></aside>`],
-    [10, `<aside class="tip tip-b" aria-label="Consejo"><p class="hand">tip</p><p>Rocíalo en cuello y muñecas y <b>no lo frotes</b>: así el olor dura más.</p><span class="tip-pin"></span></aside>`],
+    [3, `<a class="tip tip-quiz" href="#quiz"><span class="tip-star" aria-hidden="true">✦</span><p class="hand">¿no sabes cuál elegir?</p><p>Haz el <b>test de 30 segundos</b> y te digo qué perfume va contigo.</p><span class="tip-cta">Hacer el test →</span><span class="tip-pin"></span></a>`],
+    [9, `<aside class="tip tip-a" aria-label="Consejo"><p class="hand">¿primera vez?</p><p>Pide <b>3 ml</b> de varios y descubre cuál te enamora antes de comprar más.</p><span class="tip-pin"></span></aside>`],
+    [16, `<aside class="tip tip-b" aria-label="Consejo"><p class="hand">tip</p><p>Rocíalo en cuello y muñecas y <b>no lo frotes</b>: así el olor dura más.</p><span class="tip-pin"></span></aside>`],
   ];
   const catalogs = {};
-  $$(".catalog").forEach((el) => (catalogs[el.dataset.mode] = makeCatalog(el)));
+  $$(".catalog").forEach((el) => (catalogs[el.dataset.key || el.dataset.mode] = makeCatalog(el)));
+
+  // "Ver todos los decants" abre su propia página (con su dirección #todos; el botón atrás regresa)
+  const allView = $("#todos");
+  let allScroll = 0, allPushed = false;
+  function openAll(state, fromHash) {
+    if (!allView) return;
+    const yaAbierta = document.body.classList.contains("view-all");
+    if (!yaAbierta) {
+      allScroll = scrollY;
+      document.body.classList.add("view-all");
+      allView.hidden = false;
+      scrollTo(0, 0);
+    }
+    if (catalogs.todos && (state || !yaAbierta)) catalogs.todos.apply(state || catalogs.todos.state());
+    if (!fromHash && location.hash !== "#todos") { history.pushState(null, "", "#todos"); allPushed = true; }
+  }
+  function closeAll(fromHash, sinScroll) {
+    if (!document.body.classList.contains("view-all")) return;
+    document.body.classList.remove("view-all");
+    allView.hidden = true;
+    if (!fromHash) {
+      if (allPushed && !sinScroll) history.back();
+      else history.replaceState(null, "", location.pathname + location.search);
+    }
+    allPushed = false;
+    if (!sinScroll) requestAnimationFrame(() => scrollTo(0, allScroll));
+  }
+  $$("[data-allclose]").forEach((b) => b.addEventListener("click", () => closeAll()));
+  // Un enlace a otra sección (menú, post-it del test...) cierra la página y te lleva ahí
+  document.addEventListener("click", (e) => {
+    const l = e.target.closest('a[href^="#"]');
+    if (l && document.body.classList.contains("view-all") && l.getAttribute("href") !== "#todos") closeAll(false, true);
+  }, true);
   const goDecant = (name) => { catalogs.decant.search(name); $("#decants").scrollIntoView({ behavior: smooth }); };
 
   // Clics dentro de cualquier tarjeta (catálogos o quiz)
@@ -371,6 +441,7 @@
       return;
     }
     if (e.target.closest("[data-try]")) return goDecant(p.nombre);
+    if (e.target.closest("[data-open]")) return openProduct(p.id, selected[p.id] || "5");
     if (e.target.closest("[data-add]")) {
       if (card.dataset.mode === "decant") {
         addToCart({ k: "d", id: p.id, size: selected[p.id] || "5" });
@@ -796,6 +867,8 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeProduct(); });
   function syncHash() {
     const m = location.hash.match(/^#p\/(.+)$/);
+    if (location.hash === "#todos") openAll(null, true);
+    else if (!m) closeAll(true);
     if (m && byId[m[1]]) openProduct(m[1], selected[m[1]] || "5", true);
     else closeProduct(true);
   }

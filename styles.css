@@ -1419,3 +1419,96 @@ body.adv-lock .adv-tab { visibility: hidden; }
 .adv-tab { transition: padding .2s, box-shadow .2s, transform .35s cubic-bezier(.2,.8,.2,1); }
 .adv-tab.peek { transform: translate(calc(100% - 34px), -50%); }
 @media (max-width: 760px) { .adv-tab.peek { transform: translateX(calc(100% - 30px)); } }
+
+/* ============ Sorpréndeme grande ============ */
+.surprise-big {
+  display: flex; align-items: center; gap: 16px; width: 100%; margin: 0 0 18px; padding: 16px 22px;
+  border: 0; border-radius: 22px; cursor: pointer; text-align: left; color: #fff;
+  background: linear-gradient(120deg, #c0642c, #e3925a 55%, #d4763c);
+  box-shadow: 0 10px 26px rgba(192,100,44,.32), inset 0 -3px 0 rgba(0,0,0,.12);
+  transition: transform .2s, box-shadow .2s;
+}
+.surprise-big:hover { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(192,100,44,.4), inset 0 -3px 0 rgba(0,0,0,.12); }
+.surprise-big:active { transform: translateY(1px) scale(.995); }
+.sb-ico { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(255,255,255,.18); }
+.sb-ico svg { width: 36px; height: 36px; fill: #fff; stroke: none; }
+.sb-ico svg rect { fill: none; stroke: #fff; stroke-width: 2; }
+.surprise-big:hover .sb-ico svg { animation: dice .6s ease; }
+.sb-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.sb-txt b { font-size: clamp(20px, 2.4vw, 26px); letter-spacing: -.3px; }
+.sb-txt small { font-size: 14px; opacity: .92; }
+.sb-go { font-size: 26px; font-weight: 700; transition: transform .2s; }
+.surprise-big:hover .sb-go { transform: translateX(4px); }
+@keyframes dice { 0% { transform: rotate(0); } 50% { transform: rotate(-20deg) scale(1.1); } 100% { transform: rotate(360deg); } }
+
+/* ============ Post-it del test ============ */
+.tip-quiz {
+  background: #d8e9ff; color: #1f2f45; text-decoration: none; transform: rotate(1.6deg);
+  box-shadow: 0 2px 3px rgba(0,0,0,.08), 0 18px 30px rgba(40,80,140,.18); transition: transform .25s;
+}
+.tip-quiz:hover { transform: rotate(0) scale(1.02); }
+.tip-quiz .hand { color: #2c5ea8; }
+.tip-quiz p b { color: #10213a; }
+.tip-quiz .tip-pin { background: radial-gradient(circle at 35% 35%, #8ab8ff, #2c5ea8 60%); }
+.tip-star { position: absolute; top: 12px; right: 16px; font-size: 22px; color: #2c5ea8; animation: twinkle 2.4s ease-in-out infinite; }
+.tip-cta { align-self: flex-start; margin-top: 14px; padding: 9px 16px; border-radius: 999px; background: #1f2f45; color: #fff; font-weight: 700; font-size: 14px; }
+@keyframes twinkle { 50% { transform: scale(1.3) rotate(20deg); opacity: .6; } }
+
+/* ============ Botón "Ver todos los decants" ============ */
+.more.more-all { padding: 16px 30px; font-size: 17px; border-radius: 999px; }
+
+/* ============ Página: todos los decants ============ */
+.allview[hidden] { display: none; }
+body.view-all main > :not(#todos) { display: none; }
+body.view-all .footer { display: none; }
+.allview { max-width: 1320px; margin: 0 auto 72px; padding: 26px clamp(12px, 4vw, 48px) 0; }
+.allview-head { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+.allview-head h2 { margin: 0; }
+.allview-head .sec-lead { margin: 4px 0 0; }
+.allview-back { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px 10px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.allview-back svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.allview-back:hover { border-color: var(--ink); }
+
+.grid.mini { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.card-mini .visual { height: 200px; padding: 18px 6px 12px; gap: 4px; }
+.card-mini .visual .bottle { height: 160px; }
+.card-mini .visual .decant { height: 128px; }
+.card-mini .visual img.photo { max-width: 64%; }
+.card-mini .sticker { width: 42px; height: 42px; font-size: 13px; top: 6px; right: 6px; }
+.card-mini .fav { width: 32px; height: 32px; right: 6px; bottom: 6px; }
+.mini-body { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; flex: 1; }
+.mini-body .brand { font-size: 10.5px; }
+.mini-body .name { margin: 0; font-size: 16px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mini-price { margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
+.mini-price b { color: var(--ink); font-size: 15px; }
+.mini-add { margin-top: auto; width: 100%; padding: 9px 8px; font-size: 13.5px; }
+.grid.mini .tip { grid-column: 1 / -1; min-height: 0; margin: 4px 0; padding: 22px 24px 20px; align-self: stretch; transform: rotate(-.5deg); }
+.grid.mini .tip-quiz { transform: rotate(.5deg); }
+
+@media (max-width: 760px) {
+  .surprise-big { padding: 13px 14px; gap: 12px; border-radius: 18px; }
+  .sb-ico { width: 46px; height: 46px; } .sb-ico svg { width: 30px; height: 30px; }
+  .sb-txt small { font-size: 12.5px; }
+  .allview { padding-top: 16px; }
+  .allview-head { gap: 12px; margin-bottom: 16px; }
+  .allview-head .sec-lead { font-size: 13px; }
+  .grid.mini { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .card-mini { border-radius: 14px; }
+  .card-mini .visual { height: 124px; margin: 4px 4px 0; padding: 10px 2px 8px; gap: 0; border-radius: 11px; }
+  .card-mini .visual .bottle { height: 98px; }
+  .card-mini .visual .decant { height: 74px; margin-left: -4px; }
+  .card-mini .visual::after { bottom: 8px; }
+  .card-mini .sticker { width: 30px; height: 30px; font-size: 10px; top: 3px; right: 3px; }
+  .card-mini .sticker small { font-size: 6px; }
+  .card-mini .fav { width: 26px; height: 26px; right: 4px; bottom: 4px; }
+  .card-mini .fav svg { width: 13px; height: 13px; }
+  .mini-body { padding: 7px 7px 8px; }
+  .mini-body .brand { font-size: 8.5px; letter-spacing: .4px; }
+  .mini-body .name { font-size: 12.5px; }
+  .mini-price { font-size: 11px; margin-bottom: 6px; }
+  .mini-price b { font-size: 12.5px; }
+  .mini-add { padding: 7px 4px; font-size: 11px; border-radius: 10px; }
+  .card-mini .visual::before { display: none; }
+  .grid.mini .tip { padding: 18px 16px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .tip-star, .surprise-big:hover .sb-ico svg { animation: none; } }
