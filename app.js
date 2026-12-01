@@ -1225,11 +1225,15 @@
     track.classList.remove("loading");
     const itemW = ($(".reel-item", track) || {}).offsetWidth || 132;
     const box = track.parentElement.clientWidth;
-    const endX = -(target * itemW) + box / 2 - itemW / 2 + (Math.random() * 40 - 20);
+    const centerX = -(target * itemW) + box / 2 - itemW / 2; // el ganador justo en el centro del recuadro
+    const endX = centerX + (Math.random() * 40 - 20); // se pasa o se queda un poquito, y luego se acomoda
     const startX = items.length > 8 ? 0 : box; // con pocos perfumes entran desde la derecha para que también gire
     const dur = reduceMotion ? 10 : Math.min(6500, 3800 + items.length * 60);
     const an = track.animate([{ transform: `translateX(${startX}px)` }, { transform: `translateX(${endX}px)` }], { duration: dur, easing: "cubic-bezier(.1,.62,.1,1)", fill: "forwards" });
-    an.onfinish = () => {
+    await an.finished.catch(() => {});
+    if (id !== spinId) return;
+    const settle = track.animate([{ transform: `translateX(${endX}px)` }, { transform: `translateX(${centerX}px)` }], { duration: reduceMotion ? 10 : 450, easing: "cubic-bezier(.3,1.4,.5,1)", fill: "forwards" });
+    settle.onfinish = () => {
       if (id !== spinId) return;
       $$(".reel-item", track)[target].classList.add("win");
       const p = sPick;

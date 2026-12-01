@@ -1622,3 +1622,10 @@ body.view-all .footer { display: none; }
 .reel-track { position: relative; }
 .reel-track.loading .reel-item { opacity: .35; }
 .reel-track.loading::after { content: "Mezclando perfumes…"; position: absolute; left: 50vw; top: 50%; transform: translate(-50%, -50%); font-family: var(--hand); font-size: 22px; color: var(--amber); white-space: nowrap; }
+
+/* Ruleta: todo centrado; el recuadro queda justo alrededor del perfume ganador */
+.reel-track { align-items: center; padding-bottom: 0; }
+.reel-item { align-items: center; }
+.reel-item.win { transform: scale(1.08); }
+.reel-mark { top: 50%; bottom: auto; height: 166px; margin-top: -83px; }
+@media (max-width: 760px) { .reel-mark { width: 118px; margin-left: -59px; height: 138px; margin-top: -69px; } }
