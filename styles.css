@@ -1603,3 +1603,17 @@ body.view-all .footer { display: none; }
   .door-tag { font-size: 7.5px; padding: 1px 4px; top: 4px; right: 4px; }
   .door-prize svg { width: 30px; height: 30px; }
 }
+
+/* Etiqueta "tu decant de X ml" pegada arriba del frasquito, legible en claro y oscuro */
+.pm-hand {
+  position: absolute; z-index: 3; left: 50%; right: auto; bottom: calc(100% + 12px); transform: translateX(-50%) rotate(-3deg); margin: 0; white-space: nowrap;
+  font-size: 21px; line-height: 1; color: var(--amber); padding: 6px 13px 7px; border-radius: 999px;
+  background: var(--surface); box-shadow: 0 6px 16px rgba(0,0,0,.12); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
+}
+.pm-hand::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: var(--surface); border-right: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); transform: rotate(45deg); }
+.pm-visual > .pm-hand { display: none; }
+@media (max-width: 760px) { .pm-hand { font-size: 16px; padding: 5px 10px 6px; bottom: calc(100% + 8px); } }
+@media (max-width: 760px) {
+  .pm-stage .decant { height: 80%; }
+  .pm-hand { transform: translateX(-60%) rotate(-3deg); }
+}

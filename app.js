@@ -848,7 +848,7 @@
       <div class="pm-visual" style="--tint:${p.liquido}">
         <span class="pm-kind ${isDec ? "k-dec" : "k-full"}">${isDec ? `Decant ${size} ml` : `Botella ${p.ml} ml`}</span>
         <div class="pm-stage">${bottleSVG(p, "bottle", true)}${isDec ? decantSVG(p, size) : ""}</div>
-        ${isDec ? `<p class="hand pm-hand">tu decant de ${size} ml</p>` : ""}
+        ${isDec ? `<span class="hand pm-hand">tu decant de ${size} ml</span>` : ""}
       </div>
       <div class="pm-info">
         <p class="brand">${p.marca}</p>
@@ -879,6 +879,16 @@
         </div>
       </div>`;
     $$(".note, .pm-size, .pm-sim-item", pBody).forEach((n, k) => n.style.setProperty("--i", k));
+    pegarEtiqueta();
+  }
+  // "tu decant de X ml" va pegado arriba del frasquito, no flotando en la foto
+  function pegarEtiqueta() {
+    const vial = $(".pm-stage .vial", pBody);
+    if (!vial || !pmState.size) return;
+    let hand = $(".pm-hand", pBody);
+    if (!hand) { hand = document.createElement("span"); hand.className = "hand pm-hand"; }
+    hand.textContent = `tu decant de ${pmState.size} ml`;
+    vial.appendChild(hand);
   }
   function openProduct(id, size, fromHash) {
     const p = byId[id];
@@ -934,6 +944,7 @@
       selected[p.id] = pmState.size;
       $$(".pm-size", pBody).forEach((b) => b.classList.toggle("active", b === sz));
       $(".pm-stage .decant", pBody).outerHTML = decantSVG(p, pmState.size);
+      pegarEtiqueta();
       $(".pm-kind", pBody).textContent = `Decant ${pmState.size} ml`;
       $(".pm-hand", pBody).textContent = `tu decant de ${pmState.size} ml`;
       $("[data-pm-add]", pBody).textContent = `Agregar decant ${pmState.size} ml · ${money(p.decant[pmState.size])}`;
