@@ -1617,3 +1617,8 @@ body.view-all .footer { display: none; }
   .pm-stage .decant { height: 80%; }
   .pm-hand { transform: translateX(-60%) rotate(-3deg); }
 }
+
+/* Ruleta: mientras cargan las fotos */
+.reel-track { position: relative; }
+.reel-track.loading .reel-item { opacity: .35; }
+.reel-track.loading::after { content: "Mezclando perfumes…"; position: absolute; left: 50vw; top: 50%; transform: translate(-50%, -50%); font-family: var(--hand); font-size: 22px; color: var(--amber); white-space: nowrap; }

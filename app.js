@@ -148,8 +148,8 @@
     const w = m.replace(/[^\p{L}\d\s]/gu, " ").split(/\s+/).filter((x) => x && !/^(de|of|the|la|le|el)$/i.test(x));
     return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || "?").slice(0, 2)).toUpperCase();
   }
-  function bottleSVG(p, cls = "bottle", big = false) {
-    if (FOTOS.has(p.id)) return `<img class="${cls} photo" src="${fotoSrc(p, big)}" alt="${escX(p.marca + " " + p.nombre)}" decoding="async" draggable="false"${big ? "" : ' loading="lazy"'}>`;
+  function bottleSVG(p, cls = "bottle", big = false, eager = false) {
+    if (FOTOS.has(p.id)) return `<img class="${cls} photo" src="${fotoSrc(p, big)}" alt="${escX(p.marca + " " + p.nombre)}" decoding="async" draggable="false"${big || eager ? "" : ' loading="lazy"'}>`;
     const marca = escX(p.marca.toUpperCase()), largo = p.marca.length > 13;
     return `<svg class="${cls} ph" viewBox="0 0 120 210" role="img" aria-label="${escX(p.marca + " " + p.nombre)} (foto próximamente)">
       <rect class="ph-card" x="8" y="22" width="104" height="176" rx="18"/>
@@ -1190,21 +1190,47 @@
     openModalEl(sModal);
     spin();
   }
-  function spin() {
+  // Precarga las fotos de la ruleta para que no se vean vacías mientras gira
+  function precargar(ps, maxMs = 1500) {
+    const carga = ps.filter((p) => FOTOS.has(p.id)).map((p) => new Promise((ok) => {
+      const im = new Image();
+      im.onload = im.onerror = ok;
+      im.src = fotoSrc(p, false);
+      if (im.complete) ok();
+    }));
+    return Promise.race([Promise.all(carga), new Promise((ok) => setTimeout(ok, maxMs))]);
+  }
+  const barajar = (arr) => {
+    const r = arr.slice();
+    for (let k = r.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [r[k], r[j]] = [r[j], r[k]]; }
+    return r;
+  };
+  let spinId = 0;
+  async function spin() {
+    const id = ++spinId;
     const track = $("#reelTrack"), res = $("#sResult");
     res.innerHTML = ""; res.classList.remove("show");
     $("#sSub").textContent = sDesc ? `Entre ${sList.length} perfumes · ${sDesc}` : `Entre ${sList.length} perfumes`;
-    sPick = sList[Math.floor(Math.random() * sList.length)];
-    const N = 34, target = N - 4;
-    const items = Array.from({ length: N }, (_, k) => (k === target ? sPick : sList[Math.floor(Math.random() * sList.length)]));
-    track.innerHTML = items.map((p) => `<div class="reel-item" style="--tint:${p.liquido}">${bottleSVG(p)}</div>`).join("");
+    // Sin repetidos: cada perfume sale una sola vez en la ruleta, y no gana el mismo de la vez pasada
+    const items = barajar(sList).slice(0, Math.min(46, sList.length));
+    const target = Math.max(0, items.length - (items.length > 8 ? 4 : 1));
+    if (sPick && items.length > 1 && items[target].id === sPick.id) [items[0], items[target]] = [items[target], items[0]];
+    sPick = items[target];
+    track.getAnimations().forEach((an) => an.cancel());
+    track.style.transform = "translateX(0)";
+    track.classList.add("loading");
+    track.innerHTML = items.map((p) => `<div class="reel-item" style="--tint:${p.liquido}">${bottleSVG(p, "bottle", false, true)}</div>`).join("");
+    await precargar(items);
+    if (id !== spinId) return; // ya se giró otra vez
+    track.classList.remove("loading");
     const itemW = ($(".reel-item", track) || {}).offsetWidth || 132;
     const box = track.parentElement.clientWidth;
     const endX = -(target * itemW) + box / 2 - itemW / 2 + (Math.random() * 40 - 20);
-    track.getAnimations().forEach((an) => an.cancel());
-    const dur = reduceMotion ? 10 : 3200;
-    const an = track.animate([{ transform: "translateX(0)" }, { transform: `translateX(${endX}px)` }], { duration: dur, easing: "cubic-bezier(.12,.75,.16,1)", fill: "forwards" });
+    const startX = items.length > 8 ? 0 : box; // con pocos perfumes entran desde la derecha para que también gire
+    const dur = reduceMotion ? 10 : Math.min(6500, 3800 + items.length * 60);
+    const an = track.animate([{ transform: `translateX(${startX}px)` }, { transform: `translateX(${endX}px)` }], { duration: dur, easing: "cubic-bezier(.1,.62,.1,1)", fill: "forwards" });
     an.onfinish = () => {
+      if (id !== spinId) return;
       $$(".reel-item", track)[target].classList.add("win");
       const p = sPick;
       res.innerHTML = `
