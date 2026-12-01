@@ -327,6 +327,9 @@
     // "Recomendados": mezcla marcas para que no salgan seguidas
     const rank = {}, seen = {};
     pool.forEach((p) => { rank[p.id] = seen[p.marca] = (seen[p.marca] ?? -1) + 1; });
+    const NUEVOS = PROMOS.nuevos || [];
+    const grupo = (p) => (NEW.has(p.id) ? 0 : bestRank[p.id] ? 1 : 2);
+    const subOrden = (p) => (NEW.has(p.id) ? NUEVOS.indexOf(p.id) : bestRank[p.id] || 0);
 
     el.innerHTML = `
       ${mode === "decant" ? `<button class="surprise-big" data-surprise type="button">
@@ -375,7 +378,8 @@
         (!st.fav || FAVS.has(p.id))
       );
       const sorters = {
-        recomendados: (a, b) => rank[a.id] - rank[b.id] || TIPO_ORDEN[a.tipo] - TIPO_ORDEN[b.tipo],
+        // Primero lo nuevo, luego los más vendidos y después el resto (mezclando marcas para que no salga todo igual)
+        recomendados: (a, b) => grupo(a) - grupo(b) || subOrden(a) - subOrden(b) || rank[a.id] - rank[b.id] || TIPO_ORDEN[a.tipo] - TIPO_ORDEN[b.tipo],
         "precio-asc": (a, b) => priceOf(a) - priceOf(b),
         "precio-desc": (a, b) => priceOf(b) - priceOf(a),
         nombre: (a, b) => (a.marca + a.nombre).localeCompare(b.marca + b.nombre, "es"),
