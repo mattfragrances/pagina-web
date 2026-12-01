@@ -55,6 +55,19 @@
       td.c-name { grid-column: 1 / -1; }
       .bar { width: 100%; }
     }
+    /* Revisar pedido */
+    .verif-res { margin-top: 12px; }
+    .vbanner { padding: 12px 14px; border-radius: 12px; font-weight: 700; font-size: 15px; }
+    .vbanner small { display: block; font-weight: 400; font-size: 13px; margin-top: 2px; }
+    .vbanner.ok { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
+    .vbanner.bad { background: color-mix(in srgb, var(--red) 13%, transparent); color: var(--red); }
+    .vbanner.warn { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+    .vtable td.num, .vtable th.num { text-align: right; white-space: nowrap; }
+    .vtable tr.diff td { color: var(--red); font-weight: 700; }
+    .vtable tfoot td { font-weight: 700; color: var(--ink); border-bottom: 0; }
+    .vlist { margin: 8px 0 0; padding-left: 18px; }
+    .vlist li { margin: 2px 0; }
+    .big-total { font-size: 26px; color: var(--ink); }
   </style>
 </head>
 <body>
@@ -67,6 +80,14 @@
   </header>
   <main>
     <section class="kpis" id="kpis"></section>
+
+    <section class="box">
+      <h2>✅ Revisar un pedido antes de cobrar</h2>
+      <p class="muted" style="margin:0 0 8px">Pega el mensaje que te mandaron por WhatsApp. Recalculo todo con tus precios reales: si alguien cambió un precio, un tamaño o el total, te aviso y te digo cuánto cobrar de verdad.</p>
+      <textarea id="vPaste" placeholder="Hola, quiero hacer este pedido:&#10;• 1 × Lattafa Khamrah – Decant 10 ml ($150)&#10;Total: $150&#10;&#10;Folio: MF-XXXXXX"></textarea>
+      <div class="row" style="margin-top:8px"><button id="btnVerif">Revisar pedido</button><button class="line small" id="btnVerifClear">Limpiar</button></div>
+      <div class="verif-res" id="vRes"></div>
+    </section>
 
     <section class="box">
       <h2>Registrar un pedido</h2>
@@ -107,6 +128,8 @@
   <div class="toast" id="toast"></div>
 
   <script src="catalogo.js"></script>
+  <script src="promos.js"></script>
+  <script src="pedido.js"></script>
   <script src="stock.js"></script>
   <script src="estado.js"></script>
   <script>
@@ -249,6 +272,112 @@
       save(); render();
     });
     render();
+  })();
+  </script>
+  <script>
+  // ====== Revisar un pedido de WhatsApp ======
+  (() => {
+    const $ = (s) => document.querySelector(s);
+    const ALL = window.PERFUMES || [];
+    const byId = Object.fromEntries(ALL.map((p) => [p.id, p]));
+    const PED = window.PEDIDO, money = PED.money;
+    const DIAS = (window.PROMOS && window.PROMOS.adviento && window.PROMOS.adviento.dias) || [];
+    const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const num = (s) => +String(s).replace(/[^\d]/g, "");
+    const nombres = ALL.map((p) => ({ p, n: norm(p.marca + " " + p.nombre), s: norm(p.nombre) })).sort((a, b) => b.n.length - a.n.length);
+    const buscar = (txt, soloDecant) => {
+      const t = " " + norm(txt) + " ";
+      const ok = (x) => !soloDecant || x.p.decant;
+      const hit = nombres.find((x) => ok(x) && t.includes(" " + x.n + " ")) || nombres.find((x) => ok(x) && t.includes(" " + x.s + " "));
+      return hit && hit.p;
+    };
+
+    function revisar(txt) {
+      const filas = [], problemas = [], lineas = [];
+      let dia = 0, codigo = "", totalEscrito = null, folio = "";
+      txt.split("\n").map((l) => l.trim()).filter(Boolean).forEach((l) => {
+        const mt = l.match(/^total:\s*\$?\s*([\d,.]+)/i);
+        if (mt) { totalEscrito = num(mt[1]); return; }
+        const mf = l.match(/folio:\s*(MF-[A-Z0-9]+)/i);
+        if (mf) { folio = mf[1].toUpperCase(); return; }
+        const mp = l.match(/premio del calendario\s*\(d[ií]a\s*(\d+)\)\s*:\s*([A-Z0-9-]+)/i);
+        if (mp) { dia = +mp[1]; codigo = mp[2].toUpperCase(); return; }
+        if (!/[×x]\s/i.test(l)) return;
+        const qty = +((l.match(/(\d+)\s*[×x]/) || [])[1] || 1);
+        const escrito = (l.match(/\(\$([\d,]+)\)\s*$/) || [])[1];
+        const precioEscrito = escrito ? num(escrito) : null;
+        let item = null, desc = "";
+        if (/\bkit\b/i.test(l) && l.includes("+")) {
+          const parte = l.split(/\s[–-]\s/).slice(1).join(" - ").replace(/\(\$[\d,]+\)\s*$/, "").replace(/\(¿precio\?\)/, "");
+          const items = [];
+          let bien = true;
+          parte.split("+").forEach((pz) => {
+            const m = pz.match(/(\d+)\s*ml/i), p = buscar(pz.replace(/\d+\s*ml/i, ""), true);
+            if (p && m && p.decant[m[1]]) items.push([p.id, m[1]]); else bien = false;
+          });
+          if (bien && items.length) { item = { k: "k", items, qty }; desc = l.replace(/^[•\-\s]*\d+\s*[×x]\s*/, "").replace(/\(\$[\d,]+\)\s*$/, ""); }
+        } else {
+          const md = l.match(/decant\s*(\d+)\s*ml/i);
+          if (md) {
+            const p = buscar(l, true);
+            if (p && p.decant[md[1]]) { item = { k: "d", id: p.id, size: md[1], qty }; desc = `${p.marca} ${p.nombre} · ${md[1]} ml`; }
+          } else if (/botella completa/i.test(l)) {
+            const p = buscar(l);
+            if (p) { item = { k: "c", id: p.id, qty }; desc = `${p.marca} ${p.nombre} · botella`; }
+          }
+        }
+        if (!item) { problemas.push(`No reconocí esta línea: “${l}”`); return; }
+        const real = PED.precioLinea(item);
+        lineas.push(item);
+        filas.push({ desc, qty, real, escrito: precioEscrito, cotizar: item.k === "c" && !real });
+      });
+
+      const subtotal = lineas.reduce((n, i) => n + PED.precioLinea(i) * i.qty, 0);
+      let descTxt = "", descuento = 0;
+      if (dia) {
+        const pr = DIAS[dia - 1] && DIAS[dia - 1].premio;
+        if (!pr) problemas.push(`El día ${dia} del calendario no tiene premio.`);
+        else {
+          if (codigo && codigo !== pr.codigo.toUpperCase()) problemas.push(`El código ${codigo} no corresponde al día ${dia} (el bueno es ${pr.codigo}).`);
+          const r = PED.premio(lineas, dia);
+          if (r && r.falta) problemas.push(`El premio ${pr.codigo} no aplica: ${r.falta.replace("Te faltan", "le faltan").replace("Agrega", "tendría que agregar")}`);
+          else if (r) { descuento = r.desc; descTxt = `${pr.codigo} – ${pr.titulo}${r.nota ? ` · ${r.nota}` : ""}`; }
+        }
+      }
+      const total = subtotal - descuento;
+      const folioReal = PED.firma(lineas, descuento || descTxt ? dia : 0, total);
+      const editado = folio ? folio !== folioReal : null;
+      filas.forEach((f) => { if (f.escrito != null && !f.cotizar && f.escrito !== f.real * f.qty) problemas.push(`${f.desc}: dice ${money(f.escrito)} pero cuesta ${money(f.real * f.qty)}.`); });
+      if (totalEscrito != null && totalEscrito !== total) problemas.push(`El total dice ${money(totalEscrito)} pero lo correcto es ${money(total)}.`);
+      return { filas, problemas, subtotal, descuento, descTxt, total, totalEscrito, folio, editado, cotizar: filas.some((f) => f.cotizar) };
+    }
+
+    $("#btnVerif").addEventListener("click", () => {
+      const txt = $("#vPaste").value.trim();
+      if (!txt) return;
+      const r = revisar(txt);
+      if (!r.filas.length) { $("#vRes").innerHTML = `<div class="vbanner warn">No encontré productos en ese mensaje.<small>Pega el mensaje completo, tal como llegó.</small></div>`; return; }
+      const mal = r.problemas.length > 0 || r.editado === true;
+      const banner = mal
+        ? `<div class="vbanner bad">⚠️ Algo no cuadra: cobra <span class="big-total">${money(r.total)}</span>${r.cotizar ? " + botellas por cotizar" : ""}<small>${r.editado ? "El folio no coincide: el mensaje fue editado después de salir de la página." : "Revisa los detalles de abajo."}</small></div>`
+        : r.editado === null
+          ? `<div class="vbanner warn">Cobra <span class="big-total">${money(r.total)}</span>${r.cotizar ? " + botellas por cotizar" : ""}<small>Los precios cuadran, pero el mensaje no trae folio (quizá lo escribieron a mano).</small></div>`
+          : `<div class="vbanner ok">✅ Todo cuadra: cobra <span class="big-total">${money(r.total)}</span>${r.cotizar ? " + botellas por cotizar" : ""}<small>El folio ${esc(r.folio)} coincide: el mensaje no fue modificado.</small></div>`;
+      const rows = r.filas.map((f) => {
+        const dif = f.escrito != null && !f.cotizar && f.escrito !== f.real * f.qty;
+        return `<tr class="${dif ? "diff" : ""}"><td>${f.qty} × ${esc(f.desc)}</td><td class="num">${f.escrito != null ? money(f.escrito) : "—"}</td><td class="num">${f.cotizar ? "por cotizar" : money(f.real * f.qty)}</td></tr>`;
+      }).join("");
+      $("#vRes").innerHTML = `${banner}
+        <table class="vtable" style="margin-top:10px"><thead><tr><th>Producto</th><th class="num">Dice el mensaje</th><th class="num">Precio real</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot>
+          ${r.descuento || r.descTxt ? `<tr><td>Subtotal</td><td></td><td class="num">${money(r.subtotal)}</td></tr><tr><td>Premio: ${esc(r.descTxt)}</td><td></td><td class="num">${r.descuento ? "−" + money(r.descuento) : "—"}</td></tr>` : ""}
+          <tr><td>Total</td><td class="num">${r.totalEscrito != null ? money(r.totalEscrito) : "—"}</td><td class="num">${money(r.total)}</td></tr>
+        </tfoot></table>
+        ${r.problemas.length ? `<ul class="vlist">${r.problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}`;
+    });
+    $("#btnVerifClear").addEventListener("click", () => { $("#vPaste").value = ""; $("#vRes").innerHTML = ""; });
   })();
   </script>
 </body>

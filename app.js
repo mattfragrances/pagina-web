@@ -68,27 +68,10 @@
   // Calcula el premio activo sobre el pedido: { d, pr, desc, nota, falta }
   function calcPremio(rows) {
     if (!CUP.activo || !cupVigente()) return null;
-    const d = CUP.activo, pr = premioDe(d);
-    if (!pr || CUP.usados.includes(d)) return null;
-    const sueltos = rows.filter(({ i }) => i.k === "d");
-    const base = rows.filter(({ i }) => i.k === "d" || i.k === "k").reduce((n, { i, f }) => n + (f.price || 0) * i.qty, 0);
-    const r = { d, pr, desc: 0, nota: "", falta: "" };
-    if (!base) { r.falta = "Agrega decants o un kit para usarlo."; return r; }
-    if (pr.minimo && base < pr.minimo) { r.falta = `Te faltan ${money(pr.minimo - base)} en decants para usarlo.`; return r; }
-    if (pr.tipo === "pct") r.desc = Math.floor(base * pr.valor);
-    else if (pr.tipo === "monto") r.desc = Math.min(pr.valor, base);
-    else if (pr.tipo === "perfume") {
-      const s = sueltos.filter(({ i }) => i.id === pr.perfume).reduce((n, { i, f }) => n + f.price * i.qty, 0);
-      if (!s) r.falta = `Agrega un decant de ${byId[pr.perfume] ? byId[pr.perfume].nombre : "ese perfume"} para usarlo.`;
-      r.desc = Math.floor(s * pr.valor);
-    } else if (pr.tipo === "regalo") r.nota = `De regalo: ${pr.regalo}`;
-    else if (pr.tipo === "combo") { r.desc = Math.floor(base * pr.valor); r.nota = `De regalo: ${pr.regalo}`; }
-    else if (pr.tipo === "upgrade") {
-      const c = sueltos.find(({ i, f }) => i.size === "3" && f.price <= pr.max3);
-      if (c) r.nota = `Sube gratis a 5 ml: ${c.f.name}`;
-      else r.falta = `Agrega un decant de 3 ml de hasta ${money(pr.max3)} para usarlo.`;
-    }
-    return r;
+    const d = CUP.activo;
+    if (!premioDe(d) || CUP.usados.includes(d)) return null;
+    const r = window.PEDIDO.premio(rows.map(({ i }) => i), d);
+    return r ? { d, ...r } : null;
   }
   // "Tus premios": el cuadro que llena el espacio de abajo del calendario
   function renderWallet() {
@@ -1687,10 +1670,7 @@
   renderTab("best", false);
 
   /* ================= Kits ================= */
-  const kitPrices = (items) => {
-    const full = items.reduce((n, [id, s]) => n + byId[id].decant[s], 0);
-    return { full, price: Math.floor((full * (1 - KIT_DESC)) / 10) * 10 };
-  };
+  const kitPrices = (items) => window.PEDIDO.precioKit(items);
   const priceBlock = ({ full, price }) =>
     `${full > price ? `<s>${money(full)}</s>` : ""}<strong>${money(price)}</strong>${full > price ? `<em>Ahorras ${money(full - price)}</em>` : ""}`;
   const kitOk = (items) => Array.isArray(items) && items.length > 0 && items.every(([id, s]) => byId[id] && byId[id].decant && byId[id].decant[s]);
@@ -1859,7 +1839,8 @@
     } else {
       const lines = rows.map(({ i, f }) => `• ${i.qty} × ${f.name} – ${f.label}${f.price ? ` (${money(f.price * i.qty)})` : " (¿precio?)"}`);
       const premTxt = vale ? `\nPremio del calendario (día ${prem.d}): ${prem.pr.codigo} – ${prem.pr.titulo}${prem.desc ? ` (−${money(prem.desc)})` : ""}${prem.nota ? `\n${prem.nota}` : ""}` : "";
-      const msg = `Hola, quiero hacer este pedido:\n${lines.join("\n")}${vale && prem.desc ? `\nSubtotal: ${money(subtotal)}` : ""}${premTxt}\nTotal: ${money(total)}${toQuote ? " + botellas por cotizar" : ""}`;
+      const folio = window.PEDIDO.firma(cart, vale ? prem.d : 0, total);
+      const msg = `Hola, quiero hacer este pedido:\n${lines.join("\n")}${vale && prem.desc ? `\nSubtotal: ${money(subtotal)}` : ""}${premTxt}\nTotal: ${money(total)}${toQuote ? " + botellas por cotizar" : ""}\n\nFolio: ${folio}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");
       send.textContent = "Enviar pedido por WhatsApp";
