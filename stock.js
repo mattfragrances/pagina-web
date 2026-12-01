@@ -26,7 +26,7 @@ window.STOCK = {
     "assala-malik": null,                                        // Assala Malik (100 ml)
     "assala-rubis": null,                                        // Assala Rubis (100 ml)
     "assala-saphir": null,                                       // Assala Saphir (100 ml)
-    "azzaro-the-most-wanted-by-night": null,                     // Azzaro The Most Wanted By Night (100 ml)
+    "azzaro-the-most-wanted-by-night": null,                     // Azzaro Wanted by Night (100 ml)
     "azzaro-the-most-wanted-edp-intense": null,                  // Azzaro The Most Wanted EDP Intense (100 ml)
     "bharara-green-phantom": null,                               // Bharara Green Phantom (100 ml)
     "burberry-touch-for-men": null,                              // Burberry Touch for Men (100 ml)
