@@ -22,10 +22,10 @@
   <header class="topbar">
     <a class="logo" href="#" aria-label="Matt Fragstore, inicio"><span class="logo-mf" aria-hidden="true"></span><span class="logo-word" aria-hidden="true"></span></a>
     <nav class="nav">
+      <a href="#decants">Decants</a>
       <a href="#notas">Por notas</a>
       <a href="#mas-vendidos">Destacados</a>
       <a href="#kits">Kits</a>
-      <a href="#decants">Decants</a>
       <a href="#completos">Completos</a>
       <a href="#adviento" class="nav-advent" data-advent-link><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg>Adviento</a>
       <a href="#quiz" class="nav-quiz">✦ Encuentra tu perfume</a>
@@ -83,6 +83,22 @@
         <div class="hero-dots" id="heroDots" role="tablist" aria-label="Perfumes destacados"></div>
         <p class="swipe-hint" aria-hidden="true">← desliza →</p>
       </div>
+    </section>
+
+    <!-- ============ Decants ============ -->
+    <section class="catalog-sec sec-decants" id="decants">
+      <header class="sec-head">
+        <div class="sec-title">
+                    <h2>Decants</h2>
+          <p class="sec-lead">Elige el perfume y el tamaño. El precio de cada tamaño está a la vista.</p>
+        </div>
+        <ul class="facts">
+          <li><b>3 ml</b><span>≈ 45 atomizaciones</span></li>
+          <li><b>5 ml</b><span>≈ 75 atomizaciones</span></li>
+          <li><b>10 ml</b><span>≈ 150 atomizaciones</span></li>
+        </ul>
+      </header>
+      <div class="catalog" data-mode="decant"></div>
     </section>
 
     <!-- ============ ¿Qué buscas? ============ -->
@@ -164,6 +180,16 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ============ Calendario de adviento ============ -->
+    <section class="advent" id="adviento">
+      <div class="advent-head">
+        <p class="hand advent-hand">abre una casilla cada día</p>
+        <h2>Calendario de <em>adviento</em></h2>
+        <p class="muted" id="adventSub">Del 1 al 24 de diciembre: un perfume, un tip o una sorpresa por día.</p>
+      </div>
+      <div class="advent-grid" id="adventGrid"></div>
     </section>
 
     <!-- ============ Kits ============ -->
@@ -265,21 +291,6 @@
       <div class="marquee-track" id="marquee"></div>
     </div>
 
-    <!-- ============ Decants ============ -->
-    <section class="catalog-sec sec-decants" id="decants">
-      <header class="sec-head">
-        <div class="sec-title">
-                    <h2>Decants</h2>
-          <p class="sec-lead">Elige el perfume y el tamaño. El precio de cada tamaño está a la vista.</p>
-        </div>
-        <ul class="facts">
-          <li><b>3 ml</b><span>≈ 45 atomizaciones</span></li>
-          <li><b>5 ml</b><span>≈ 75 atomizaciones</span></li>
-          <li><b>10 ml</b><span>≈ 150 atomizaciones</span></li>
-        </ul>
-      </header>
-      <div class="catalog" data-mode="decant"></div>
-    </section>
 
     <!-- ============ Completos ============ -->
     <section class="catalog-sec sec-full band-green" id="completos">
@@ -298,15 +309,6 @@
       <div class="catalog" data-mode="completo"></div>
     </section>
 
-    <!-- ============ Calendario de adviento ============ -->
-    <section class="advent" id="adviento">
-      <div class="advent-head">
-        <p class="hand advent-hand">abre una casilla cada día</p>
-        <h2>Calendario de <em>adviento</em></h2>
-        <p class="muted" id="adventSub">Del 1 al 24 de diciembre: un perfume, un tip o una sorpresa por día.</p>
-      </div>
-      <div class="advent-grid" id="adventGrid"></div>
-    </section>
 
     <!-- ============ Cómo pedir + Preguntas ============ -->
     <section class="info-sec" id="como-pedir">
@@ -377,6 +379,26 @@
     <button class="link cmp-clear" id="cmpClear">Limpiar</button>
   </div>
 
+  <!-- Calendario de adviento: pestaña lateral + panel -->
+  <button class="adv-tab" id="advTab" type="button" aria-controls="advPanel" aria-expanded="false" data-advent-link>
+    <span class="adv-tab-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>
+    <span class="adv-tab-gift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg></span>
+    <span class="adv-tab-txt"><span class="t-long">Calendario de adviento</span><span class="t-short">Adviento</span></span>
+    <span class="adv-tab-day" id="advTabDay"></span>
+  </button>
+  <div class="adv-back" id="advBack" data-advclose hidden></div>
+  <aside class="adv-panel" id="advPanel" aria-hidden="true" aria-label="Calendario de adviento">
+    <div class="adv-panel-head">
+      <div>
+        <p class="hand advent-hand">abre una casilla cada día</p>
+        <h3>Calendario de <em>adviento</em></h3>
+        <p class="adv-panel-sub" id="advPanelSub"></p>
+      </div>
+      <button class="pm-close adv-close" data-advclose aria-label="Cerrar calendario">✕</button>
+    </div>
+    <div class="advent-grid adv-panel-grid"></div>
+  </aside>
+
   <div class="pmodal amodal" id="aModal" hidden>
     <div class="pm-backdrop" data-aclose></div>
     <article class="pm-sheet a-sheet" role="dialog" aria-modal="true" aria-labelledby="aTitle">
@@ -417,6 +439,7 @@
   <script src="promos.js"></script>
   <script src="stock.js"></script>
   <script src="estado.js"></script>
+  <script src="fotos.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
