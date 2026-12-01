@@ -27,6 +27,7 @@
   const badge = (p) => bestRank[p.id] ? `<span class="sticker top">#${bestRank[p.id]}<small>Top</small></span>`
     : NEW.has(p.id) ? '<span class="sticker">Nuevo</span>' : `<span class="gender">${GENEROS[p.genero]}</span>`;
   const KIT_DESC = PROMOS.descuentoKit || 0;
+  let advRoute = null; // abre/cierra la página del calendario (se define en la sección del calendario)
 
   /* ================= Premios del calendario de adviento ================= */
   // Reglas: 1 premio por pedido, no se juntan, cada uno se usa una vez, solo en decants y kits, hasta la vigencia.
@@ -395,15 +396,9 @@
       const from = keep ? $$(".card", grid).length : 0;
       let html = shown.slice(from).map((p, i) => (mode === "completo" ? rowHTML(p, i) : full ? miniHTML(p, i) : cardHTML(p, mode, i))).join("");
       const sinFiltros = !st.q && !st.brand && !st.fam && !st.g && st.sort === "recomendados";
+      // Post-its al final del catálogo (no en medio, para que no parezcan anuncio)
       if (!keep && sinFiltros && mode === "decant") {
-        const parts = html.split("</article>");
-        // En la página completa los post-its van entre filas completas (según cuántas columnas haya)
-        const cols = full ? Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length) : 0;
-        TIPS.forEach(([pos, tip], k) => {
-          const at = full ? cols * [2, 5, 9][k] : pos;
-          if (parts.length > at) parts[at] = tip + parts[at];
-        });
-        html = parts.join("</article>");
+        html += full ? `<div class="tips-end">${TIPS.map(([, tip]) => tip).join("")}</div>` : TIPS[0][1];
       }
       if (keep) grid.insertAdjacentHTML("beforeend", html);
       else grid.innerHTML = html;
@@ -473,6 +468,7 @@
   function openAll(state, fromHash) {
     if (!allView) return;
     const yaAbierta = document.body.classList.contains("view-all");
+    if (advRoute) advRoute(false, true, true);
     if (!yaAbierta) {
       allScroll = scrollY;
       document.body.classList.add("view-all");
@@ -972,6 +968,10 @@
     const m = location.hash.match(/^#p\/(.+)$/);
     if (location.hash === "#todos") openAll(null, true);
     else if (!m) closeAll(true);
+    if (advRoute) {
+      if (location.hash === "#calendario") advRoute(true, true);
+      else if (!m) advRoute(false, true);
+    }
     if (m && byId[m[1]]) openProduct(m[1], selected[m[1]] || "5", true);
     else closeProduct(true);
   }
@@ -1447,20 +1447,6 @@
       juego: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/></svg>',
       premio: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg>',
     };
-    // El cuadro "Tus premios" ocupa justo los lugares que sobran en la última fila
-    function fitWallet() {
-      $$(".advent-grid").forEach((g) => {
-        const w = $(".adv-wallet", g);
-        if (!w) return;
-        const cols = getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
-        const usadas = cfg.dias.length + 1; // el día 24 ocupa dos lugares
-        let libres = cols - (usadas % cols);
-        if (libres === cols || libres < 2) libres = cols;
-        w.style.gridColumn = `span ${libres}`;
-        w.classList.toggle("wide", libres === cols);
-      });
-    }
-    addEventListener("resize", fitWallet);
     // Premios de casillas que ya estaban abiertas
     if (!prueba) abiertos.forEach((d) => disponible(d) && ganarPremio(d));
     const COLORES = ["#a8322f", "#2f6b3a", "#b8862e", "#7a2a2a", "#2c4a6e", "#8a3a52"];
@@ -1475,14 +1461,13 @@
         const back = info.tipo === "premio" ? `<span class="door-ico door-prize">${ICONOS.premio}</span>`
           : p ? `<span class="door-img">${bottleSVG(p)}</span>` : `<span class="door-ico">${ICONOS[info.tipo] || ICONOS.dato}</span>`;
         return `<button class="door${ok ? " ok" : " locked"}${open ? " open" : ""}${d === diaHoy && !open ? " today" : ""}${d === 24 ? " big" : ""}" data-day="${d}"
-          style="--c:${COLORES[(k + Math.floor(k / 6) * 2 + (d % 3)) % COLORES.length]};--r:${((d * 37) % 7) - 3}deg" aria-label="Día ${d}${ok ? "" : ", se abre el " + d + " de diciembre"}">
+          style="--i:${k};--c:${COLORES[(k + Math.floor(k / 6) * 2 + (d % 3)) % COLORES.length]};--r:${((d * 37) % 7) - 3}deg" aria-label="Día ${d}${ok ? "" : ", se abre el " + d + " de diciembre"}">
           <span class="door-back${pr ? " has-prize" : ""}">${back}<small>${pr ? pr.titulo : info.titulo}</small>${pr && info.tipo !== "premio" ? '<i class="door-tag">premio</i>' : ""}</span>
           <span class="door-front"><b class="hand">${d}</b><small>${ok ? (open ? "abierta" : "¡ábreme!") : "dic"}</small>${ok ? "" : '<i class="lock"></i>'}</span>
         </button>`;
       }).join("");
-      $$(".advent-grid").forEach((g) => (g.innerHTML = html + '<div class="adv-wallet" aria-live="polite"></div>'));
+      $$(".advent-grid").forEach((g) => (g.innerHTML = html));
       renderWallet();
-      fitWallet();
       const sub = $("#adventSub");
       if (prueba) sub.textContent = "Modo de prueba: todas las casillas están abiertas.";
       else if (hoy < abre(1)) {
@@ -1493,12 +1478,12 @@
     }
 
     const aModal = $("#aModal"), aBody = $("#aBody");
-    function mostrar(d) {
+    function mostrar(d, nuevo) {
       const info = cfg.dias[d - 1];
       const pr = info.premio;
       ganarPremio(d);
       const p = info.perfume && byId[info.perfume];
-      aBody.innerHTML = `
+      aBody.innerHTML = `<div class="a-reveal">
         <div class="a-day"><span class="hand">día</span><b>${d}</b><small>de diciembre</small></div>
         <p class="eyebrow">${info.titulo}</p>
         ${p ? `<div class="a-prod" style="--tint:${p.liquido}"><div class="a-stage">${bottleSVG(p, "bottle", true)}${p.decant ? decantSVG(p, "5") : ""}</div>
@@ -1523,9 +1508,17 @@
         <div class="a-btns">
           ${p ? `<button class="btn" data-a-view="${p.id}">Ver perfume</button>${p.decant ? `<button class="btn btn-line" data-a-add="${p.id}">Agregar 5 ml · ${money(p.decant["5"])}</button>` : ""}` : ""}
           ${info.link ? `<a class="btn${p ? " btn-line" : ""}" href="${info.link}" data-aclose>${info.boton || "Ver"}</a>` : ""}
-        </div>`;
+        </div></div>`;
+      const conRegalo = nuevo && !reduceMotion;
+      aBody.classList.toggle("is-gifting", conRegalo);
+      aBody.classList.remove("revealed");
+      if (conRegalo) {
+        aBody.insertAdjacentHTML("afterbegin", `<div class="gift3d" aria-hidden="true"><div class="g-burst"></div><div class="g-wrap"><div class="g-box"></div><div class="g-lid"><i class="g-bow"></i></div></div></div>`);
+        setTimeout(() => { aBody.classList.remove("is-gifting"); aBody.classList.add("revealed"); sparkle($(".a-day", aBody)); }, 1750);
+        setTimeout(() => { const g = $(".gift3d", aBody); if (g) g.remove(); }, 2300);
+      }
       openModalEl(aModal);
-      sparkle($(".a-day", aBody));
+      if (!conRegalo) sparkle($(".a-day", aBody));
     }
     const onDoor = (e) => {
       const door = e.target.closest(".door");
@@ -1539,31 +1532,56 @@
       if (!abiertos.has(d)) {
         abiertos.add(d); guardar();
         $$(`.door[data-day="${d}"]`).forEach((x) => { x.classList.add("open"); x.classList.remove("today"); $(".door-front small", x).textContent = "abierta"; });
-        setTimeout(() => mostrar(d), reduceMotion ? 0 : 650);
+        $$(`.door[data-day="${d}"]`).forEach((x) => x.classList.add("opening"));
+        setTimeout(() => mostrar(d, true), reduceMotion ? 0 : 750);
       } else mostrar(d);
     };
     $$(".advent-grid").forEach((g) => g.addEventListener("click", onDoor));
 
-    // Pestaña lateral: abre el calendario en un panel desde cualquier parte de la página
-    const advPanel = $("#advPanel"), advTab = $("#advTab"), advBack = $("#advBack");
+    // El calendario se abre en su propia página (#calendario); la pestaña lateral y el menú llevan ahí
+    const advPanel = $("#calendario"), advTab = $("#advTab");
     const tabDay = $("#advTabDay");
     if (tabDay) tabDay.textContent = prueba ? "prueba" : diaHoy && diaHoy <= 24 ? `hoy: ${diaHoy}` : hoy < abre(1) ? "1 dic" : "";
     if (advTab && diaHoy && diaHoy <= 24 && !abiertos.has(diaHoy)) advTab.classList.add("pending");
-    function advOpen(on) {
+    let calScroll = 0, calPushed = false;
+    function advOpen(on, fromHash, sinScroll) {
       if (!advPanel) return;
-      advPanel.classList.toggle("open", on);
-      advPanel.setAttribute("aria-hidden", String(!on));
-      advTab.setAttribute("aria-expanded", String(on));
-      advBack.hidden = !on;
-      document.body.classList.toggle("adv-lock", on);
+      const abierto = document.body.classList.contains("view-cal");
       if (on) {
-        $("#advPanelSub").textContent = $("#adventSub").textContent;
-        requestAnimationFrame(fitWallet);
-        advTab.classList.remove("pending");
-        setTimeout(() => $(".adv-close", advPanel).focus(), 50);
+        if (!abierto) {
+          if (document.body.classList.contains("view-all")) closeAll(true, true);
+          calScroll = scrollY;
+          document.body.classList.add("view-cal");
+          advPanel.hidden = false;
+          advPanel.classList.add("open", "entering");
+          setTimeout(() => advPanel.classList.remove("entering"), 1100);
+          scrollTo(0, 0);
+          $("#advPanelSub").textContent = $("#adventSub").textContent;
+          if (advTab) { advTab.classList.remove("pending"); advTab.setAttribute("aria-expanded", "true"); }
+        }
+        if (!fromHash && location.hash !== "#calendario") { history.pushState(null, "", "#calendario"); calPushed = true; }
+      } else {
+        if (!abierto) return;
+        document.body.classList.remove("view-cal");
+        advPanel.hidden = true;
+        advPanel.classList.remove("open");
+        if (advTab) advTab.setAttribute("aria-expanded", "false");
+        if (!fromHash) {
+          if (calPushed && !sinScroll) history.back();
+          else history.replaceState(null, "", location.pathname + location.search);
+        }
+        calPushed = false;
+        if (!sinScroll) requestAnimationFrame(() => scrollTo(0, calScroll));
       }
     }
-    if (advTab) advTab.addEventListener("click", () => advOpen(!advPanel.classList.contains("open")));
+    advRoute = advOpen;
+    if (advTab) advTab.addEventListener("click", () => advOpen(true));
+    $$("[data-open-cal]").forEach((l) => l.addEventListener("click", (e) => { e.preventDefault(); advOpen(true); }));
+    // Un enlace a otra sección (desde la página del calendario) la cierra y te lleva ahí
+    document.addEventListener("click", (e) => {
+      const l = e.target.closest('a[href^="#"]');
+      if (l && document.body.classList.contains("view-cal") && l.getAttribute("href") !== "#calendario") advOpen(false, false, true);
+    }, true);
     // Mientras deslizas se asoma solo la flechita (para no tapar las tarjetas) y vuelve al detenerte
     let peekT;
     if (advTab) addEventListener("scroll", () => {
@@ -1574,9 +1592,8 @@
     }, { passive: true });
     $$("[data-advclose]").forEach((b) => b.addEventListener("click", () => advOpen(false)));
     $$(".nav-advent").forEach((l) => l.addEventListener("click", (e) => { e.preventDefault(); advOpen(true); }));
-    document.addEventListener("click", (e) => { if (e.target.closest("a[data-aclose]")) advOpen(false); });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && aModal.hidden && advPanel && advPanel.classList.contains("open")) advOpen(false);
+      if (e.key === "Escape" && aModal.hidden && document.body.classList.contains("view-cal")) advOpen(false);
     });
     aModal.addEventListener("click", (e) => {
       if (e.target.closest("[data-aclose]")) return closeModalEl(aModal);

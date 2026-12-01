@@ -203,7 +203,7 @@
           <p id="xmasText"></p>
           <div class="hero-cta">
             <a class="btn btn-gold" href="#kits">Ver kits de regalo</a>
-            <a class="btn btn-advent" href="#adviento" data-advent-link><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg>Calendario de adviento</a>
+            <a class="btn btn-advent" href="#calendario" data-advent-link data-open-cal><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg>Calendario de adviento</a>
             <a class="btn btn-ghost-light" href="#decants">Ver decants</a>
           </div>
         </div>
@@ -217,13 +217,15 @@
     </section>
 
     <!-- ============ Calendario de adviento ============ -->
-    <section class="advent" id="adviento">
-      <div class="advent-head">
+    <section class="advent-teaser" id="adviento">
+      <div class="atz-art" aria-hidden="true"><div class="atz-cal"><span class="atz-door" style="--c:#a8322f">7</span><span class="atz-door hoy" style="--c:#2f6b3a">1</span><span class="atz-door" style="--c:#b8862e">12</span><span class="atz-door" style="--c:#2c4a6e">24</span><span class="atz-door" style="--c:#8a3a52">3</span><span class="atz-door" style="--c:#2f6b3a">18</span><span class="atz-door" style="--c:#a8322f">9</span><span class="atz-door" style="--c:#b8862e">15</span></div></div>
+      <div class="atz-text">
         <p class="hand advent-hand">abre una casilla cada día</p>
         <h2>Calendario de <em>adviento</em></h2>
         <p class="muted" id="adventSub">Del 1 al 24 de diciembre: un perfume, un tip o una sorpresa por día.</p>
+        <p class="atz-prizes">Descuentos, decants de regalo y sorpresas. Se guardan para tus pedidos.</p>
+        <a class="btn atz-btn" href="#calendario" data-open-cal>Abrir el calendario <i aria-hidden="true">→</i></a>
       </div>
-      <div class="advent-grid" id="adventGrid"></div>
     </section>
 
 
@@ -353,6 +355,19 @@
       </div>
       <div class="catalog" data-mode="decant" data-key="todos" data-full></div>
     </section>
+    <!-- ============ Página: calendario de adviento ============ -->
+    <section class="calview" id="calendario" hidden aria-label="Calendario de adviento">
+      <div class="calview-head">
+        <button class="allview-back cal-back" type="button" data-advclose><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver</button>
+        <div>
+          <p class="hand advent-hand">abre una casilla cada día</p>
+          <h2>Calendario de <em>adviento</em></h2>
+          <p class="adv-panel-sub" id="advPanelSub"></p>
+        </div>
+      </div>
+      <div class="cal-stage"><div class="advent-grid cal-grid" id="adventGrid"></div></div>
+      <div class="adv-wallet cal-wallet" aria-live="polite"></div>
+    </section>
   </main>
 
   <footer class="footer" id="contacto">
@@ -392,24 +407,12 @@
   </div>
 
   <!-- Calendario de adviento: pestaña lateral + panel -->
-  <button class="adv-tab" id="advTab" type="button" aria-controls="advPanel" aria-expanded="false" data-advent-link>
+  <button class="adv-tab" id="advTab" type="button" aria-controls="calendario" aria-expanded="false" data-advent-link>
     <span class="adv-tab-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>
     <span class="adv-tab-gift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg></span>
     <span class="adv-tab-txt"><span class="t-long">Calendario de adviento</span><span class="t-short">Adviento</span></span>
     <span class="adv-tab-day" id="advTabDay"></span>
   </button>
-  <div class="adv-back" id="advBack" data-advclose hidden></div>
-  <aside class="adv-panel" id="advPanel" aria-hidden="true" aria-label="Calendario de adviento">
-    <div class="adv-panel-head">
-      <div>
-        <p class="hand advent-hand">abre una casilla cada día</p>
-        <h3>Calendario de <em>adviento</em></h3>
-        <p class="adv-panel-sub" id="advPanelSub"></p>
-      </div>
-      <button class="pm-close adv-close" data-advclose aria-label="Cerrar calendario">✕</button>
-    </div>
-    <div class="advent-grid adv-panel-grid"></div>
-  </aside>
 
   <div class="pmodal amodal" id="aModal" hidden>
     <div class="pm-backdrop" data-aclose></div>

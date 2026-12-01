@@ -1629,3 +1629,156 @@ body.view-all .footer { display: none; }
 .reel-item.win { transform: scale(1.08); }
 .reel-mark { top: 50%; bottom: auto; height: 166px; margin-top: -83px; }
 @media (max-width: 760px) { .reel-mark { width: 118px; margin-left: -59px; height: 138px; margin-top: -69px; } }
+
+/* Post-its al final del catálogo */
+.tips-end { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 10px; }
+.grid.mini .tips-end .tip { grid-column: auto; margin: 0; }
+
+/* =========================================================
+   Calendario de adviento · tarjeta 3D en el inicio + página propia
+   ========================================================= */
+.advent-teaser {
+  position: relative; max-width: 1320px; margin: 0 auto 72px; display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(20px, 4vw, 48px); align-items: center;
+  padding: clamp(26px, 4vw, 48px); border-radius: 28px; overflow: hidden; color: #f6e7d0;
+  background: radial-gradient(circle at 15% 20%, rgba(226,184,102,.16), transparent 45%), linear-gradient(160deg, #3d0f14 0%, #6e1a22 55%, #4a1016 100%);
+}
+@media (max-width: 1448px) { .advent-teaser { margin-left: clamp(16px, 5vw, 64px); margin-right: clamp(16px, 5vw, 64px); } }
+.advent-teaser::before { content: ""; position: absolute; inset: 12px; border: 1px dashed rgba(230,190,120,.35); border-radius: 20px; pointer-events: none; }
+.atz-art { perspective: 900px; display: flex; justify-content: center; padding: 10px 0; }
+.atz-cal {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; width: min(300px, 100%); padding: 14px; border-radius: 18px;
+  background: linear-gradient(160deg, #2a0a0e, #3a0e14); box-shadow: 0 34px 44px rgba(0,0,0,.4), inset 0 0 0 1px rgba(230,190,120,.32);
+  transform-style: preserve-3d; animation: atzFloat 6s ease-in-out infinite;
+}
+.atz-door {
+  position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; font-family: var(--hand); font-size: 22px; color: #fbefdc;
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 75%, #000) 100%);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 50%, #000), 0 9px 14px rgba(0,0,0,.4); transform: translateZ(12px);
+}
+.atz-door.hoy { animation: atzHoy 1.8s ease-in-out infinite; }
+.atz-door.hoy::after { content: "hoy"; position: absolute; top: -9px; right: -6px; font-family: inherit; font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--gold); color: #3a1010; }
+@keyframes atzFloat {
+  0%, 100% { transform: rotateX(20deg) rotateY(-18deg) rotateZ(2deg) translateY(0); }
+  50% { transform: rotateX(14deg) rotateY(-8deg) rotateZ(1deg) translateY(-8px); }
+}
+@keyframes atzHoy { 50% { box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 50%, #000), 0 0 0 5px rgba(255,217,168,.45), 0 9px 14px rgba(0,0,0,.4); } }
+.atz-text { position: relative; }
+.atz-text h2 { margin: 2px 0 6px; color: #fbefdc; }
+.atz-text h2 em { color: var(--gold); }
+.atz-text .muted { color: #e9cdb6; margin: 0 0 8px; }
+.atz-prizes { margin: 0 0 18px; color: #f6e7d0; font-size: 15px; }
+.atz-btn { background: var(--gold); color: #3a1010; border-color: var(--gold); }
+.atz-btn:hover { background: #f0cb7e; }
+.atz-btn i { font-style: normal; display: inline-block; transition: transform .2s; }
+.atz-btn:hover i { transform: translateX(4px); }
+@media (max-width: 760px) {
+  .advent-teaser { grid-template-columns: 1fr; text-align: center; padding: 24px 18px 26px; gap: 6px; }
+  .atz-cal { width: 210px; gap: 7px; padding: 10px; }
+  .atz-door { font-size: 17px; border-radius: 8px; }
+  .atz-text .advent-hand { font-size: 20px; }
+  .atz-prizes { font-size: 14px; }
+}
+
+/* Página del calendario */
+.calview[hidden] { display: none; }
+body.view-cal main > :not(#calendario) { display: none; }
+body.view-cal .footer, body.view-cal .adv-tab { display: none; }
+.calview {
+  min-height: 100vh; padding: 22px clamp(14px, 4vw, 48px) 70px; color: #f6e7d0;
+  background: radial-gradient(circle at 80% 0%, rgba(226,184,102,.14), transparent 40%), linear-gradient(170deg, #3d0f14, #5e161d 50%, #3a0d12);
+}
+.calview-head { max-width: 760px; margin: 0 auto 22px; display: flex; gap: 16px; align-items: flex-start; }
+.calview-head h2 { margin: 0; color: #fbefdc; }
+.calview-head h2 em { color: var(--gold); }
+.calview-head .advent-hand { margin: 0; font-size: 22px; }
+.calview .adv-panel-sub { margin: 6px 0 0; color: #e9cdb6; font-size: 14px; }
+.cal-back { background: rgba(255,255,255,.1); color: #fbefdc; border-color: rgba(255,255,255,.2); }
+.cal-back:hover { border-color: #fbefdc; }
+
+.cal-stage { perspective: 1400px; max-width: 760px; margin: 0 auto; }
+.cal-grid {
+  grid-template-columns: repeat(6, 1fr); gap: 12px; padding: 18px; border-radius: 24px; transform-origin: 50% 0; transform: rotateX(12deg);
+  transform-style: preserve-3d; background: linear-gradient(160deg, #2a0a0e, #3a0e14);
+  box-shadow: 0 40px 60px rgba(0,0,0,.45), inset 0 0 0 1px rgba(230,190,120,.32);
+}
+.calview.entering .cal-grid { animation: calIn 1s cubic-bezier(.2,.8,.2,1) both; }
+.calview.entering .cal-grid .door { animation: doorIn .6s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(var(--i, 0) * 25ms + .25s); }
+@keyframes calIn { from { transform: rotateX(62deg) translateY(50px) scale(.92); opacity: 0; } }
+@keyframes doorIn { from { transform: translateZ(60px) rotate(var(--r)) scale(.6); opacity: 0; } }
+.cal-grid .door { aspect-ratio: 1; }
+.cal-grid .door.big { aspect-ratio: auto; }
+.cal-grid .door-front, .cal-grid .door-back { border-radius: 12px; }
+.cal-grid .door-front { box-shadow: inset 0 0 0 3px rgba(0,0,0,.08), 0 5px 0 color-mix(in srgb, var(--c) 50%, #000), 0 10px 14px rgba(0,0,0,.35); }
+.cal-grid .door.ok:not(.open):hover .door-front { transform: rotateY(-22deg) translateZ(6px); }
+.cal-grid .door-front b { font-size: clamp(24px, 3.4vw, 36px); }
+.cal-grid .door-front small { font-size: 9.5px; }
+.cal-grid .door-back small { font-size: 10px; }
+.cal-grid .door-img .bottle { max-width: 48px; }
+.cal-grid .door-ico svg, .cal-grid .door-prize svg { width: 28px; height: 28px; }
+.door.opening .door-back { animation: backGlow .9s ease-out; }
+@keyframes backGlow { 0% { box-shadow: inset 0 4px 12px rgba(0,0,0,.18), 0 0 0 0 rgba(255,226,160,.9); } 100% { box-shadow: inset 0 4px 12px rgba(0,0,0,.18), 0 0 0 18px rgba(255,226,160,0); } }
+.cal-wallet { max-width: 760px; margin: 26px auto 0; min-height: 0; }
+.cal-wallet .aw-list { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+
+@media (max-width: 760px) {
+  .calview { padding-top: 16px; }
+  .calview-head { gap: 12px; margin-bottom: 16px; }
+  .calview-head h2 { font-size: 26px; }
+  .calview-head .advent-hand { font-size: 18px; }
+  .cal-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; border-radius: 18px; transform: rotateX(7deg); }
+  .cal-grid .door-front, .cal-grid .door-back { border-radius: 9px; }
+  .cal-grid .door-front { border-width: 1.5px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.08), 0 4px 0 color-mix(in srgb, var(--c) 50%, #000), 0 7px 10px rgba(0,0,0,.35); }
+  .cal-grid .door-front b { font-size: 22px; }
+  .cal-grid .door-front small { font-size: 7.5px; letter-spacing: .04em; }
+  .cal-grid .door-front::after { right: 4px; width: 3px; height: 9px; margin-top: -4px; }
+  .cal-grid .lock { top: 5px; right: 5px; transform: scale(.75); transform-origin: top right; }
+  .cal-grid .door-back { padding: 4px; }
+  .cal-grid .door-back small { font-size: 7.5px; }
+  .cal-grid .door-img .bottle { max-width: 34px; }
+  .cal-grid .door-ico svg, .cal-grid .door-prize svg { width: 22px; height: 22px; }
+  .cal-grid .door-tag { display: none; }
+}
+
+/* Caja de regalo 3D que se destapa al abrir una casilla nueva */
+.a-sheet { position: relative; overflow: hidden; }
+.a-reveal { transition: opacity .5s ease, transform .6s cubic-bezier(.2,.9,.3,1.2); }
+.is-gifting .a-reveal { opacity: 0; transform: scale(.82) translateY(24px); }
+.revealed .a-ticket { animation: ticketIn .8s cubic-bezier(.2,.9,.3,1.2) .15s both; }
+@keyframes ticketIn { from { transform: perspective(600px) rotateX(75deg) translateY(30px); opacity: 0; } }
+.gift3d { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; pointer-events: none; perspective: 700px; transition: opacity .35s; }
+.revealed .gift3d { opacity: 0; }
+.g-wrap { position: relative; width: 140px; height: 140px; transform-style: preserve-3d; transform: rotateX(-10deg) rotateY(22deg);
+  animation: giftDrop .5s cubic-bezier(.3,1.5,.5,1) both, giftShake .5s ease-in-out .55s 2; }
+.g-box { position: absolute; left: 12px; right: 12px; bottom: 0; height: 100px; border-radius: 10px;
+  background: linear-gradient(90deg, #8e1f27, #c03a43 50%, #8e1f27); box-shadow: 0 22px 34px rgba(0,0,0,.32), inset -14px 0 0 rgba(0,0,0,.12); }
+.g-box::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 20px; margin-left: -10px; background: linear-gradient(90deg, #d9a94e, #f3d38a, #d9a94e); }
+.g-lid { position: absolute; left: 2px; right: 2px; top: 14px; height: 32px; border-radius: 8px; z-index: 2;
+  background: linear-gradient(90deg, #a3262f, #d0464f 50%, #a3262f); box-shadow: 0 8px 12px rgba(0,0,0,.22);
+  animation: lidOff .65s cubic-bezier(.3,.1,.3,1) 1.4s forwards; }
+.g-lid::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 22px; margin-left: -11px; background: linear-gradient(90deg, #d9a94e, #f3d38a, #d9a94e); }
+.g-bow { position: absolute; left: 50%; top: -22px; width: 0; height: 0; }
+.g-bow::before, .g-bow::after { content: ""; position: absolute; top: 0; width: 34px; height: 24px; border: 7px solid #e7bd63; border-radius: 50%; }
+.g-bow::before { right: 0; transform: rotate(-18deg); } .g-bow::after { left: 0; transform: rotate(18deg); }
+.g-burst { position: absolute; width: 300px; height: 300px; border-radius: 50%; transform: scale(0); opacity: 0;
+  background: radial-gradient(circle, rgba(255,228,165,.95) 0%, rgba(255,228,165,.35) 35%, rgba(255,228,165,0) 65%);
+  animation: burst .8s ease-out 1.45s forwards; }
+@keyframes giftDrop { from { transform: translateY(-160px) rotateX(-10deg) rotateY(22deg) scale(.6); opacity: 0; } }
+@keyframes giftShake { 0%, 100% { rotate: 0deg; } 25% { rotate: -8deg; } 75% { rotate: 8deg; } }
+@keyframes lidOff { to { transform: translateY(-140px) rotate(-30deg); opacity: 0; } }
+@keyframes burst { 50% { transform: scale(1.1); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .atz-cal, .atz-door.hoy, .calview.entering .cal-grid, .calview.entering .cal-grid .door { animation: none; }
+}
+
+/* Calendario: 5 columnas = 5 filas exactas (el 24 ocupa dos), sin huecos; más compacto */
+.cal-stage, .calview-head, .cal-wallet { max-width: 620px; }
+.cal-grid { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 760px) {
+  .cal-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px; }
+  .cal-grid .door-front b { font-size: 19px; }
+  .cal-grid .door-front small { font-size: 6.5px; }
+  .cal-grid .door-back small { font-size: 6.5px; line-height: 1.1; }
+  .cal-grid .door-img .bottle { max-width: 28px; }
+  .cal-grid .door-ico svg, .cal-grid .door-prize svg { width: 18px; height: 18px; }
+}
+.cal-grid { grid-auto-flow: dense; }
