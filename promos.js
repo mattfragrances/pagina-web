@@ -43,37 +43,64 @@ window.PROMOS = {
 
   // ====== CALENDARIO DE ADVIENTO ======
   // Cada casilla se abre el día que le toca (1 al 24 de diciembre).
-  // tipo: "perfume" (muestra ese perfume), "tip", "dato" o "juego". link: a dónde lleva el botón (opcional).
-  // Si quieres poner una promo en algún día, cambia el texto (ej. "Hoy: 2x1 en decants de 3 ml").
-  // Para verlo completo antes de diciembre, abre la página con ?adviento=prueba al final del link.
+  // tipo: "premio", "perfume", "tip", "dato" o "juego". link: a dónde lleva el botón (opcional).
+  // Para verlo completo antes de tiempo, abre la página con ?adviento=prueba al final del link
+  // (en modo prueba los premios no se guardan).
+  //
+  // PREMIOS ("premio"): el cliente lo guarda en "Tus premios" y lo aplica a su pedido.
+  //   Reglas: 1 premio por pedido, no se juntan entre ellos, cada uno se usa una sola vez,
+  //   aplican a decants sueltos y kits (no a botellas completas) y valen hasta la "vigencia".
+  //   tipo "pct": % de descuento (valor 0.15 = 15 %)     tipo "monto": $ de descuento desde un mínimo
+  //   tipo "perfume": % solo en ese perfume              tipo "regalo": decant de 3 ml de regalo desde un mínimo
+  //   tipo "upgrade": un decant de 3 ml sube gratis a 5 ml (solo en decants de 3 ml de hasta "max3")
+  //   tipo "combo": % de descuento + regalo desde un mínimo
+  //   Todos están calculados para que sigas ganando aunque alguien los use todos (uno por pedido).
   adviento: {
     activo: true,
     anio: 2026,
+    vigencia: "2027-01-06",
     dias: [
-      { tipo: "tip", titulo: "Empieza probando", texto: "Arma un kit con 3 decants y descubre cuál te enamora.", link: "#kits", boton: "Armar mi kit" },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "lattafa-khamrah", texto: "Huele a canela, dátiles y vainilla. Navidad en una botella." },
+      { tipo: "premio", titulo: "Regalo de bienvenida", texto: "Para que empieces diciembre oliendo increíble.",
+        premio: { tipo: "pct", valor: 0.15, codigo: "HOLA15", titulo: "15% en tu pedido de decants", detalle: "Sin mínimo de compra." } },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "lattafa-khamrah", texto: "Huele a canela, dátiles y vainilla. Navidad en una botella.",
+        premio: { tipo: "perfume", valor: 0.2, perfume: "lattafa-khamrah", codigo: "KHAMRAH20", titulo: "20% en Lattafa Khamrah", detalle: "En cualquier tamaño de decant." } },
+      { tipo: "tip", titulo: "Regalo sin fallar", texto: "Si no conoces su gusto, regala 3 decants distintos: uno fresco, uno dulce y uno amaderado.", link: "#kits", boton: "Armar un kit" },
+      { tipo: "premio", titulo: "Decant de regalo", texto: "Uno extra para descubrir algo nuevo.",
+        premio: { tipo: "regalo", minimo: 400, regalo: "decant de 3 ml de Khamrah, Asad o 9PM (tú eliges)", codigo: "REGALO3ML", titulo: "Decant de 3 ml de regalo", detalle: "Khamrah, Asad o 9PM, tú eliges. En pedidos desde $400." } },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "dior-sauvage-eau-de-parfum", texto: "Fresco, especiado y elegante. El que nunca falla.",
+        premio: { tipo: "perfume", valor: 0.2, perfume: "dior-sauvage-eau-de-parfum", codigo: "SAUVAGE20", titulo: "20% en Dior Sauvage EDP", detalle: "En cualquier tamaño de decant." } },
       { tipo: "dato", titulo: "¿Sabías que…?", texto: "Las notas de salida duran 15 a 30 minutos; las de fondo se quedan horas en tu piel." },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "dior-sauvage-eau-de-parfum", texto: "Fresco, especiado y elegante. El que nunca falla." },
-      { tipo: "tip", titulo: "Regalo sin fallar", texto: "Si no conoces su gusto, regala 3 decants distintos: uno fresco, uno dulce y uno amaderado." },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "jean-paul-gaultier-le-beau-paradise-garden", texto: "Verde, higo y agua de coco. Un paraíso en invierno." },
-      { tipo: "tip", titulo: "Dónde aplicarlo", texto: "En cuello, muñecas y detrás de las orejas. Y sin frotar." },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "rasasi-hawas-atlantis", texto: "Acuático y frutal, para los que extrañan el mar." },
+      { tipo: "premio", titulo: "Descuento directo", texto: "Para ese pedido que ya traías en mente.",
+        premio: { tipo: "monto", valor: 50, minimo: 350, codigo: "MENOS50", titulo: "$50 de descuento", detalle: "En pedidos de decants desde $350." } },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "rasasi-hawas-atlantis", texto: "Acuático y frutal, para los que extrañan el mar.",
+        premio: { tipo: "perfume", valor: 0.2, perfume: "rasasi-hawas-atlantis", codigo: "ATLANTIS20", titulo: "20% en Hawas Atlantis", detalle: "En cualquier tamaño de decant." } },
       { tipo: "juego", titulo: "¿No sabes cuál?", texto: "Toca la nota que te gusta en la rueda y te muestro los perfumes.", link: "#notas", boton: "Ir a la rueda" },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "xerjoff-erba-pura", texto: "Frutal y almizclado, de los más pedidos en nicho." },
-      { tipo: "dato", titulo: "¿Sabías que…?", texto: "Con el frío, los perfumes dulces y ambarinos lucen más y duran más." },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "lattafa-asad-bourbon", texto: "Vainilla bourbon y cacao, perfecto para las posadas." },
+      { tipo: "premio", titulo: "Más perfume, mismo precio", texto: "Pide uno de 3 ml y te lo mandamos de 5 ml.",
+        premio: { tipo: "upgrade", max3: 100, codigo: "SUBE5ML", titulo: "De 3 ml a 5 ml gratis", detalle: "En un decant de 3 ml de hasta $100." } },
       { tipo: "tip", titulo: "Cuida tus perfumes", texto: "Guárdalos lejos del sol y del baño: el calor y la humedad los echan a perder." },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "jean-paul-gaultier-le-male-elixir", texto: "Miel, tabaco y vainilla. Para la cena de Navidad." },
-      { tipo: "juego", titulo: "Descubre tu perfume", texto: "Responde 5 preguntas y te digo cuál va contigo.", link: "#quiz", boton: "Hacer el quiz" },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "french-avenue-royal-blend", texto: "Coñac, canela y ciruela. Huele a brindis." },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "lattafa-asad-bourbon", texto: "Vainilla bourbon y cacao, perfecto para las posadas.",
+        premio: { tipo: "perfume", valor: 0.2, perfume: "lattafa-asad-bourbon", codigo: "BOURBON20", titulo: "20% en Asad Bourbon", detalle: "En cualquier tamaño de decant." } },
+      { tipo: "premio", titulo: "Para las posadas", texto: "Un descuento para lo que se te antoje.",
+        premio: { tipo: "pct", valor: 0.1, codigo: "POSADA10", titulo: "10% en tu pedido de decants", detalle: "Sin mínimo de compra." } },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "jean-paul-gaultier-le-male-elixir", texto: "Miel, tabaco y vainilla. Para la cena de Navidad.",
+        premio: { tipo: "perfume", valor: 0.2, perfume: "jean-paul-gaultier-le-male-elixir", codigo: "ELIXIR20", titulo: "20% en Le Male Elixir", detalle: "En cualquier tamaño de decant." } },
+      { tipo: "juego", titulo: "Descubre tu perfume", texto: "Responde 5 preguntas y te digo cuál va contigo.", link: "#quiz", boton: "Hacer el test" },
+      { tipo: "premio", titulo: "Descuento grande", texto: "Para surtirte (o surtir los regalos).",
+        premio: { tipo: "monto", valor: 100, minimo: 600, codigo: "MENOS100", titulo: "$100 de descuento", detalle: "En pedidos de decants desde $600." } },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "french-avenue-royal-blend", texto: "Coñac, canela y ciruela. Huele a brindis.",
+        premio: { tipo: "perfume", valor: 0.2, perfume: "french-avenue-royal-blend", codigo: "ROYAL20", titulo: "20% en Royal Blend", detalle: "En cualquier tamaño de decant." } },
       { tipo: "dato", titulo: "¿Sabías que…?", texto: "Un decant de 10 ml rinde unas 150 atomizaciones: más de un mes de uso diario." },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "gulf-orchid-sweet-heaven", texto: "Cacao, avellana y vainilla, como un postre calientito." },
+      { tipo: "premio", titulo: "Otro decant de regalo", texto: "Tres árabes que encantan, uno va por nuestra cuenta.",
+        premio: { tipo: "regalo", minimo: 400, regalo: "decant de 3 ml de Ramz, Stallion 53 o Fakhar Black (tú eliges)", codigo: "REGALO3ML-2", titulo: "Decant de 3 ml de regalo", detalle: "Ramz, Stallion 53 o Fakhar Black. En pedidos desde $400." } },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "parfums-de-marly-layton", texto: "Manzana, lavanda y vainilla. Elegancia pura.",
+        premio: { tipo: "perfume", valor: 0.2, perfume: "parfums-de-marly-layton", codigo: "LAYTON20", titulo: "20% en Layton", detalle: "En cualquier tamaño de decant." } },
       { tipo: "tip", titulo: "Pide con tiempo", texto: "Haz tu pedido ya para que llegue antes del 24.", link: "#decants", boton: "Ver decants" },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "parfums-de-marly-layton", texto: "Manzana, lavanda y vainilla. Elegancia pura." },
-      { tipo: "dato", titulo: "¿Qué es gourmand?", texto: "Son los perfumes que huelen “a postre”: vainilla, caramelo, café o chocolate." },
-      { tipo: "perfume", titulo: "Perfume del día", perfume: "khadlaj-vanilla-dunes", texto: "Vainilla, canela y praliné. Abrazo en una botella." },
-      { tipo: "tip", titulo: "Regalo de último momento", texto: "Un kit ya armado y listo para regalar.", link: "#kits", boton: "Ver kits" },
-      { tipo: "dato", titulo: "¡Feliz Nochebuena!", texto: "Gracias por estar aquí este diciembre. Que tu Navidad huela increíble." },
+      { tipo: "premio", titulo: "Recta final", texto: "Para los regalos de último momento.",
+        premio: { tipo: "pct", valor: 0.12, codigo: "NAVIDAD12", titulo: "12% en tu pedido de decants", detalle: "Sin mínimo de compra." } },
+      { tipo: "perfume", titulo: "Perfume del día", perfume: "khadlaj-vanilla-dunes", texto: "Vainilla, canela y praliné. Abrazo en una botella.",
+        premio: { tipo: "perfume", valor: 0.2, perfume: "khadlaj-vanilla-dunes", codigo: "VAINILLA20", titulo: "20% en Vanilla Dunes", detalle: "En cualquier tamaño de decant." } },
+      { tipo: "premio", titulo: "¡Feliz Nochebuena!", texto: "Gracias por estar aquí este diciembre. Que tu Navidad huela increíble.",
+        premio: { tipo: "combo", valor: 0.15, minimo: 400, regalo: "decant de 3 ml de Khamrah, Asad o 9PM (tú eliges)", codigo: "NOCHEBUENA", titulo: "15% + decant de 3 ml de regalo", detalle: "En pedidos desde $400. El regalo: Khamrah, Asad o 9PM." } },
     ],
   },
 

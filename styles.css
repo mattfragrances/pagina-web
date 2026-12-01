@@ -1512,3 +1512,94 @@ body.view-all .footer { display: none; }
   .grid.mini .tip { padding: 18px 16px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .tip-star, .surprise-big:hover .sb-ico svg { animation: none; } }
+
+/* ============ Foquitos: se esconden al bajar, regresan al subir ============ */
+.lights { transition: opacity .35s ease, transform .35s ease; }
+.topbar.lights-off .lights { opacity: 0; transform: translateY(-12px); }
+
+/* ============ Premios del calendario ============ */
+.door-back.has-prize { background: linear-gradient(160deg, #fff6df, #f6e2b8); }
+.door-prize svg { width: 40px; height: 40px; stroke: #a8322f; }
+.door-tag { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: #a8322f; padding: 2px 6px; border-radius: 999px; }
+.door.big .door-back.has-prize small { font-size: 13px; }
+
+/* Cuadro "Tus premios" (llena el hueco de la última fila) */
+.adv-wallet {
+  position: relative; align-self: stretch; min-height: 150px; padding: 18px 20px 16px; border-radius: 16px; overflow: hidden;
+  background:
+    radial-gradient(circle at 92% 10%, rgba(226,184,102,.28), transparent 40%),
+    linear-gradient(160deg, rgba(255,240,220,.12), rgba(255,240,220,.04));
+  border: 1.5px dashed rgba(230,190,120,.55); color: #fbefdc; text-align: left;
+}
+.aw-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.aw-gift { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--gold); flex: none; box-shadow: 0 6px 14px rgba(0,0,0,.25); }
+.aw-gift svg { width: 26px; height: 26px; fill: none; stroke: #4a1016; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.aw-head b { display: block; font-size: 19px; color: #fbefdc; }
+.aw-head small { color: #e9cdb6; font-size: 12.5px; }
+.aw-empty { margin: 4px 0 8px; font-size: 14.5px; line-height: 1.5; color: #f6e7d0; }
+.aw-empty b { color: var(--gold); }
+.aw-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
+.adv-wallet.wide .aw-list { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.aw-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255,246,230,.95); color: #3a3320; }
+.aw-day { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #6e1a22; color: #fbefdc; font-family: var(--hand); font-size: 17px; }
+.aw-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.aw-t b { font-size: 13.5px; line-height: 1.25; }
+.aw-t small { font-size: 10.5px; letter-spacing: .08em; color: #8a6a4a; }
+.aw-item button { flex: none; border: 0; border-radius: 999px; padding: 6px 13px; background: #1c1a17; color: #fff; font: inherit; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.aw-item em { flex: none; font-style: normal; font-size: 12px; font-weight: 700; color: #8a7a6a; }
+.aw-item em.on { color: #2f6b3a; }
+.aw-item.is-usado, .aw-item.is-vencido { opacity: .55; }
+.aw-rules { margin: 6px 0 0; font-size: 11.5px; color: #e9cdb6; line-height: 1.4; }
+.aw-snow { position: absolute; right: 14px; bottom: 10px; color: rgba(226,184,102,.5); font-size: 13px; letter-spacing: 6px; pointer-events: none; }
+
+/* Boleto del premio en la casilla abierta */
+.a-ticket {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px auto 16px; max-width: 400px;
+  padding: 18px 22px 16px; border-radius: 16px; background: linear-gradient(160deg, #fff6df, #f4dcae); color: #3a2410;
+  border: 2px dashed #c9954a; box-shadow: 0 10px 24px rgba(110,26,34,.18);
+}
+.a-ticket::before, .a-ticket::after { content: ""; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--surface); }
+.a-ticket::before { left: -13px; } .a-ticket::after { right: -13px; }
+.at-label { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #a8322f; }
+.at-title { font-family: var(--serif); font-weight: 600; font-size: clamp(24px, 4vw, 30px); line-height: 1.15; }
+.at-detail { font-size: 14px; color: #5a4430; }
+.at-code { margin-top: 6px; padding: 5px 14px; border-radius: 8px; background: #3a2410; color: #f6e2b8; font-weight: 800; letter-spacing: .16em; font-size: 15px; }
+.at-rules { margin-top: 6px; font-size: 11px; color: #7a6048; line-height: 1.4; }
+.a-btns-prize { margin-bottom: 14px; }
+.at-state { align-self: center; font-weight: 700; color: var(--muted); }
+.at-state.on { color: #2f6b3a; }
+
+/* Premio dentro del pedido */
+.cupon-box:empty { display: none; }
+.cupon-box { margin-bottom: 12px; }
+.cup-cta { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border-radius: 14px; border: 1.5px dashed #c9954a; background: #fff6df; color: #3a2410; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.cup-cta i { margin-left: auto; font-style: normal; font-weight: 800; }
+.cup-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #6e1a22; }
+.cup-ico svg { width: 20px; height: 20px; fill: none; stroke: #f6e2b8; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cup-ticket { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 36px 10px 10px; border-radius: 14px; background: linear-gradient(160deg, #fff6df, #f4dcae); color: #3a2410; border: 1.5px dashed #c9954a; }
+.cup-ticket.off { filter: grayscale(.3); opacity: .9; }
+.cup-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cup-txt b { font-size: 14px; line-height: 1.2; }
+.cup-txt small { font-size: 11px; color: #7a6048; }
+.cup-txt em { font-style: normal; font-size: 12px; color: #2f6b3a; font-weight: 700; margin-top: 2px; }
+.cup-txt em.cup-falta { color: #a8322f; }
+.cup-desc { flex: none; font-size: 16px; color: #2f6b3a; }
+.cup-x { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(58,36,16,.1); color: #3a2410; cursor: pointer; font-size: 11px; }
+.cup-sub { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.cup-more { display: block; margin-top: 6px; font-size: 13px; }
+.cup-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 210px; overflow-y: auto; }
+.cup-list[hidden] { display: none; }
+.cup-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.cup-list li span { flex: 1; display: flex; flex-direction: column; }
+.cup-list li b { font-size: 13.5px; } .cup-list li small { font-size: 11.5px; color: var(--muted); }
+.cup-list .btn { padding: 7px 14px; font-size: 13px; }
+.cup-list .cup-rules { border: 0; background: none; padding: 2px 4px; font-size: 11px; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .adv-wallet { padding: 14px 14px 12px; min-height: 0; }
+  .aw-head b { font-size: 16px; }
+  .aw-gift { width: 36px; height: 36px; } .aw-gift svg { width: 21px; height: 21px; }
+  .aw-empty { font-size: 13px; }
+  .door-tag { font-size: 7.5px; padding: 1px 4px; top: 4px; right: 4px; }
+  .door-prize svg { width: 30px; height: 30px; }
+}

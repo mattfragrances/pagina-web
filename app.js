@@ -28,6 +28,94 @@
     : NEW.has(p.id) ? '<span class="sticker">Nuevo</span>' : `<span class="gender">${GENEROS[p.genero]}</span>`;
   const KIT_DESC = PROMOS.descuentoKit || 0;
 
+  /* ================= Premios del calendario de adviento ================= */
+  // Reglas: 1 premio por pedido, no se juntan, cada uno se usa una vez, solo en decants y kits, hasta la vigencia.
+  const ADV = PROMOS.adviento || {};
+  const PRUEBA_ADV = new URLSearchParams(location.search).get("adviento") === "prueba";
+  const VIGENCIA = ADV.vigencia ? new Date(ADV.vigencia + "T23:59:59") : null;
+  const cupVigente = () => !VIGENCIA || new Date() <= VIGENCIA;
+  const fechaVig = VIGENCIA ? VIGENCIA.toLocaleDateString("es-MX", { day: "numeric", month: "long" }) : "";
+  const REGLAS = `1 premio por pedido · no se juntan entre ellos · cada uno se usa una vez${fechaVig ? ` · válidos hasta el ${fechaVig}` : ""}`;
+  const premioDe = (d) => (ADV.dias && ADV.dias[d - 1] && ADV.dias[d - 1].premio) || null;
+  let CUP = { ganados: [], usados: [], activo: null };
+  try { if (!PRUEBA_ADV) CUP = { ...CUP, ...JSON.parse(localStorage.getItem("mf-cupones") || "{}") }; } catch {}
+  const saveCup = () => { if (PRUEBA_ADV) return; try { localStorage.setItem("mf-cupones", JSON.stringify(CUP)); } catch {} };
+  const disponiblesCup = () => (cupVigente() ? CUP.ganados.filter((d) => !CUP.usados.includes(d)) : []);
+  function ganarPremio(d) {
+    if (!premioDe(d) || CUP.ganados.includes(d)) return;
+    CUP.ganados.push(d);
+    CUP.ganados.sort((x, y) => x - y);
+    saveCup();
+    renderWallet();
+  }
+  function usarPremio(d) {
+    if (CUP.usados.includes(d)) return toast("Ese premio ya lo usaste");
+    if (!cupVigente()) return toast("Los premios ya vencieron");
+    const antes = CUP.activo;
+    CUP.activo = d;
+    saveCup();
+    renderCart();
+    renderWallet();
+    toast(antes && antes !== d ? "Cambiaste de premio: solo se usa 1 por pedido" : "Premio aplicado a tu pedido");
+  }
+  function quitarPremio() {
+    CUP.activo = null;
+    saveCup();
+    renderCart();
+    renderWallet();
+  }
+  // Calcula el premio activo sobre el pedido: { d, pr, desc, nota, falta }
+  function calcPremio(rows) {
+    if (!CUP.activo || !cupVigente()) return null;
+    const d = CUP.activo, pr = premioDe(d);
+    if (!pr || CUP.usados.includes(d)) return null;
+    const sueltos = rows.filter(({ i }) => i.k === "d");
+    const base = rows.filter(({ i }) => i.k === "d" || i.k === "k").reduce((n, { i, f }) => n + (f.price || 0) * i.qty, 0);
+    const r = { d, pr, desc: 0, nota: "", falta: "" };
+    if (!base) { r.falta = "Agrega decants o un kit para usarlo."; return r; }
+    if (pr.minimo && base < pr.minimo) { r.falta = `Te faltan ${money(pr.minimo - base)} en decants para usarlo.`; return r; }
+    if (pr.tipo === "pct") r.desc = Math.floor(base * pr.valor);
+    else if (pr.tipo === "monto") r.desc = Math.min(pr.valor, base);
+    else if (pr.tipo === "perfume") {
+      const s = sueltos.filter(({ i }) => i.id === pr.perfume).reduce((n, { i, f }) => n + f.price * i.qty, 0);
+      if (!s) r.falta = `Agrega un decant de ${byId[pr.perfume] ? byId[pr.perfume].nombre : "ese perfume"} para usarlo.`;
+      r.desc = Math.floor(s * pr.valor);
+    } else if (pr.tipo === "regalo") r.nota = `De regalo: ${pr.regalo}`;
+    else if (pr.tipo === "combo") { r.desc = Math.floor(base * pr.valor); r.nota = `De regalo: ${pr.regalo}`; }
+    else if (pr.tipo === "upgrade") {
+      const c = sueltos.find(({ i, f }) => i.size === "3" && f.price <= pr.max3);
+      if (c) r.nota = `Sube gratis a 5 ml: ${c.f.name}`;
+      else r.falta = `Agrega un decant de 3 ml de hasta ${money(pr.max3)} para usarlo.`;
+    }
+    return r;
+  }
+  // "Tus premios": el cuadro que llena el espacio de abajo del calendario
+  function renderWallet() {
+    const boxes = $$(".adv-wallet");
+    if (!boxes.length) return;
+    const total = (ADV.dias || []).filter((x) => x.premio).length;
+    const items = CUP.ganados.map((d) => {
+      const pr = premioDe(d);
+      if (!pr) return "";
+      const estado = CUP.usados.includes(d) ? "usado" : CUP.activo === d ? "activo" : cupVigente() ? "libre" : "vencido";
+      const accion = { usado: "<em>Usado</em>", activo: '<em class="on">En tu pedido ✓</em>', vencido: "<em>Vencido</em>", libre: `<button type="button" data-aw-use="${d}">Usar</button>` }[estado];
+      return `<li class="aw-item is-${estado}"><span class="aw-day">${d}</span><span class="aw-t"><b>${pr.titulo}</b><small>${pr.codigo}</small></span>${accion}</li>`;
+    }).join("");
+    const html = `
+      <div class="aw-head"><span class="aw-gift"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg></span><div><b>Tus premios</b><small>${CUP.ganados.length} de ${total} descubiertos${PRUEBA_ADV ? " · modo prueba" : ""}</small></div></div>
+      ${items ? `<ul class="aw-list">${items}</ul>` : `<p class="aw-empty">Abre tus casillas: hay <b>descuentos</b>, <b>decants de regalo</b> y sorpresas. Se guardan aquí para usarlos en tus pedidos.</p>`}
+      <p class="aw-rules">${REGLAS}</p>
+      <span class="aw-snow" aria-hidden="true">✦ ❄ ✦</span>`;
+    boxes.forEach((b) => (b.innerHTML = html));
+  }
+  document.addEventListener("click", (e) => {
+    const u = e.target.closest("[data-aw-use]");
+    if (u) return usarPremio(+u.dataset.awUse);
+    if (e.target.closest("[data-aw-quit]")) return quitarPremio();
+    const s = e.target.closest("[data-aw-pick]");
+    if (s) { const box = $("#cuponList"); if (box) box.hidden = !box.hidden; }
+  });
+
   /* ================= Modo claro / oscuro ================= */
   const root = document.documentElement;
   const isDark = () => (root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
@@ -936,7 +1024,7 @@
   /* ================= Movimiento e interacción ================= */
   const fine = matchMedia("(pointer: fine)").matches;
   // Barra de progreso, botón para subir y menú que marca la sección actual
-  const prog = $("#scrollProg"), toTop = $("#toTop");
+  const prog = $("#scrollProg"), toTop = $("#toTop"), topbar = $(".topbar");
   let lastY = scrollY, vel = 0, ticking = false;
   function onScroll() {
     const h = document.documentElement.scrollHeight - innerHeight;
@@ -947,6 +1035,12 @@
       toTop.style.setProperty("--p", (k * 100).toFixed(1));
     }
     vel = scrollY - lastY; lastY = scrollY;
+    // Foquitos: visibles arriba; se esconden al bajar y regresan al subir
+    if (topbar) {
+      if (scrollY < 160) topbar.classList.remove("lights-off");
+      else if (vel > 3) topbar.classList.add("lights-off");
+      else if (vel < -3) topbar.classList.remove("lights-off");
+    }
     ticking = false;
   }
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
@@ -1306,7 +1400,24 @@
       tip: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg>',
       dato: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
       juego: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/></svg>',
+      premio: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg>',
     };
+    // El cuadro "Tus premios" ocupa justo los lugares que sobran en la última fila
+    function fitWallet() {
+      $$(".advent-grid").forEach((g) => {
+        const w = $(".adv-wallet", g);
+        if (!w) return;
+        const cols = getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+        const usadas = cfg.dias.length + 1; // el día 24 ocupa dos lugares
+        let libres = cols - (usadas % cols);
+        if (libres === cols || libres < 2) libres = cols;
+        w.style.gridColumn = `span ${libres}`;
+        w.classList.toggle("wide", libres === cols);
+      });
+    }
+    addEventListener("resize", fitWallet);
+    // Premios de casillas que ya estaban abiertas
+    if (!prueba) abiertos.forEach((d) => disponible(d) && ganarPremio(d));
     const COLORES = ["#a8322f", "#2f6b3a", "#b8862e", "#7a2a2a", "#2c4a6e", "#8a3a52"];
     const diaHoy = hoy.getFullYear() === year && hoy.getMonth() === 11 ? hoy.getDate() : 0;
 
@@ -1315,14 +1426,18 @@
         const info = cfg.dias[d - 1];
         const ok = disponible(d), open = abiertos.has(d);
         const p = info.perfume && byId[info.perfume];
-        const back = p ? `<span class="door-img">${bottleSVG(p)}</span>` : `<span class="door-ico">${ICONOS[info.tipo] || ICONOS.dato}</span>`;
+        const pr = info.premio;
+        const back = info.tipo === "premio" ? `<span class="door-ico door-prize">${ICONOS.premio}</span>`
+          : p ? `<span class="door-img">${bottleSVG(p)}</span>` : `<span class="door-ico">${ICONOS[info.tipo] || ICONOS.dato}</span>`;
         return `<button class="door${ok ? " ok" : " locked"}${open ? " open" : ""}${d === diaHoy && !open ? " today" : ""}${d === 24 ? " big" : ""}" data-day="${d}"
           style="--c:${COLORES[(k + Math.floor(k / 6) * 2 + (d % 3)) % COLORES.length]};--r:${((d * 37) % 7) - 3}deg" aria-label="Día ${d}${ok ? "" : ", se abre el " + d + " de diciembre"}">
-          <span class="door-back">${back}<small>${info.titulo}</small></span>
+          <span class="door-back${pr ? " has-prize" : ""}">${back}<small>${pr ? pr.titulo : info.titulo}</small>${pr && info.tipo !== "premio" ? '<i class="door-tag">premio</i>' : ""}</span>
           <span class="door-front"><b class="hand">${d}</b><small>${ok ? (open ? "abierta" : "¡ábreme!") : "dic"}</small>${ok ? "" : '<i class="lock"></i>'}</span>
         </button>`;
       }).join("");
-      $$(".advent-grid").forEach((g) => (g.innerHTML = html));
+      $$(".advent-grid").forEach((g) => (g.innerHTML = html + '<div class="adv-wallet" aria-live="polite"></div>'));
+      renderWallet();
+      fitWallet();
       const sub = $("#adventSub");
       if (prueba) sub.textContent = "Modo de prueba: todas las casillas están abiertas.";
       else if (hoy < abre(1)) {
@@ -1335,6 +1450,8 @@
     const aModal = $("#aModal"), aBody = $("#aBody");
     function mostrar(d) {
       const info = cfg.dias[d - 1];
+      const pr = info.premio;
+      ganarPremio(d);
       const p = info.perfume && byId[info.perfume];
       aBody.innerHTML = `
         <div class="a-day"><span class="hand">día</span><b>${d}</b><small>de diciembre</small></div>
@@ -1343,6 +1460,21 @@
             <p class="brand">${p.marca}</p><h3 id="aTitle">${p.nombre}</h3>${p.acorde ? `<p class="acorde">${p.acorde}</p>` : ""}</div>`
           : `<h3 id="aTitle" class="a-title">${info.titulo}</h3>`}
         <p class="a-text">${info.texto}</p>
+        ${pr ? (() => {
+          const usado = CUP.usados.includes(d), activo = CUP.activo === d;
+          return `<div class="a-ticket">
+            <span class="at-label">Tu premio de hoy</span>
+            <b class="at-title">${pr.titulo}</b>
+            ${pr.detalle ? `<span class="at-detail">${pr.detalle}</span>` : ""}
+            <span class="at-code">${pr.codigo}</span>
+            <small class="at-rules">${REGLAS}</small>
+          </div>
+          <div class="a-btns a-btns-prize">
+            ${usado ? '<span class="at-state">Ya usaste este premio</span>'
+              : activo ? `<span class="at-state on">Ya está en tu pedido ✓</span><button class="btn" data-a-cart>Ver mi pedido</button>`
+              : `<button class="btn" data-a-use="${d}">Usar en mi pedido</button><button class="btn btn-line" data-aclose>Lo guardo para otro pedido</button>`}
+          </div>`;
+        })() : ""}
         <div class="a-btns">
           ${p ? `<button class="btn" data-a-view="${p.id}">Ver perfume</button>${p.decant ? `<button class="btn btn-line" data-a-add="${p.id}">Agregar 5 ml · ${money(p.decant["5"])}</button>` : ""}` : ""}
           ${info.link ? `<a class="btn${p ? " btn-line" : ""}" href="${info.link}" data-aclose>${info.boton || "Ver"}</a>` : ""}
@@ -1381,6 +1513,7 @@
       document.body.classList.toggle("adv-lock", on);
       if (on) {
         $("#advPanelSub").textContent = $("#adventSub").textContent;
+        requestAnimationFrame(fitWallet);
         advTab.classList.remove("pending");
         setTimeout(() => $(".adv-close", advPanel).focus(), 50);
       }
@@ -1406,6 +1539,9 @@
       if (v) { closeModalEl(aModal); return openProduct(v.dataset.aView, "5"); }
       const ad = e.target.closest("[data-a-add]");
       if (ad) { addToCart({ k: "d", id: ad.dataset.aAdd, size: "5" }); spray($(".a-stage .decant", aBody), byId[ad.dataset.aAdd].liquido); }
+      const us = e.target.closest("[data-a-use]");
+      if (us) { usarPremio(+us.dataset.aUse); mostrar(+us.dataset.aUse); return; }
+      if (e.target.closest("[data-a-cart]")) { closeModalEl(aModal); advOpen(false); openCart(true); }
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModalEl(aModal); });
     render();
@@ -1575,6 +1711,7 @@
   }
 
   let cart = [];
+  let lastPremio = null;
   try {
     cart = JSON.parse(localStorage.getItem("mf-cart") || "[]").map((i) => ({ k: i.k || "d", ...i })).filter(validItem);
   } catch { cart = []; }
@@ -1613,10 +1750,35 @@
   function renderCart() {
     const rows = cart.map((i) => ({ i, f: info(i) }));
     const count = cart.reduce((n, i) => n + i.qty, 0);
-    const total = rows.reduce((n, { i, f }) => n + (f.price || 0) * i.qty, 0);
+    const subtotal = rows.reduce((n, { i, f }) => n + (f.price || 0) * i.qty, 0);
+    const prem = calcPremio(rows);
+    const vale = prem && !prem.falta;
+    const total = subtotal - (vale ? prem.desc : 0);
+    lastPremio = vale ? prem : null;
     const toQuote = rows.filter(({ f }) => !f.price).length;
     $("#cartCount").textContent = count;
     $("#cartTotal").textContent = money(total);
+    // Premio del calendario dentro del pedido
+    const cb = $("#cuponBox");
+    if (cb) {
+      const libres = disponiblesCup().filter((d) => d !== CUP.activo);
+      if (prem) {
+        cb.innerHTML = `<div class="cup-ticket${vale ? "" : " off"}">
+            <span class="cup-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg></span>
+            <div class="cup-txt"><b>${prem.pr.titulo}</b><small>Premio del día ${prem.d} · ${prem.pr.codigo}</small>
+              ${prem.falta ? `<em class="cup-falta">${prem.falta}</em>` : prem.nota ? `<em>${prem.nota}</em>` : ""}</div>
+            ${vale && prem.desc ? `<strong class="cup-desc">−${money(prem.desc)}</strong>` : ""}
+            <button type="button" class="cup-x" data-aw-quit aria-label="Quitar premio">✕</button>
+          </div>
+          ${vale && prem.desc ? `<div class="cup-sub"><span>Subtotal</span><span>${money(subtotal)}</span></div>` : ""}
+          ${libres.length ? `<button type="button" class="link cup-more" data-aw-pick>Cambiar por otro premio (${libres.length})</button>` : ""}`;
+      } else if (libres.length && cart.length) {
+        cb.innerHTML = `<button type="button" class="cup-cta" data-aw-pick><span class="cup-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-5-7-5-6-1 1 2 6 1 6 1Zm0 0c2-5 7-5 6-1-1 2-6 1-6 1Z"/></svg></span><span>Tienes <b>${libres.length} premio${libres.length === 1 ? "" : "s"}</b> del calendario. Usa uno en este pedido</span><i>→</i></button>`;
+      } else cb.innerHTML = "";
+      if (libres.length) {
+        cb.insertAdjacentHTML("beforeend", `<ul class="cup-list" id="cuponList" hidden>${libres.map((d) => { const pr = premioDe(d); return `<li><span><b>${pr.titulo}</b><small>${pr.detalle || ""}</small></span><button type="button" class="btn btn-line" data-aw-use="${d}">Usar</button></li>`; }).join("")}<li class="cup-rules">${REGLAS}</li></ul>`);
+      }
+    }
     $("#quoteNote").hidden = !toQuote;
     $("#quoteNote").textContent = `+ ${toQuote} botella${toQuote === 1 ? "" : "s"} completa${toQuote === 1 ? "" : "s"} por cotizar`;
     $("#cartList").innerHTML = rows.length
@@ -1634,7 +1796,8 @@
       send.textContent = phone ? "Enviar pedido por WhatsApp" : "WhatsApp aún no configurado";
     } else {
       const lines = rows.map(({ i, f }) => `• ${i.qty} × ${f.name} – ${f.label}${f.price ? ` (${money(f.price * i.qty)})` : " (¿precio?)"}`);
-      const msg = `Hola, quiero hacer este pedido:\n${lines.join("\n")}\nTotal: ${money(total)}${toQuote ? " + botellas por cotizar" : ""}`;
+      const premTxt = vale ? `\nPremio del calendario (día ${prem.d}): ${prem.pr.codigo} – ${prem.pr.titulo}${prem.desc ? ` (−${money(prem.desc)})` : ""}${prem.nota ? `\n${prem.nota}` : ""}` : "";
+      const msg = `Hola, quiero hacer este pedido:\n${lines.join("\n")}${vale && prem.desc ? `\nSubtotal: ${money(subtotal)}` : ""}${premTxt}\nTotal: ${money(total)}${toQuote ? " + botellas por cotizar" : ""}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");
       send.textContent = "Enviar pedido por WhatsApp";
@@ -1650,6 +1813,15 @@
     if (i.qty <= 0) cart.splice(+b.dataset.k, 1);
     save();
     renderCart();
+  });
+
+  // Al mandar el pedido, el premio usado ya no se puede volver a usar
+  $("#sendOrder").addEventListener("click", () => {
+    if (!lastPremio || $("#sendOrder").getAttribute("aria-disabled") === "true") return;
+    CUP.usados.push(lastPremio.d);
+    CUP.activo = null;
+    saveCup();
+    setTimeout(() => { renderCart(); renderWallet(); }, 400);
   });
 
   const drawer = $("#drawer"), overlay = $("#overlay");
