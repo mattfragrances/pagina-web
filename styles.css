@@ -1865,3 +1865,24 @@ body.view-cal .footer, body.view-cal .adv-tab { display: none; }
 .pay-back { display: block; margin-bottom: 12px; }
 .pay-row b.pay-mono { word-break: normal; white-space: nowrap; font-size: 14px; }
 @media (max-width: 380px) { .pay-row { grid-template-columns: 70px 1fr auto; } .pay-row b.pay-mono { font-size: 13px; } }
+
+/* Carrito: que se pueda deslizar bien en cualquier celular (letra grande, barras del navegador) */
+.drawer { height: 100vh; height: 100dvh; bottom: auto; }
+.drawer-scroll { min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.drawer-sum { padding: 4px 24px 18px; }
+.drawer-sum:has(.cupon-box:empty):has(.envio-box:empty) { display: none; }
+.drawer-sum .cupon-box, .drawer-sum .envio-box { margin-bottom: 12px; }
+.drawer-foot { flex: none; box-shadow: 0 -8px 18px rgba(0,0,0,.06); }
+.drawer-foot .total { margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .drawer-head { padding: 12px 18px; }
+  .drawer-head h3 { font-size: 24px; margin: 0; }
+  .drawer-foot { padding: 10px 18px 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .drawer-foot .total strong { font-size: 26px; }
+  .drawer-foot .btn { padding-top: 12px; padding-bottom: 12px; }
+  .co-falta { font-size: 12.5px; margin-bottom: 6px; }
+  .co-dest { font-size: 11px; margin-top: 6px; }
+  .cart-list, .checkout, .drawer-sum { padding-left: 18px; padding-right: 18px; }
+}
+@media (max-height: 720px) { .co-dest { display: none; } }
+.drawer-foot .btn { white-space: nowrap; font-size: 15px; }
