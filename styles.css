@@ -1802,3 +1802,28 @@ body.view-cal .footer, body.view-cal .adv-tab { display: none; }
 .card-mini-full .visual img.photo { max-width: 80%; }
 .card-mini-full .visual .bottle { height: 170px; }
 @media (max-width: 760px) { .card-mini-full .visual .bottle { height: 104px; } }
+
+/* ============ Entrega y pago dentro del pedido ============ */
+.drawer-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.drawer-scroll .cart-list { flex: none; overflow: visible; }
+.checkout { padding: 6px 24px 18px; }
+.checkout[hidden] { display: none; }
+.co-h { margin: 16px 0 8px; font-size: 14px; font-weight: 800; color: var(--ink); }
+.co-opts { display: grid; gap: 8px; margin-bottom: 10px; }
+.co-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; background: var(--surface); }
+.co-opt.on { border-color: var(--amber); background: var(--amber-soft, #fbeee4); }
+.co-opt input { margin-top: 3px; accent-color: var(--amber); }
+.co-opt b { display: block; font-size: 14px; color: var(--ink); }
+.co-opt small { display: block; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.co-in { display: block; width: 100%; margin: 0 0 8px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; }
+.co-in:focus { outline: 2px solid color-mix(in srgb, var(--amber) 55%, transparent); border-color: var(--amber); }
+.co-row { display: grid; grid-template-columns: 1fr 96px; gap: 8px; }
+.co-dir.off { display: none; }
+.co-chk { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text); margin: 2px 0 6px; cursor: pointer; }
+.co-chk input { accent-color: var(--amber); }
+.co-priv { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.co-falta { margin: 0 0 8px; font-size: 13px; color: #b03a2e; font-weight: 700; }
+.co-falta[hidden] { display: none; }
+.btn-wa[aria-disabled="true"] { opacity: .5; }
+.co-dest { margin: 8px 0 0; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.4; }
+.drawer-foot .total { margin-bottom: 10px; }

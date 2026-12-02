@@ -1858,20 +1858,106 @@
 
     const send = $("#sendOrder");
     const phone = (CFG.whatsapp || "").replace(/\D/g, "");
-    if (!cart.length || !phone) {
+    renderCheckout();
+    const falta = cart.length ? faltaDatos() : "";
+    $("#coFalta").textContent = falta;
+    $("#coFalta").hidden = !falta;
+    if (!cart.length || !phone || falta) {
       send.setAttribute("aria-disabled", "true");
       send.removeAttribute("href");
-      send.textContent = phone ? "Enviar pedido por WhatsApp" : "WhatsApp aún no configurado";
+      send.textContent = !phone ? "WhatsApp aún no configurado" : "Enviar pedido por WhatsApp";
     } else {
-      const lines = rows.map(({ i, f }) => `• ${i.qty} × ${f.name} – ${f.label}${f.price ? ` (${money(f.price * i.qty)})` : " (¿precio?)"}`);
-      const premTxt = vale ? `\nPremio del calendario (día ${prem.d}): ${prem.pr.codigo} – ${prem.pr.titulo}${prem.desc ? ` (−${money(prem.desc)})` : ""}${prem.nota ? `\n${prem.nota}` : ""}` : "";
+      const lineas = rows.map(({ i, f }) => {
+        const p = byId[i.id];
+        const que = i.k === "k" ? `${i.name} (${i.items.map(([id, s]) => `${byId[id].nombre} ${s} ml`).join(" + ")})`
+          : i.k === "d" ? `Decant ${p.marca} ${p.nombre} ${i.size} ml` : `Botella ${p.marca} ${p.nombre} ${p.ml} ml`;
+        return `• ${i.qty} × ${que} — ${f.price ? money(f.price * i.qty) : "precio por confirmar"}`;
+      });
+      const premTxt = vale ? `\n🎁 Descuento del calendario ${prem.pr.codigo}${prem.desc ? `: −${money(prem.desc)}` : ""}${prem.nota ? `\n🎁 ${prem.nota}` : ""}` : "";
       const folio = window.PEDIDO.firma(cart, vale ? prem.d : 0, total);
-      const msg = `Hola, quiero hacer este pedido:\n${lines.join("\n")}${vale && prem.desc ? `\nSubtotal: ${money(subtotal)}` : ""}${premTxt}\nTotal: ${money(total)}${toQuote ? " + botellas por cotizar" : ""}\n\nFolio: ${folio}`;
+      const msg = `¡Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n${premTxt}\n💰 Total: ${money(total)}${toQuote ? " + botellas por confirmar" : ""}\n\n${datosTexto()}\n\nPedido #${folio}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");
       send.textContent = "Enviar pedido por WhatsApp";
     }
   }
+
+  /* ---------- Entrega y pago (se llenan en el pedido) ---------- */
+  const ENTREGAS = CFG.entrega || [];
+  const PAGOS = CFG.pagos || [];
+  let CO = { entrega: (ENTREGAS[0] || {}).id || "", pago: "", nombre: "", calle: "", colonia: "", cp: "", ciudad: "", ref: "", porChat: false };
+  try { CO = { ...CO, ...JSON.parse(localStorage.getItem("mf-datos") || "{}") }; } catch {}
+  const saveCO = () => { try { localStorage.setItem("mf-datos", JSON.stringify(CO)); } catch {} };
+  const entregaAct = () => ENTREGAS.find((x) => x.id === CO.entrega) || ENTREGAS[0];
+  const pagosVisibles = () => PAGOS.filter((x) => !x.soloEn || x.soloEn === CO.entrega);
+  const escA = (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  function faltaDatos() {
+    if (!ENTREGAS.length) return "";
+    const en = entregaAct();
+    if (!CO.nombre.trim()) return "Escribe tu nombre para enviar el pedido.";
+    if (en && en.pideDireccion && !CO.porChat && !(CO.calle.trim() && CO.colonia.trim() && CO.cp.trim() && CO.ciudad.trim())) return "Completa tu dirección o elige mandarla por chat.";
+    if (PAGOS.length && !pagosVisibles().some((x) => x.id === CO.pago)) return "Elige cómo quieres pagar.";
+    return "";
+  }
+  function datosTexto() {
+    if (!ENTREGAS.length) return "";
+    const en = entregaAct(), pa = PAGOS.find((x) => x.id === CO.pago);
+    let t = `👤 ${CO.nombre.trim()}\n📦 Entrega: ${en.titulo}`;
+    if (en.pideDireccion) {
+      t += CO.porChat ? "\n📍 Te paso mi dirección por aquí"
+        : `\n📍 ${CO.calle.trim()}, Col. ${CO.colonia.trim()}, CP ${CO.cp.trim()}, ${CO.ciudad.trim()}${CO.ref.trim() ? `\n   Referencias: ${CO.ref.trim()}` : ""}`;
+    }
+    if (pa) t += `\n💳 Pago: ${pa.titulo}`;
+    return t;
+  }
+  let coDibujado = "";
+  function renderCheckout() {
+    const box = $("#checkout");
+    if (!box) return;
+    box.hidden = !cart.length || !ENTREGAS.length;
+    if (box.hidden) return;
+    if (!pagosVisibles().some((x) => x.id === CO.pago) && CO.pago) CO.pago = "";
+    const en = entregaAct();
+    const firmaUI = `${CO.entrega}|${CO.pago}|${CO.porChat}`;
+    if (firmaUI === coDibujado && box.innerHTML) return; // no redibujar mientras escribe
+    coDibujado = firmaUI;
+    const opt = (grupo, x, on) => `<label class="co-opt${on ? " on" : ""}"><input type="radio" name="co-${grupo}" value="${x.id}"${on ? " checked" : ""}><span><b>${x.titulo}</b><small>${x.detalle || ""}</small></span></label>`;
+    const campo = (k, ph, extra = "") => `<input class="co-in" data-co="${k}" value="${escA(CO[k])}" placeholder="${ph}" ${extra}>`;
+    box.innerHTML = `
+      <h4 class="co-h">¿Cómo te lo entrego?</h4>
+      <div class="co-opts">${ENTREGAS.map((x) => opt("entrega", x, x.id === CO.entrega)).join("")}</div>
+      ${campo("nombre", "Tu nombre", 'autocomplete="name"')}
+      ${en && en.pideDireccion ? `
+        <div class="co-dir${CO.porChat ? " off" : ""}">
+          ${campo("calle", "Calle y número", 'autocomplete="address-line1"')}
+          <div class="co-row">${campo("colonia", "Colonia", 'autocomplete="address-level3"')}${campo("cp", "C.P.", 'inputmode="numeric" autocomplete="postal-code" maxlength="5"')}</div>
+          ${campo("ciudad", "Ciudad y estado", 'autocomplete="address-level2"')}
+          ${campo("ref", "Referencias (opcional)")}
+        </div>
+        <label class="co-chk"><input type="checkbox" data-co-chat${CO.porChat ? " checked" : ""}> Prefiero pasar mi dirección por chat</label>` : ""}
+      <h4 class="co-h">¿Cómo quieres pagar?</h4>
+      <div class="co-opts">${pagosVisibles().map((x) => opt("pago", x, x.id === CO.pago)).join("")}</div>
+      <p class="co-priv">🔒 Tus datos no se guardan en ningún servidor: solo se agregan al mensaje que tú envías.</p>`;
+  }
+  document.addEventListener("input", (e) => {
+    const k = e.target.dataset && e.target.dataset.co;
+    if (!k) return;
+    CO[k] = e.target.value;
+    saveCO();
+    renderCart();
+  });
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.name === "co-entrega") { CO.entrega = t.value; saveCO(); renderCart(); }
+    else if (t.name === "co-pago") { CO.pago = t.value; saveCO(); renderCart(); }
+    else if (t.matches && t.matches("[data-co-chat]")) { CO.porChat = t.checked; saveCO(); renderCart(); }
+  });
+  $("#sendOrder").addEventListener("click", (e) => {
+    if ($("#sendOrder").getAttribute("aria-disabled") !== "true") return;
+    e.preventDefault();
+    const f = cart.length ? faltaDatos() : "";
+    if (f) { toast(f); const inp = $$("#checkout .co-in").find((x) => !x.value.trim() && x.dataset.co !== "ref"); if (inp) inp.focus(); }
+  }, true);
 
   $("#cartList").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-k]");

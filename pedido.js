@@ -57,5 +57,56 @@
     return "MF-" + h.toString(36).toUpperCase().padStart(7, "0").slice(-6);
   }
 
-  window.PEDIDO = { precioKit, precioLinea, premio, firma, money };
+  // ---------- Leer un mensaje de pedido (el nuevo formato y el anterior) ----------
+  const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const NOMBRES = ALL.map((p) => ({ p, n: norm(p.marca + " " + p.nombre), s: norm(p.nombre) })).sort((a, b) => b.n.length - a.n.length);
+  function buscar(txt, soloDecant) {
+    const t = " " + norm(txt) + " ";
+    const ok = (x) => !soloDecant || x.p.decant;
+    const hit = NOMBRES.find((x) => ok(x) && t.includes(" " + x.n + " ")) || NOMBRES.find((x) => ok(x) && t.includes(" " + x.s + " "));
+    return hit && hit.p;
+  }
+  const num = (s) => +String(s).replace(/[^\d]/g, "");
+  function leer(txt) {
+    const r = { lineas: [], noReconocidas: [], codigo: "", dia: 0, totalEscrito: null, folio: "" };
+    (txt || "").split("\n").map((l) => l.trim()).filter(Boolean).forEach((l) => {
+      const mf = l.match(/(?:folio:|pedido\s*#)\s*(MF-[A-Z0-9]+)/i);
+      if (mf) { r.folio = mf[1].toUpperCase(); return; }
+      const mt = l.match(/^[^\wÀ-ÿ]*total[^:\n]*:\s*\$?\s*([\d,.]+)/i);
+      if (mt) { r.totalEscrito = num(mt[1]); return; }
+      const mo = l.match(/premio del calendario\s*\(d[ií]a\s*(\d+)\)\s*:\s*([A-Z0-9-]+)/i);
+      if (mo) { r.dia = +mo[1]; r.codigo = mo[2].toUpperCase(); return; }
+      const mc = l.match(/descuento del calendario\s+([A-Z0-9-]+)/i) || l.match(/premio del calendario\s+([A-Z0-9-]+)/i);
+      if (mc) { r.codigo = mc[1].toUpperCase(); return; }
+      if (!/^[•\-*]?\s*\d+\s*[×x]\s/i.test(l)) return;
+      const qty = +((l.match(/(\d+)\s*[×x]/) || [])[1] || 1);
+      const precios = [...l.matchAll(/\$\s?([\d,]+)/g)];
+      const escrito = precios.length ? num(precios[precios.length - 1][1]) : null;
+      const cuerpo = l.replace(/^[•\-*]?\s*\d+\s*[×x]\s*/i, "");
+      let item = null;
+      if (/^kit\b/i.test(cuerpo) && cuerpo.includes("+")) {
+        const dentro = (cuerpo.match(/\(([^)]*\+[^)]*)\)/) || [])[1] || cuerpo.split(/\s[–—-]\s/).slice(1).join(" - ");
+        const items = [];
+        let bien = true;
+        dentro.replace(/\$\s?[\d,]+/g, "").split("+").forEach((pz) => {
+          const m = pz.match(/(\d+)\s*ml/i), p = buscar(pz.replace(/\d+\s*ml/i, ""), true);
+          if (p && m && p.decant[m[1]]) items.push([p.id, m[1]]); else bien = false;
+        });
+        if (bien && items.length) item = { k: "k", items, qty, nombre: cuerpo.split(/[(:–—]/)[0].trim() };
+      } else if (/decant/i.test(cuerpo)) {
+        const m = cuerpo.replace(/\$\s?[\d,]+/g, "").match(/(\d+)\s*ml/i), p = buscar(cuerpo, true);
+        if (p && m && p.decant[m[1]]) item = { k: "d", id: p.id, size: m[1], qty };
+      } else if (/botella/i.test(cuerpo)) {
+        const p = buscar(cuerpo);
+        if (p) item = { k: "c", id: p.id, qty };
+      }
+      if (item) { item.escrito = escrito; item.raw = l; r.lineas.push(item); } else r.noReconocidas.push(l);
+    });
+    // el código del premio dice de qué día es
+    const dias = (PROMOS.adviento && PROMOS.adviento.dias) || [];
+    if (r.codigo && !r.dia) r.dia = dias.findIndex((d) => d.premio && d.premio.codigo.toUpperCase() === r.codigo) + 1;
+    return r;
+  }
+
+  window.PEDIDO = { precioKit, precioLinea, premio, firma, money, leer, buscar };
 })();

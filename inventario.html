@@ -84,7 +84,7 @@
     <section class="box">
       <h2>✅ Revisar un pedido antes de cobrar</h2>
       <p class="muted" style="margin:0 0 8px">Pega el mensaje que te mandaron por WhatsApp. Recalculo todo con tus precios reales: si alguien cambió un precio, un tamaño o el total, te aviso y te digo cuánto cobrar de verdad.</p>
-      <textarea id="vPaste" placeholder="Hola, quiero hacer este pedido:&#10;• 1 × Lattafa Khamrah – Decant 10 ml ($150)&#10;Total: $150&#10;&#10;Folio: MF-XXXXXX"></textarea>
+      <textarea id="vPaste" placeholder="Hola, quiero hacer este pedido:&#10;• 1 × Decant Lattafa Khamrah 10 ml — $150&#10;Total: $150&#10;&#10;Pedido #MF-XXXXXX"></textarea>
       <div class="row" style="margin-top:8px"><button id="btnVerif">Revisar pedido</button><button class="line small" id="btnVerifClear">Limpiar</button></div>
       <div class="verif-res" id="vRes"></div>
     </section>
@@ -92,7 +92,7 @@
     <section class="box">
       <h2>Registrar un pedido</h2>
       <p class="muted" style="margin-top:0">Pega aquí el mensaje de WhatsApp tal como te llegó y se descuentan los ml solos (incluye la merma de 5&nbsp;%).</p>
-      <textarea id="paste" placeholder="Hola, quiero hacer este pedido:&#10;• 1 × Lattafa Khamrah – Decant 10 ml ($150)"></textarea>
+      <textarea id="paste" placeholder="Hola, quiero hacer este pedido:&#10;• 1 × Decant Lattafa Khamrah 10 ml — $150"></textarea>
       <div class="row" style="margin-top:8px"><button id="btnPaste">Descontar pedido</button><span class="muted" id="pasteMsg"></span></div>
       <details style="margin-top:12px">
         <summary class="muted">O regístralo a mano</summary>
@@ -229,23 +229,13 @@
       return hit && hit.p;
     };
     $("#btnPaste").addEventListener("click", () => {
-      const lines = $("#paste").value.split("\n").map((l) => l.trim()).filter((l) => /×|x\s/i.test(l));
-      let ok = 0; const no = []; sinDato.clear();
-      lines.forEach((line) => {
-        const qty = +((line.match(/(\d+)\s*[×x]/) || [])[1] || 1);
-        if (/kit/i.test(line) && line.includes("+")) {
-          const parte = line.split(/[–-]\s/).slice(1).join(" - ").replace(/\(\$[\d,]+\)/, "");
-          parte.split("+").forEach((pz) => {
-            const m = pz.match(/(\d+)\s*ml/i), p = buscar(pz.replace(/\d+\s*ml/i, ""));
-            if (p && m) { if (descontar(p.id, m[1], qty, "kit")) ok++; } else if (pz.trim()) no.push(pz.trim());
-          });
-          return;
-        }
-        const m = line.match(/decant\s*(\d+)\s*ml/i);
-        if (!m) return; // botellas completas no descuentan inventario
-        const p = buscar(line);
-        if (p) { if (descontar(p.id, m[1], qty, "WhatsApp")) ok++; } else no.push(line);
+      const L = window.PEDIDO.leer($("#paste").value);
+      let ok = 0; sinDato.clear();
+      L.lineas.forEach((i) => {
+        if (i.k === "d") { if (descontar(i.id, i.size, i.qty, "WhatsApp")) ok++; }
+        else if (i.k === "k") i.items.forEach(([id, s]) => { if (descontar(id, s, i.qty, "kit")) ok++; });
       });
+      const no = L.noReconocidas;
       save(); render();
       $("#pasteMsg").textContent = `${ok} decant${ok === 1 ? "" : "s"} descontado${ok === 1 ? "" : "s"}${sinDato.size ? ` · sin ml registrados (no se descontó): ${[...sinDato].join(", ")}` : ""}${no.length ? ` · no reconocí: ${no.join("; ")}` : ""}`;
       if (ok) $("#paste").value = "";
@@ -294,63 +284,34 @@
     };
 
     function revisar(txt) {
-      const filas = [], problemas = [], lineas = [];
-      let dia = 0, codigo = "", totalEscrito = null, folio = "";
-      txt.split("\n").map((l) => l.trim()).filter(Boolean).forEach((l) => {
-        const mt = l.match(/^total:\s*\$?\s*([\d,.]+)/i);
-        if (mt) { totalEscrito = num(mt[1]); return; }
-        const mf = l.match(/folio:\s*(MF-[A-Z0-9]+)/i);
-        if (mf) { folio = mf[1].toUpperCase(); return; }
-        const mp = l.match(/premio del calendario\s*\(d[ií]a\s*(\d+)\)\s*:\s*([A-Z0-9-]+)/i);
-        if (mp) { dia = +mp[1]; codigo = mp[2].toUpperCase(); return; }
-        if (!/[×x]\s/i.test(l)) return;
-        const qty = +((l.match(/(\d+)\s*[×x]/) || [])[1] || 1);
-        const escrito = (l.match(/\(\$([\d,]+)\)\s*$/) || [])[1];
-        const precioEscrito = escrito ? num(escrito) : null;
-        let item = null, desc = "";
-        if (/\bkit\b/i.test(l) && l.includes("+")) {
-          const parte = l.split(/\s[–-]\s/).slice(1).join(" - ").replace(/\(\$[\d,]+\)\s*$/, "").replace(/\(¿precio\?\)/, "");
-          const items = [];
-          let bien = true;
-          parte.split("+").forEach((pz) => {
-            const m = pz.match(/(\d+)\s*ml/i), p = buscar(pz.replace(/\d+\s*ml/i, ""), true);
-            if (p && m && p.decant[m[1]]) items.push([p.id, m[1]]); else bien = false;
-          });
-          if (bien && items.length) { item = { k: "k", items, qty }; desc = l.replace(/^[•\-\s]*\d+\s*[×x]\s*/, "").replace(/\(\$[\d,]+\)\s*$/, ""); }
-        } else {
-          const md = l.match(/decant\s*(\d+)\s*ml/i);
-          if (md) {
-            const p = buscar(l, true);
-            if (p && p.decant[md[1]]) { item = { k: "d", id: p.id, size: md[1], qty }; desc = `${p.marca} ${p.nombre} · ${md[1]} ml`; }
-          } else if (/botella completa/i.test(l)) {
-            const p = buscar(l);
-            if (p) { item = { k: "c", id: p.id, qty }; desc = `${p.marca} ${p.nombre} · botella`; }
-          }
-        }
-        if (!item) { problemas.push(`No reconocí esta línea: “${l}”`); return; }
-        const real = PED.precioLinea(item);
-        lineas.push(item);
-        filas.push({ desc, qty, real, escrito: precioEscrito, cotizar: item.k === "c" && !real });
+      const L = PED.leer(txt);
+      const problemas = L.noReconocidas.map((l) => `No reconocí esta línea: “${l}”`);
+      const lineas = L.lineas;
+      const filas = lineas.map((i) => {
+        const p = byId[i.id];
+        const desc = i.k === "k" ? i.raw.replace(/^[•\-*]?\s*\d+\s*[×x]\s*/i, "").replace(/\s*[—–-]?\s*\(?\$[\d,]+\)?\s*$/, "")
+          : i.k === "d" ? `${p.marca} ${p.nombre} · ${i.size} ml` : `${p.marca} ${p.nombre} · botella`;
+        const real = PED.precioLinea(i);
+        return { desc, qty: i.qty, real, escrito: i.escrito, cotizar: i.k === "c" && !real };
       });
-
       const subtotal = lineas.reduce((n, i) => n + PED.precioLinea(i) * i.qty, 0);
-      let descTxt = "", descuento = 0;
-      if (dia) {
-        const pr = DIAS[dia - 1] && DIAS[dia - 1].premio;
-        if (!pr) problemas.push(`El día ${dia} del calendario no tiene premio.`);
+      let descTxt = "", descuento = 0, diaOk = 0;
+      if (L.codigo || L.dia) {
+        const pr = DIAS[L.dia - 1] && DIAS[L.dia - 1].premio;
+        if (!pr) problemas.push(`El código ${L.codigo || "del día " + L.dia} no es un premio del calendario.`);
         else {
-          if (codigo && codigo !== pr.codigo.toUpperCase()) problemas.push(`El código ${codigo} no corresponde al día ${dia} (el bueno es ${pr.codigo}).`);
-          const r = PED.premio(lineas, dia);
+          if (L.codigo && L.codigo !== pr.codigo.toUpperCase()) problemas.push(`El código ${L.codigo} no corresponde al día ${L.dia} (el bueno es ${pr.codigo}).`);
+          const r = PED.premio(lineas, L.dia);
           if (r && r.falta) problemas.push(`El premio ${pr.codigo} no aplica: ${r.falta.replace("Te faltan", "le faltan").replace("Agrega", "tendría que agregar")}`);
-          else if (r) { descuento = r.desc; descTxt = `${pr.codigo} – ${pr.titulo}${r.nota ? ` · ${r.nota}` : ""}`; }
+          else if (r) { descuento = r.desc; diaOk = L.dia; descTxt = `${pr.codigo} – ${pr.titulo}${r.nota ? ` · ${r.nota}` : ""}`; }
         }
       }
       const total = subtotal - descuento;
-      const folioReal = PED.firma(lineas, descuento || descTxt ? dia : 0, total);
-      const editado = folio ? folio !== folioReal : null;
+      const folioReal = PED.firma(lineas, diaOk, total);
+      const editado = L.folio ? L.folio !== folioReal : null;
       filas.forEach((f) => { if (f.escrito != null && !f.cotizar && f.escrito !== f.real * f.qty) problemas.push(`${f.desc}: dice ${money(f.escrito)} pero cuesta ${money(f.real * f.qty)}.`); });
-      if (totalEscrito != null && totalEscrito !== total) problemas.push(`El total dice ${money(totalEscrito)} pero lo correcto es ${money(total)}.`);
-      return { filas, problemas, subtotal, descuento, descTxt, total, totalEscrito, folio, editado, cotizar: filas.some((f) => f.cotizar) };
+      if (L.totalEscrito != null && L.totalEscrito !== total) problemas.push(`El total dice ${money(L.totalEscrito)} pero lo correcto es ${money(total)}.`);
+      return { filas, problemas, subtotal, descuento, descTxt, total, totalEscrito: L.totalEscrito, folio: L.folio, editado, cotizar: filas.some((f) => f.cotizar) };
     }
 
     $("#btnVerif").addEventListener("click", () => {
@@ -360,10 +321,10 @@
       if (!r.filas.length) { $("#vRes").innerHTML = `<div class="vbanner warn">No encontré productos en ese mensaje.<small>Pega el mensaje completo, tal como llegó.</small></div>`; return; }
       const mal = r.problemas.length > 0 || r.editado === true;
       const banner = mal
-        ? `<div class="vbanner bad">⚠️ Algo no cuadra: cobra <span class="big-total">${money(r.total)}</span>${r.cotizar ? " + botellas por cotizar" : ""}<small>${r.editado ? "El folio no coincide: el mensaje fue editado después de salir de la página." : "Revisa los detalles de abajo."}</small></div>`
+        ? `<div class="vbanner bad">⚠️ Algo no cuadra: cobra <span class="big-total">${money(r.total)}</span>${r.cotizar ? " + botellas por cotizar" : ""}<small>${r.editado ? "El número de pedido no coincide: el mensaje fue editado después de salir de la página." : "Revisa los detalles de abajo."}</small></div>`
         : r.editado === null
-          ? `<div class="vbanner warn">Cobra <span class="big-total">${money(r.total)}</span>${r.cotizar ? " + botellas por cotizar" : ""}<small>Los precios cuadran, pero el mensaje no trae folio (quizá lo escribieron a mano).</small></div>`
-          : `<div class="vbanner ok">✅ Todo cuadra: cobra <span class="big-total">${money(r.total)}</span>${r.cotizar ? " + botellas por cotizar" : ""}<small>El folio ${esc(r.folio)} coincide: el mensaje no fue modificado.</small></div>`;
+          ? `<div class="vbanner warn">Cobra <span class="big-total">${money(r.total)}</span>${r.cotizar ? " + botellas por cotizar" : ""}<small>Los precios cuadran, pero el mensaje no trae número de pedido (quizá lo escribieron a mano).</small></div>`
+          : `<div class="vbanner ok">✅ Todo cuadra: cobra <span class="big-total">${money(r.total)}</span>${r.cotizar ? " + botellas por cotizar" : ""}<small>El número de pedido ${esc(r.folio)} coincide: el mensaje no fue modificado.</small></div>`;
       const rows = r.filas.map((f) => {
         const dif = f.escrito != null && !f.cotizar && f.escrito !== f.real * f.qty;
         return `<tr class="${dif ? "diff" : ""}"><td>${f.qty} × ${esc(f.desc)}</td><td class="num">${f.escrito != null ? money(f.escrito) : "—"}</td><td class="num">${f.cotizar ? "por cotizar" : money(f.real * f.qty)}</td></tr>`;

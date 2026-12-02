@@ -321,7 +321,8 @@
         <ol class="steps">
           <li class="reveal"><span class="n">1</span><div><strong>Elige</strong><p>Decants con su tamaño, o botellas completas.</p></div></li>
           <li class="reveal"><span class="n">2</span><div><strong>Agrega a tu pedido</strong><p>Se guarda en el botón “Pedido”, arriba a la derecha.</p></div></li>
-          <li class="reveal"><span class="n">3</span><div><strong>Envíalo por WhatsApp</strong><p>Te confirmamos precio, pago y entrega.</p></div></li>
+          <li class="reveal"><span class="n">3</span><div><strong>Elige entrega y pago</strong><p>Envío a domicilio o en persona; transferencia, tarjeta o efectivo.</p></div></li>
+          <li class="reveal"><span class="n">4</span><div><strong>Envíalo por WhatsApp</strong><p>Te confirmo tu pedido y te mando cómo pagar. Al recibir tu pago, lo preparo.</p></div></li>
         </ol>
       </div>
       <div class="faq" id="preguntas">
@@ -337,6 +338,14 @@
         <details>
           <summary>¿Los perfumes completos están en existencia?</summary>
           <p>Se consiguen bajo pedido. Pregúntanos y te confirmamos precio y tiempo de entrega. Si buscas uno que no está en la lista, también te lo buscamos.</p>
+        </details>
+        <details>
+          <summary>¿Cómo pago?</summary>
+          <p>Por transferencia o depósito, con tarjeta (te mando un link de pago seguro con el total exacto) o en efectivo si te lo entrego en persona. Primero te confirmo tu pedido por WhatsApp y después pagas.</p>
+        </details>
+        <details>
+          <summary>¿Hacen envíos?</summary>
+          <p>Sí, a todo México. El costo de envío depende de tu código postal y te lo confirmo por WhatsApp junto con tu pedido. También puedo entregártelo en persona.</p>
         </details>
         <details>
           <summary>¿Puedo pedir decants y botellas juntos?</summary>
@@ -437,12 +446,17 @@
       <h3>Tu pedido</h3>
       <button class="icon-btn" id="cartClose" aria-label="Cerrar">✕</button>
     </div>
-    <ul class="cart-list" id="cartList"></ul>
+    <div class="drawer-scroll">
+      <ul class="cart-list" id="cartList"></ul>
+      <div class="checkout" id="checkout" hidden></div>
+    </div>
     <div class="drawer-foot">
       <div class="cupon-box" id="cuponBox"></div>
       <div class="total"><span>Total</span><strong id="cartTotal">$0</strong></div>
       <p class="small quote-note" id="quoteNote" hidden></p>
-      <a class="btn btn-block" id="sendOrder" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+      <p class="co-falta" id="coFalta" hidden></p>
+      <a class="btn btn-block btn-wa" id="sendOrder" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+      <p class="co-dest">Se abre tu WhatsApp con <b>Matt Fragstore</b> · 722 689 9306. Te confirmo el pedido y te paso cómo pagar.</p>
     </div>
   </aside>
 
