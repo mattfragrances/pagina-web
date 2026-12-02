@@ -1780,6 +1780,7 @@
 
   let cart = [];
   let lastPremio = null;
+  let PAGAR = null;
   try {
     cart = JSON.parse(localStorage.getItem("mf-cart") || "[]").map((i) => ({ k: i.k || "d", ...i })).filter(validItem);
   } catch { cart = []; }
@@ -1883,8 +1884,12 @@
       const msg = `¡Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n${premTxt}${envTxt}\n💰 Total: ${money(total)}${toQuote ? " + botellas por confirmar" : ""}\n\n${datosTexto()}\n\nPedido #${folio}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");
-      send.textContent = "Enviar pedido por WhatsApp";
+      PAGAR = { msg, total, folio, phone, transfer: CO.pago === "transferencia" && !toQuote && !!(CFG.pago && CFG.pago.clabe) };
+      send.textContent = PAGAR.transfer ? "Continuar al pago →" : CO.pago === "mercadopago" ? "Enviar pedido y pedir link de pago" : "Enviar pedido por WhatsApp";
     }
+    $("#coDest").innerHTML = PAGAR && PAGAR.transfer && cart.length
+      ? "En el siguiente paso ves los datos para transferir. Después solo me mandas tu comprobante por WhatsApp."
+      : "Se abre tu WhatsApp con <b>Matt Fragstore</b> · 722 689 9306. Te confirmo el pedido y te mando el link de pago.";
   }
 
   /* ---------- Entrega y pago (se llenan en el pedido) ---------- */
@@ -2012,12 +2017,57 @@
   });
 
   // Al mandar el pedido, el premio usado ya no se puede volver a usar
-  $("#sendOrder").addEventListener("click", () => {
-    if (!lastPremio || $("#sendOrder").getAttribute("aria-disabled") === "true") return;
+  function marcarPremioUsado() {
+    if (!lastPremio) return;
     CUP.usados.push(lastPremio.d);
     CUP.activo = null;
     saveCup();
     setTimeout(() => { renderCart(); renderWallet(); }, 400);
+  }
+  $("#sendOrder").addEventListener("click", (e) => {
+    if ($("#sendOrder").getAttribute("aria-disabled") === "true") return;
+    if (PAGAR && PAGAR.transfer) { e.preventDefault(); abrirPago(); return; }
+    marcarPremioUsado();
+  });
+
+  /* ---------- Pago por transferencia dentro de la página ---------- */
+  const fmtClabe = (c) => String(c).replace(/(\d{4})(\d{4})(\d{4})(\d{6})/, "$1 $2 $3 $4");
+  function copiar(txt, aviso) {
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(aviso), () => prompt("Copia:", txt));
+  }
+  function abrirPago() {
+    const P = CFG.pago, step = $("#payStep");
+    const ya = `${PAGAR.msg}\n\n✅ Ya hice la transferencia. Te mando mi comprobante.`;
+    step.innerHTML = `
+      <button class="pay-back" type="button" data-pay-back>← Volver a mi pedido</button>
+      <p class="eyebrow">Último paso</p>
+      <h3 class="pay-h">Paga por transferencia</h3>
+      <p class="pay-lead">Desde la app de tu banco, haz una transferencia <b>SPEI</b> con estos datos:</p>
+      <div class="pay-card">
+        <div class="pay-row"><span>Monto</span><b class="pay-big">${money(PAGAR.total)}</b><button type="button" data-copy="${PAGAR.total}" data-msg="Monto copiado">Copiar</button></div>
+        <div class="pay-row"><span>CLABE</span><b class="pay-mono">${fmtClabe(P.clabe)}</b><button type="button" data-copy="${P.clabe}" data-msg="CLABE copiada">Copiar</button></div>
+        ${P.banco ? `<div class="pay-row"><span>Banco</span><b>${P.banco}</b></div>` : ""}
+        ${P.titular ? `<div class="pay-row"><span>A nombre de</span><b>${P.titular}</b></div>` : ""}
+        <div class="pay-row"><span>Concepto</span><b class="pay-mono">${PAGAR.folio}</b><button type="button" data-copy="${PAGAR.folio}" data-msg="Concepto copiado">Copiar</button></div>
+      </div>
+      <ol class="pay-steps">
+        <li>Transfiere el monto exacto y pon el <b>concepto</b> (así sé que es tu pedido).</li>
+        <li>Toca el botón de abajo y mándame tu <b>comprobante</b> por WhatsApp.</li>
+        <li>En cuanto vea tu pago, preparo tu pedido y te paso tu número de rastreo. 📦</li>
+      </ol>
+      <a class="btn btn-block btn-wa" id="sendPaid" target="_blank" rel="noopener" href="https://wa.me/${PAGAR.phone}?text=${encodeURIComponent(ya)}">Ya transferí · Enviar comprobante</a>
+      <p class="co-dest">¿Prefieres tarjeta u OXXO? <button type="button" class="link" data-pay-mp>Pide un link de pago</button></p>`;
+    step.hidden = false;
+    requestAnimationFrame(() => step.classList.add("open"));
+    step.scrollTop = 0;
+  }
+  const cerrarPago = () => { const s = $("#payStep"); s.classList.remove("open"); setTimeout(() => (s.hidden = true), 250); };
+  $("#payStep").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-copy]");
+    if (c) return copiar(c.dataset.copy, c.dataset.msg);
+    if (e.target.closest("[data-pay-back]")) return cerrarPago();
+    if (e.target.closest("#sendPaid")) { marcarPremioUsado(); setTimeout(cerrarPago, 600); return; }
+    if (e.target.closest("[data-pay-mp]")) { CO.pago = "mercadopago"; saveCO(); coDibujado = ""; renderCart(); cerrarPago(); toast("Listo: envía tu pedido y te mando el link de pago"); }
   });
 
   const drawer = $("#drawer"), overlay = $("#overlay");

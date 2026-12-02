@@ -15,9 +15,12 @@ window.CONFIG = {
     { id: "envio", titulo: "Envío a domicilio", detalle: "A todo México por paquetería, con número de rastreo.", pideDireccion: true, cobraEnvio: true },
   ],
 
+  // Datos para pagar por transferencia: se muestran al cliente al final de su pedido.
+  pago: { clabe: "127441021303906940", banco: "Banco Azteca", titular: "" },
+
   // Formas de pago. soloEn: solo aparece con esa forma de entrega.
   pagos: [
-    { id: "transferencia", titulo: "Transferencia (SPEI)", detalle: "Te paso mi CLABE al confirmar tu pedido. Sin comisiones." },
+    { id: "transferencia", titulo: "Transferencia (SPEI)", detalle: "Pagas aquí mismo desde la app de tu banco y me mandas tu comprobante. Sin comisiones." },
     { id: "mercadopago", titulo: "Tarjeta u OXXO", detalle: "Te mando un link de Mercado Pago con el total exacto: pagas con tarjeta o en efectivo en OXXO." },
   ],
 };
