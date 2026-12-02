@@ -68,6 +68,10 @@
     .vlist { margin: 8px 0 0; padding-left: 18px; }
     .vlist li { margin: 2px 0; }
     .big-total { font-size: 26px; color: var(--ink); }
+    .mispagos { margin-top: 12px; }
+    .mispagos summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+    .confirm-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--tile); }
+    .confirm-box pre { white-space: pre-wrap; font: inherit; margin: 0 0 10px; color: var(--text); }
   </style>
 </head>
 <body>
@@ -87,6 +91,16 @@
       <textarea id="vPaste" placeholder="Hola, quiero hacer este pedido:&#10;• 1 × Decant Lattafa Khamrah 10 ml — $150&#10;Total: $150&#10;&#10;Pedido #MF-XXXXXX"></textarea>
       <div class="row" style="margin-top:8px"><button id="btnVerif">Revisar pedido</button><button class="line small" id="btnVerifClear">Limpiar</button></div>
       <div class="verif-res" id="vRes"></div>
+      <details class="mispagos" id="misPagos">
+        <summary>💳 Mis datos de pago (para el mensaje de confirmación)</summary>
+        <p class="muted" style="margin:6px 0 8px">Se guardan solo en este dispositivo, no en la página.</p>
+        <div class="row">
+          <input id="pClabe" inputmode="numeric" placeholder="CLABE (18 dígitos)" style="flex:1 1 200px">
+          <input id="pBanco" placeholder="Banco" style="flex:1 1 120px">
+          <input id="pTitular" placeholder="A nombre de" style="flex:1 1 160px">
+          <button class="small" id="pGuardar">Guardar</button>
+        </div>
+      </details>
     </section>
 
     <section class="box">
@@ -333,6 +347,7 @@
         const dif = f.escrito != null && !f.cotizar && f.escrito !== f.real * f.qty;
         return `<tr class="${dif ? "diff" : ""}"><td>${f.qty} × ${esc(f.desc)}</td><td class="num">${f.escrito != null ? money(f.escrito) : "—"}</td><td class="num">${f.cotizar ? "por cotizar" : money(f.real * f.qty)}</td></tr>`;
       }).join("");
+      ultimo = r;
       $("#vRes").innerHTML = `${banner}
         <table class="vtable" style="margin-top:10px"><thead><tr><th>Producto</th><th class="num">Dice el mensaje</th><th class="num">Precio real</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -344,6 +359,47 @@
         ${r.problemas.length ? `<ul class="vlist">${r.problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}`;
     });
     $("#btnVerifClear").addEventListener("click", () => { $("#vPaste").value = ""; $("#vRes").innerHTML = ""; });
+
+    // ---- Mis datos de pago y mensaje de confirmación para el cliente ----
+    const BANCOS = { "002": "Banamex", "012": "BBVA", "014": "Santander", "021": "HSBC", "030": "Bajío", "036": "Inbursa", "044": "Scotiabank", "058": "Banregio", "072": "Banorte", "127": "Banco Azteca", "137": "BanCoppel", "638": "Nu", "646": "STP", "653": "Kuspit", "722": "Mercado Pago", "728": "Spin by OXXO" };
+    let PAGO = {};
+    try { PAGO = JSON.parse(localStorage.getItem("mf-pago") || "{}"); } catch {}
+    const fmtClabe = (c) => (c || "").replace(/\D/g, "").replace(/(\d{4})(\d{4})(\d{4})(\d{6})/, "$1 $2 $3 $4");
+    $("#pClabe").value = fmtClabe(PAGO.clabe); $("#pBanco").value = PAGO.banco || ""; $("#pTitular").value = PAGO.titular || "";
+    if (!PAGO.clabe) $("#misPagos").open = true;
+    $("#pClabe").addEventListener("input", (e) => {
+      const d = e.target.value.replace(/\D/g, "");
+      if (d.length >= 3 && !$("#pBanco").value && BANCOS[d.slice(0, 3)]) $("#pBanco").value = BANCOS[d.slice(0, 3)];
+    });
+    const clabeOk = (c) => { if (!/^\d{18}$/.test(c)) return false; const w = [3, 7, 1]; let s = 0; for (let k = 0; k < 17; k++) s += (+c[k] * w[k % 3]) % 10; return (10 - (s % 10)) % 10 === +c[17]; };
+    $("#pGuardar").addEventListener("click", () => {
+      const c = $("#pClabe").value.replace(/\D/g, "");
+      if (!clabeOk(c)) { alert("Esa CLABE no es válida. Revisa los 18 dígitos."); return; }
+      PAGO = { clabe: c, banco: $("#pBanco").value.trim(), titular: $("#pTitular").value.trim() };
+      try { localStorage.setItem("mf-pago", JSON.stringify(PAGO)); } catch {}
+      $("#pClabe").value = fmtClabe(c);
+      $("#misPagos").open = false;
+      if (ultimo) mostrarConfirmacion(ultimo);
+      alert("Datos de pago guardados en este dispositivo.");
+    });
+    let ultimo = null;
+    function mostrarConfirmacion(r) {
+      const vieja = document.querySelector(".confirm-box");
+      if (vieja) vieja.remove();
+      const pagoTxt = PAGO.clabe
+        ? `Puedes pagar por transferencia (SPEI):\nCLABE: ${fmtClabe(PAGO.clabe)}${PAGO.banco ? `\nBanco: ${PAGO.banco}` : ""}${PAGO.titular ? `\nA nombre de: ${PAGO.titular}` : ""}${r.folio ? `\nConcepto: ${r.folio}` : ""}\n\nSi prefieres pagar con tarjeta o en OXXO, dime y te mando un link de pago.`
+        : "[Guarda tu CLABE en “Mis datos de pago” para que salga aquí]";
+      const txt = `¡Gracias por tu pedido! ✅ Ya lo revisé.\n\n💰 Total a pagar: ${money(r.total)}${r.cotizar ? " + botellas por confirmar" : ""}\n\n${pagoTxt}\n\nCuando pagues, mándame tu comprobante por aquí y preparo tu pedido. 🙌`;
+      const box = document.createElement("div");
+      box.className = "confirm-box";
+      box.innerHTML = `<pre></pre><button id="btnCopyConf">Copiar mensaje para el cliente</button>`;
+      box.querySelector("pre").textContent = txt;
+      $("#vRes").appendChild(box);
+      box.querySelector("#btnCopyConf").addEventListener("click", () => {
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => alert("Mensaje copiado: pégalo en el chat del cliente."), () => prompt("Copia el mensaje:", txt));
+      });
+    }
+    $("#btnVerif").addEventListener("click", () => { if (ultimo && $("#vRes").innerHTML) mostrarConfirmacion(ultimo); });
   })();
   </script>
 </body>
