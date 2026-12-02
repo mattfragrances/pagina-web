@@ -1796,3 +1796,9 @@ body.view-cal .footer, body.view-cal .adv-tab { display: none; }
   #decants .facts { gap: 6px; }
   #decants .facts li { padding: 6px 9px; }
 }
+
+/* Página "Todos los perfumes completos" */
+.catalog[hidden] { display: none; }
+.card-mini-full .visual img.photo { max-width: 80%; }
+.card-mini-full .visual .bottle { height: 170px; }
+@media (max-width: 760px) { .card-mini-full .visual .bottle { height: 104px; } }

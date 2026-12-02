@@ -309,7 +309,7 @@
           <li><b>¿No está?</b><span>te lo buscamos</span></li>
         </ul>
       </header>
-      <div class="catalog" data-mode="completo"></div>
+      <div class="catalog" data-mode="completo" data-preview></div>
     </section>
 
 
@@ -349,11 +349,12 @@
       <div class="allview-head">
         <button class="allview-back" type="button" data-allclose><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver</button>
         <div>
-          <h2>Todos los decants</h2>
-          <p class="sec-lead">Toca uno para ver sus tamaños, notas y duración.</p>
+          <h2 id="allTitle">Todos los decants</h2>
+          <p class="sec-lead" id="allLead">Toca uno para ver sus tamaños, notas y duración.</p>
         </div>
       </div>
       <div class="catalog" data-mode="decant" data-key="todos" data-full></div>
+      <div class="catalog" data-mode="completo" data-key="todosc" data-full hidden></div>
     </section>
     <!-- ============ Página: calendario de adviento ============ -->
     <section class="calview" id="calendario" hidden aria-label="Calendario de adviento">

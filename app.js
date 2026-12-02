@@ -14,6 +14,8 @@
   const money = (n) => "$" + n.toLocaleString("es-MX");
   const byId = Object.fromEntries(ALL.map((p) => [p.id, p]));
   const DECANTS = ALL.filter((p) => p.decant);
+  // Botellas completas: por ahora solo las que ya tienen foto real (las demás se agregan cuando llegue su foto)
+  const COMPLETOS = ALL.filter((p) => (window.FOTOS || []).includes(p.id));
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const smooth = reduceMotion ? "auto" : "smooth";
   const FAMILIAS = { fresco: "Fresco", dulce: "Dulce", amaderado: "Amaderado", especiado: "Especiado", floral: "Floral" };
@@ -230,7 +232,18 @@
     </article>`;
   }
   // Tarjeta compacta (página "Todos los decants", 3 columnas en celular)
-  function miniHTML(p, i = 0) {
+  function miniHTML(p, i = 0, mode = "decant") {
+    if (mode === "completo") {
+      return `<article class="card card-mini card-mini-full reveal" style="--d:${(i % 6) * 40}ms;--tint:${p.liquido}" data-id="${p.id}" data-mode="completo">
+      <div class="visual">${favBtn(p)}${bottleSVG(p)}</div>
+      <div class="mini-body">
+        <span class="brand">${p.marca}</span>
+        <h3 class="name">${p.nombre}</h3>
+        <p class="mini-price">${p.precio ? `<b>${money(p.precio)}</b>` : `Botella ${p.ml} ml`}</p>
+        <button class="btn ${p.precio ? "" : "btn-line "}mini-add" data-add>${p.precio ? "Agregar" : "Preguntar precio"}</button>
+      </div>
+    </article>`;
+    }
     const sold = agotado(p);
     return `<article class="card card-mini reveal${sold ? " is-sold" : ""}" style="--d:${(i % 6) * 40}ms;--tint:${p.liquido}" data-id="${p.id}" data-mode="decant">
       <div class="visual">${favBtn(p)}${badge(p)}${bottleSVG(p)}${decantSVG(p, "5")}</div>
@@ -302,9 +315,9 @@
   function makeCatalog(el) {
     const mode = el.dataset.mode;
     const full = "full" in el.dataset, preview = "preview" in el.dataset;
-    const pool = mode === "decant" ? DECANTS : ALL;
+    const pool = mode === "decant" ? DECANTS : COMPLETOS;
     const movil = matchMedia("(max-width: 760px)").matches;
-    const PG = full ? Infinity : preview ? (movil ? 5 : 7) : mode === "completo" ? (movil ? 8 : 16) : (movil ? 8 : PAGE);
+    const PG = full ? Infinity : preview ? (mode === "completo" ? (movil ? 6 : 8) : (movil ? 5 : 7)) : mode === "completo" ? (movil ? 8 : 16) : (movil ? 8 : PAGE);
     const st = { q: "", brand: "", fam: "", g: "", sort: "recomendados", limit: PG, fav: false };
     const priceOf = (p) => (mode === "decant" ? p.decant["5"] : p.precio ?? Infinity);
     const brands = [...new Set(pool.map((p) => p.marca))].sort((a, b) => a.localeCompare(b, "es"));
@@ -346,7 +359,7 @@
         </div>
       </div>
       <p class="count small"></p>
-      <div class="grid${mode === "completo" ? " list" : full ? " mini" : ""}"></div>
+      <div class="grid${full ? " mini" : mode === "completo" ? " list" : ""}"></div>
       <p class="empty" hidden>No encontramos ese perfume. Escríbenos y te lo buscamos.</p>
       <div class="more-wrap"><button class="btn ${preview ? "more-all" : "btn-line"} more" hidden></button></div>`;
 
@@ -377,7 +390,7 @@
       const list = filtered();
       const shown = list.slice(0, st.limit);
       const from = keep ? $$(".card", grid).length : 0;
-      let html = shown.slice(from).map((p, i) => (mode === "completo" ? rowHTML(p, i) : full ? miniHTML(p, i) : cardHTML(p, mode, i))).join("");
+      let html = shown.slice(from).map((p, i) => (full ? miniHTML(p, i, mode) : mode === "completo" ? rowHTML(p, i) : cardHTML(p, mode, i))).join("");
       const sinFiltros = !st.q && !st.brand && !st.fam && !st.g && st.sort === "recomendados";
       // Post-its al final del catálogo (no en medio, para que no parezcan anuncio)
       if (!keep && sinFiltros && mode === "decant") {
@@ -388,7 +401,7 @@
       $(".empty", el).hidden = list.length > 0;
       $(".count", el).textContent = `${list.length} perfume${list.length === 1 ? "" : "s"}${list.length > shown.length ? ` · mostrando ${shown.length}` : ""}`;
       more.hidden = list.length <= shown.length;
-      more.textContent = preview ? `Ver todos los decants (${list.length}) →` : `Ver más (${list.length - shown.length})`;
+      more.textContent = preview ? `Ver todos ${mode === "completo" ? "los perfumes completos" : "los decants"} (${list.length}) →` : `Ver más (${list.length - shown.length})`;
       observe(grid);
     }
 
@@ -402,7 +415,7 @@
       st[group.dataset.f] = b.dataset.v;
       render();
     }));
-    more.addEventListener("click", () => { if (preview) openAll({ ...st }); else { st.limit += PG; render(true); } });
+    more.addEventListener("click", () => { if (preview) openAll({ ...st }, false, mode === "completo" ? "c" : "d"); else { st.limit += PG; render(true); } });
     $("[data-surprise]", el).addEventListener("click", () => {
       const list = filtered().filter((p) => p.decant && !agotado(p));
       const desc = [st.g && GENEROS[st.g].toLowerCase(), st.fam && FAMILIAS[st.fam].toLowerCase(), st.brand, st.fav && "de tus favoritos"].filter(Boolean).join(" · ");
@@ -448,9 +461,20 @@
   // "Ver todos los decants" abre su propia página (con su dirección #todos; el botón atrás regresa)
   const allView = $("#todos");
   let allScroll = 0, allPushed = false;
-  function openAll(state, fromHash) {
+  const ALLV = {
+    d: { hash: "#todos", key: "todos", t: "Todos los decants", l: "Toca uno para ver sus tamaños, notas y duración." },
+    c: { hash: "#todos-completos", key: "todosc", t: "Perfumes completos", l: "Botellas completas bajo pedido. Toca una para ver sus notas o pedir precio." },
+  };
+  let allKind = "d";
+  function openAll(state, fromHash, kind = "d") {
     if (!allView) return;
-    const yaAbierta = document.body.classList.contains("view-all");
+    const v = ALLV[kind];
+    const cambio = kind !== allKind;
+    allKind = kind;
+    $("#allTitle").textContent = v.t;
+    $("#allLead").textContent = v.l;
+    $$(".catalog", allView).forEach((c) => (c.hidden = c.dataset.key !== v.key));
+    const yaAbierta = document.body.classList.contains("view-all") && !cambio;
     if (advRoute) advRoute(false, true, true);
     if (!yaAbierta) {
       allScroll = scrollY;
@@ -458,8 +482,9 @@
       allView.hidden = false;
       scrollTo(0, 0);
     }
-    if (catalogs.todos && (state || !yaAbierta)) catalogs.todos.apply(state || catalogs.todos.state());
-    if (!fromHash && location.hash !== "#todos") { history.pushState(null, "", "#todos"); allPushed = true; }
+    const cat = catalogs[v.key];
+    if (cat && (state || !yaAbierta)) cat.apply(state || cat.state());
+    if (!fromHash && location.hash !== v.hash) { history.pushState(null, "", v.hash); allPushed = true; }
   }
   function closeAll(fromHash, sinScroll) {
     if (!document.body.classList.contains("view-all")) return;
@@ -476,7 +501,7 @@
   // Un enlace a otra sección (menú, post-it del test...) cierra la página y te lleva ahí
   document.addEventListener("click", (e) => {
     const l = e.target.closest('a[href^="#"]');
-    if (l && document.body.classList.contains("view-all") && l.getAttribute("href") !== "#todos") closeAll(false, true);
+    if (l && document.body.classList.contains("view-all") && !/^#todos/.test(l.getAttribute("href"))) closeAll(false, true);
   }, true);
   const goDecant = (name) => { catalogs.decant.search(name); $("#decants").scrollIntoView({ behavior: smooth }); };
 
@@ -512,7 +537,7 @@
       return;
     }
     if (e.target.closest("[data-try]")) return goDecant(p.nombre);
-    if (e.target.closest("[data-open]")) return openProduct(p.id, selected[p.id] || "5");
+    if (e.target.closest("[data-open]")) return openProduct(p.id, card.dataset.mode === "decant" ? selected[p.id] || "5" : null);
     if (e.target.closest("[data-add]")) {
       if (card.dataset.mode === "decant") {
         addToCart({ k: "d", id: p.id, size: selected[p.id] || "5" });
@@ -673,7 +698,7 @@
     .map((p) => bottleSVG(p)).join("");
 
   // Marcas en movimiento
-  const brandRow = [...new Set(ALL.map((p) => p.marca))].map((b) => `<span>${b}</span><i>✦</i>`).join("");
+  const brandRow = [...new Set(COMPLETOS.map((p) => p.marca))].map((b) => `<span>${b}</span><i>✦</i>`).join("");
   $("#marquee").innerHTML = brandRow + brandRow;
   $("#marquee").addEventListener("click", (e) => {
     const s = e.target.closest("span");
@@ -949,7 +974,8 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeProduct(); });
   function syncHash() {
     const m = location.hash.match(/^#p\/(.+)$/);
-    if (location.hash === "#todos") openAll(null, true);
+    if (location.hash === "#todos") openAll(null, true, "d");
+    else if (location.hash === "#todos-completos") openAll(null, true, "c");
     else if (!m) closeAll(true);
     if (advRoute) {
       if (location.hash === "#calendario") advRoute(true, true);
@@ -1899,7 +1925,7 @@
   syncFavUI();
   syncHash();
   $("#statDecants").dataset.count = DECANTS.length;
-  $("#statFull").dataset.count = Math.floor(ALL.length / 10) * 10;
+  $("#statFull").dataset.count = Math.floor(COMPLETOS.length / 10) * 10;
   countUp();
   renderQuiz();
   renderCart();
