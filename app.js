@@ -1482,7 +1482,7 @@
       else if (hoy < abre(1)) {
         const dias = Math.ceil((abre(1) - hoy) / 86400000);
         sub.textContent = `La primera casilla se abre el 1 de diciembre${dias > 0 ? ` · falta${dias === 1 ? "" : "n"} ${dias} día${dias === 1 ? "" : "s"}` : ""}.`;
-      } else if (diaHoy && diaHoy <= 24) sub.textContent = `Hoy es ${diaHoy} de diciembre: abre tu casilla de hoy.`;
+      } else if (diaHoy && diaHoy <= 24) sub.textContent = diaHoy > 1 ? `Hoy es ${diaHoy} de diciembre. ¿Llegaste tarde? Las casillas de días pasados siguen abiertas.` : `Hoy es ${diaHoy} de diciembre: abre tu casilla de hoy.`;
       else sub.textContent = "¡Gracias por acompañarnos este diciembre!";
     }
 
@@ -1821,8 +1821,11 @@
     const subtotal = rows.reduce((n, { i, f }) => n + (f.price || 0) * i.qty, 0);
     const prem = calcPremio(rows);
     const vale = prem && !prem.falta;
-    const total = subtotal - (vale ? prem.desc : 0);
+    const productos = subtotal - (vale ? prem.desc : 0);
+    const envioCosto = cart.length ? window.PEDIDO.envio(CO.entrega, productos) : 0;
+    const total = productos + envioCosto;
     lastPremio = vale ? prem : null;
+    renderEnvio(productos, envioCosto);
     const toQuote = rows.filter(({ f }) => !f.price).length;
     $("#cartCount").textContent = count;
     $("#cartTotal").textContent = money(total);
@@ -1875,7 +1878,9 @@
       });
       const premTxt = vale ? `\n🎁 Descuento del calendario ${prem.pr.codigo}${prem.desc ? `: −${money(prem.desc)}` : ""}${prem.nota ? `\n🎁 ${prem.nota}` : ""}` : "";
       const folio = window.PEDIDO.firma(cart, vale ? prem.d : 0, total);
-      const msg = `¡Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n${premTxt}\n💰 Total: ${money(total)}${toQuote ? " + botellas por confirmar" : ""}\n\n${datosTexto()}\n\nPedido #${folio}`;
+      const en = entregaAct();
+      const envTxt = en && en.cobraEnvio ? `\n🚚 Envío: ${envioCosto ? money(envioCosto) : "gratis"}` : "";
+      const msg = `¡Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n${premTxt}${envTxt}\n💰 Total: ${money(total)}${toQuote ? " + botellas por confirmar" : ""}\n\n${datosTexto()}\n\nPedido #${folio}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");
       send.textContent = "Enviar pedido por WhatsApp";
@@ -1883,12 +1888,31 @@
   }
 
   /* ---------- Entrega y pago (se llenan en el pedido) ---------- */
-  const ENTREGAS = CFG.entrega || [];
+  const TODAS_ENTREGAS = CFG.entrega || [];
+  let esAmigo = false;
+  try { esAmigo = !!CFG.codigoAmigos && localStorage.getItem("mf-amigo") === CFG.codigoAmigos; } catch {}
+  const qAmigo = new URLSearchParams(location.search).get("amigo");
+  if (qAmigo && CFG.codigoAmigos && window.PEDIDO.huella(qAmigo) === CFG.codigoAmigos) {
+    esAmigo = true;
+    try { localStorage.setItem("mf-amigo", CFG.codigoAmigos); } catch {}
+  }
+  const entregasVisibles = () => TODAS_ENTREGAS.filter((x) => !x.soloAmigos || esAmigo);
+  let ENTREGAS = entregasVisibles();
   const PAGOS = CFG.pagos || [];
   let CO = { entrega: (ENTREGAS[0] || {}).id || "", pago: "", nombre: "", calle: "", colonia: "", cp: "", ciudad: "", ref: "", porChat: false };
   try { CO = { ...CO, ...JSON.parse(localStorage.getItem("mf-datos") || "{}") }; } catch {}
   const saveCO = () => { try { localStorage.setItem("mf-datos", JSON.stringify(CO)); } catch {} };
+  if (!ENTREGAS.some((x) => x.id === CO.entrega)) CO.entrega = (ENTREGAS[0] || {}).id || "";
   const entregaAct = () => ENTREGAS.find((x) => x.id === CO.entrega) || ENTREGAS[0];
+  function renderEnvio(productos, costo) {
+    const box = $("#envioBox");
+    if (!box) return;
+    const en = entregaAct(), E = CFG.envio;
+    if (!cart.length || !en || !en.cobraEnvio || !E) { box.innerHTML = ""; return; }
+    const faltan = E.gratisDesde ? E.gratisDesde - productos : 0;
+    box.innerHTML = `<div class="env-row"><span>Envío a todo México</span><b>${costo ? money(costo) : "¡Gratis!"}</b></div>
+      ${faltan > 0 ? `<p class="env-hint">Te faltan <b>${money(faltan)}</b> para envío gratis 🚚</p><div class="env-bar"><i style="width:${Math.min(100, (productos / E.gratisDesde) * 100)}%"></i></div>` : E.gratisDesde ? `<p class="env-hint ok">Tu envío es gratis 🎉</p>` : ""}`;
+  }
   const pagosVisibles = () => PAGOS.filter((x) => !x.soloEn || x.soloEn === CO.entrega);
   const escA = (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   function faltaDatos() {
@@ -1918,7 +1942,7 @@
     if (box.hidden) return;
     if (!pagosVisibles().some((x) => x.id === CO.pago) && CO.pago) CO.pago = "";
     const en = entregaAct();
-    const firmaUI = `${CO.entrega}|${CO.pago}|${CO.porChat}`;
+    const firmaUI = `${CO.entrega}|${CO.pago}|${CO.porChat}|${esAmigo}`;
     if (firmaUI === coDibujado && box.innerHTML) return; // no redibujar mientras escribe
     coDibujado = firmaUI;
     const opt = (grupo, x, on) => `<label class="co-opt${on ? " on" : ""}"><input type="radio" name="co-${grupo}" value="${x.id}"${on ? " checked" : ""}><span><b>${x.titulo}</b><small>${x.detalle || ""}</small></span></label>`;
@@ -1937,8 +1961,25 @@
         <label class="co-chk"><input type="checkbox" data-co-chat${CO.porChat ? " checked" : ""}> Prefiero pasar mi dirección por chat</label>` : ""}
       <h4 class="co-h">¿Cómo quieres pagar?</h4>
       <div class="co-opts">${pagosVisibles().map((x) => opt("pago", x, x.id === CO.pago)).join("")}</div>
+      ${CFG.codigoAmigos && !esAmigo ? `<details class="co-amigo"><summary>¿Eres mi amigo o vas en mi escuela?</summary>
+        <div class="co-amigo-in"><input class="co-in" id="coAmigo" placeholder="Código de amigos" autocapitalize="characters"><button type="button" class="btn btn-line" data-co-amigo>Usar</button></div></details>` : ""}
+      ${esAmigo ? `<p class="co-amigo-ok">🤝 Código de amigos activado</p>` : ""}
       <p class="co-priv">🔒 Tus datos no se guardan en ningún servidor: solo se agregan al mensaje que tú envías.</p>`;
   }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-co-amigo]")) return;
+    const v = ($("#coAmigo") || {}).value || "";
+    if (window.PEDIDO.huella(v) !== CFG.codigoAmigos) { toast("Ese código no es válido"); return; }
+    esAmigo = true;
+    try { localStorage.setItem("mf-amigo", CFG.codigoAmigos); } catch {}
+    ENTREGAS = entregasVisibles();
+    const amig = ENTREGAS.find((x) => x.soloAmigos);
+    if (amig) CO.entrega = amig.id;
+    saveCO();
+    coDibujado = "";
+    renderCart();
+    toast("¡Listo! Ya puedes pedir que te lo dé en persona");
+  });
   document.addEventListener("input", (e) => {
     const k = e.target.dataset && e.target.dataset.co;
     if (!k) return;

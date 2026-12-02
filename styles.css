@@ -1827,3 +1827,18 @@ body.view-cal .footer, body.view-cal .adv-tab { display: none; }
 .btn-wa[aria-disabled="true"] { opacity: .5; }
 .co-dest { margin: 8px 0 0; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.4; }
 .drawer-foot .total { margin-bottom: 10px; }
+
+/* Envío dentro del pedido */
+.envio-box:empty { display: none; }
+.envio-box { margin-bottom: 10px; }
+.env-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--text); }
+.env-row b { color: var(--ink); }
+.env-hint { margin: 4px 0 4px; font-size: 12.5px; color: var(--muted); }
+.env-hint.ok { color: #2f8a4a; font-weight: 700; }
+.env-bar { height: 6px; border-radius: 6px; background: var(--tile); overflow: hidden; }
+.env-bar i { display: block; height: 100%; background: var(--amber); border-radius: 6px; transition: width .3s; }
+.co-amigo { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.co-amigo summary { cursor: pointer; }
+.co-amigo-in { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
+.co-amigo-in .co-in { margin: 0; }
+.co-amigo-ok { margin: 10px 0 0; font-size: 13px; color: #2f8a4a; font-weight: 700; }

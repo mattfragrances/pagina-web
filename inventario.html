@@ -127,6 +127,7 @@
   </main>
   <div class="toast" id="toast"></div>
 
+  <script src="config.js"></script>
   <script src="catalogo.js"></script>
   <script src="promos.js"></script>
   <script src="pedido.js"></script>
@@ -306,12 +307,15 @@
           else if (r) { descuento = r.desc; diaOk = L.dia; descTxt = `${pr.codigo} – ${pr.titulo}${r.nota ? ` · ${r.nota}` : ""}`; }
         }
       }
-      const total = subtotal - descuento;
+      const envio = PED.envio(L.entrega, subtotal - descuento);
+      const total = subtotal - descuento + envio;
+      if (L.envioEscrito != null && L.envioEscrito !== envio) problemas.push(`El envío dice ${L.envioEscrito ? money(L.envioEscrito) : "gratis"} pero es ${envio ? money(envio) : "gratis"}.`);
+      if (L.entrega && L.entrega !== "envio" && !(window.CONFIG.entrega || []).some((x) => x.id === L.entrega)) problemas.push(`No reconozco la forma de entrega “${L.entrega}”.`);
       const folioReal = PED.firma(lineas, diaOk, total);
       const editado = L.folio ? L.folio !== folioReal : null;
       filas.forEach((f) => { if (f.escrito != null && !f.cotizar && f.escrito !== f.real * f.qty) problemas.push(`${f.desc}: dice ${money(f.escrito)} pero cuesta ${money(f.real * f.qty)}.`); });
       if (L.totalEscrito != null && L.totalEscrito !== total) problemas.push(`El total dice ${money(L.totalEscrito)} pero lo correcto es ${money(total)}.`);
-      return { filas, problemas, subtotal, descuento, descTxt, total, totalEscrito: L.totalEscrito, folio: L.folio, editado, cotizar: filas.some((f) => f.cotizar) };
+      return { filas, problemas, subtotal, descuento, descTxt, envio, conEnvio: L.envioEscrito != null || L.entrega === "envio", total, totalEscrito: L.totalEscrito, folio: L.folio, editado, cotizar: filas.some((f) => f.cotizar) };
     }
 
     $("#btnVerif").addEventListener("click", () => {
@@ -334,6 +338,7 @@
         <tbody>${rows}</tbody>
         <tfoot>
           ${r.descuento || r.descTxt ? `<tr><td>Subtotal</td><td></td><td class="num">${money(r.subtotal)}</td></tr><tr><td>Premio: ${esc(r.descTxt)}</td><td></td><td class="num">${r.descuento ? "−" + money(r.descuento) : "—"}</td></tr>` : ""}
+          ${r.conEnvio ? `<tr><td>Envío</td><td></td><td class="num">${r.envio ? money(r.envio) : "gratis"}</td></tr>` : ""}
           <tr><td>Total</td><td class="num">${r.totalEscrito != null ? money(r.totalEscrito) : "—"}</td><td class="num">${money(r.total)}</td></tr>
         </tfoot></table>
         ${r.problemas.length ? `<ul class="vlist">${r.problemas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}`;

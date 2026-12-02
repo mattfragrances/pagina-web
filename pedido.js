@@ -6,6 +6,7 @@
   const PROMOS = window.PROMOS || {};
   const byId = Object.fromEntries(ALL.map((p) => [p.id, p]));
   const KIT_DESC = PROMOS.descuentoKit || 0;
+  const CFG = window.CONFIG || {};
   const money = (n) => "$" + Number(n).toLocaleString("es-MX");
 
   // Kit: suma de sus decants con el descuento de kits, redondeado hacia abajo a $10
@@ -48,6 +49,21 @@
     return r;
   }
 
+  // Envío: costo fijo si la forma de entrega lo cobra; gratis desde cierto monto en productos
+  function envio(entregaId, productos) {
+    const en = (CFG.entrega || []).find((x) => x.id === entregaId);
+    if (!en || !en.cobraEnvio || !CFG.envio) return 0;
+    if (CFG.envio.gratisDesde && productos >= CFG.envio.gratisDesde) return 0;
+    return CFG.envio.costo || 0;
+  }
+  // Huella de un código (para el código de amigos, sin guardar el código en la página)
+  function huella(txt) {
+    let h = 0x811c9dc5;
+    const s = "mf-amigos|" + String(txt || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 0x01000193) >>> 0; }
+    return "MF-" + h.toString(36).toUpperCase().padStart(7, "0").slice(-6);
+  }
+
   // Folio: huella del pedido (qué, cuánto, premio y total). Si alguien edita el mensaje, ya no coincide.
   function firma(lineas, dia, total) {
     const txt = lineas.map((i) => `${i.k}|${i.k === "k" ? i.items.map(([id, s]) => id + "/" + s).join(",") : i.id}|${i.size || ""}|${i.qty}`).join(";") + `|p${dia || 0}|t${total}`;
@@ -68,10 +84,14 @@
   }
   const num = (s) => +String(s).replace(/[^\d]/g, "");
   function leer(txt) {
-    const r = { lineas: [], noReconocidas: [], codigo: "", dia: 0, totalEscrito: null, folio: "" };
+    const r = { lineas: [], noReconocidas: [], codigo: "", dia: 0, totalEscrito: null, folio: "", entrega: "", envioEscrito: null };
     (txt || "").split("\n").map((l) => l.trim()).filter(Boolean).forEach((l) => {
       const mf = l.match(/(?:folio:|pedido\s*#)\s*(MF-[A-Z0-9]+)/i);
       if (mf) { r.folio = mf[1].toUpperCase(); return; }
+      const me = l.match(/entrega:\s*(.+)$/i);
+      if (me) { const t = me[1].trim().toLowerCase(); const en = (CFG.entrega || []).find((x) => x.titulo.toLowerCase() === t); r.entrega = en ? en.id : t; return; }
+      const mv = l.match(/^[^\wÀ-ÿ]*env[ií]o\b[^:]*:\s*(gratis|\$?\s*[\d,]+)/i);
+      if (mv) { r.envioEscrito = /gratis/i.test(mv[1]) ? 0 : num(mv[1]); return; }
       const mt = l.match(/^[^\wÀ-ÿ]*total[^:\n]*:\s*\$?\s*([\d,.]+)/i);
       if (mt) { r.totalEscrito = num(mt[1]); return; }
       const mo = l.match(/premio del calendario\s*\(d[ií]a\s*(\d+)\)\s*:\s*([A-Z0-9-]+)/i);
@@ -108,5 +128,5 @@
     return r;
   }
 
-  window.PEDIDO = { precioKit, precioLinea, premio, firma, money, leer, buscar };
+  window.PEDIDO = { precioKit, precioLinea, premio, firma, money, leer, buscar, envio, huella };
 })();
