@@ -1,0 +1,26 @@
+# Cobro con Mercado Pago (Matt Fragstore)
+
+La página manda el carrito a `checkout/worker.js` (un Cloudflare Worker gratuito). El worker calcula el precio real con `datos.json`, crea el cobro en Mercado Pago y guarda el pedido. Cuando Mercado Pago confirma el pago, el pedido aparece como **PAGADO ✅** en `inventario.html`.
+
+## 1. Mercado Pago
+1. Entra a https://www.mercadopago.com.mx/developers/panel/app y crea una aplicación ("Pagos online" → "Checkout Pro").
+2. En **Credenciales de producción**, activa las credenciales (te pide datos de tu negocio).
+3. Copia el **Access Token** de producción (empieza con `APP_USR-`). No lo compartas con nadie.
+
+## 2. Cloudflare (gratis)
+1. Crea una cuenta en https://dash.cloudflare.com/sign-up.
+2. **Workers & Pages → Create → Create Worker**. Nómbralo `mattfragstore-pagos` y dale **Deploy**.
+3. **Edit code**: borra todo, pega el contenido de `checkout/worker.js` y dale **Deploy**.
+4. **Storage & Databases → KV → Create**: nómbralo `PEDIDOS`.
+5. En tu worker: **Settings → Bindings → Add → KV namespace**: nombre de variable `PEDIDOS`, elige el KV que creaste.
+6. **Settings → Variables and Secrets → Add**:
+   - `MP_TOKEN` (tipo *Secret*): tu Access Token de Mercado Pago.
+   - `ADMIN_KEY` (tipo *Secret*): una contraseña que inventes para ver tus pedidos.
+   - `SITE_URL` (tipo *Text*): `https://mattfragrances.github.io/pagina-web/`
+7. Copia la dirección del worker (algo como `https://mattfragstore-pagos.TU-USUARIO.workers.dev`).
+
+## 3. Conectar la página
+Pon esa dirección en `config.js` → `checkout: "https://..."` (o pídeselo a Claude).
+
+## Cuando cambies precios o promos
+Corre `node herramientas/actualizar.js` (o pídeselo a Claude) para actualizar `datos.json` y la versión de los archivos.

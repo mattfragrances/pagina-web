@@ -15,6 +15,10 @@ window.CONFIG = {
     { id: "envio", titulo: "Envío a domicilio", detalle: "A todo México por paquetería, con número de rastreo.", pideDireccion: true, cobraEnvio: true },
   ],
 
+  // Dirección del cobro con Mercado Pago (tu Cloudflare Worker). Vacío = los pedidos se mandan por WhatsApp.
+  // Ejemplo: "https://mattfragstore-pagos.TU-USUARIO.workers.dev"
+  checkout: "",
+
   // Datos para pagar por transferencia: se muestran al cliente al final de su pedido.
   pago: { clabe: "127441021303906940", banco: "Banco Azteca", titular: "" },
 

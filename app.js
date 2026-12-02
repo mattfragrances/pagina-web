@@ -1828,6 +1828,7 @@
     lastPremio = vale ? prem : null;
     renderEnvio(productos, envioCosto);
     const toQuote = rows.filter(({ f }) => !f.price).length;
+    hayCotizar = toQuote > 0;
     $("#cartCount").textContent = count;
     $("#cartTotal").textContent = money(total);
     // Premio del calendario dentro del pedido
@@ -1884,15 +1885,22 @@
       const msg = `¡Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n${premTxt}${envTxt}\n💰 Total: ${money(total)}${toQuote ? " + botellas por confirmar" : ""}\n\n${datosTexto()}\n\nPedido #${folio}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");
-      PAGAR = { msg, total, folio, phone, transfer: CO.pago === "transferencia" && !toQuote && !!(CFG.pago && CFG.pago.clabe) };
-      send.textContent = PAGAR.transfer ? "Continuar al pago →" : CO.pago === "mercadopago" ? "Enviar pedido y pedir link de pago" : "Enviar pedido por WhatsApp";
+      PAGAR = { msg, total, folio, phone, online: enLinea(), transfer: !enLinea() && CO.pago === "transferencia" && !toQuote && !!(CFG.pago && CFG.pago.clabe) };
+      send.textContent = PAGAR.online ? `Pagar ${money(total)}` : PAGAR.transfer ? "Continuar al pago →" : CO.pago === "mercadopago" ? "Enviar pedido y pedir link de pago" : "Enviar pedido por WhatsApp";
     }
-    $("#coDest").innerHTML = PAGAR && PAGAR.transfer && cart.length
-      ? "En el siguiente paso ves los datos para transferir. Después solo me mandas tu comprobante por WhatsApp."
+    send.classList.toggle("btn-mp", !!(PAGAR && PAGAR.online && cart.length));
+    $("#coDest").innerHTML = PAGAR && PAGAR.online && cart.length
+      ? "🔒 Pagas en la pantalla segura de Mercado Pago. Al confirmarse tu pago, preparo y envío tu pedido."
+      : hayCotizar && MPURL ? "Tu pedido tiene botellas por cotizar: mándalo por WhatsApp y te confirmo el precio."
+      : PAGAR && PAGAR.transfer && cart.length ? "En el siguiente paso ves los datos para transferir. Después solo me mandas tu comprobante por WhatsApp."
       : "Se abre tu WhatsApp con <b>Matt Fragstore</b> · 722 689 9306. Te confirmo el pedido y te mando el link de pago.";
   }
 
   /* ---------- Entrega y pago (se llenan en el pedido) ---------- */
+  // Pago en línea con Mercado Pago (si CONFIG.checkout tiene la dirección del cobro)
+  const MPURL = String(CFG.checkout || "").trim().replace(/\/$/, "");
+  let hayCotizar = false;
+  const enLinea = () => !!MPURL && !hayCotizar;
   const TODAS_ENTREGAS = CFG.entrega || [];
   let esAmigo = false;
   try { esAmigo = !!CFG.codigoAmigos && localStorage.getItem("mf-amigo") === CFG.codigoAmigos; } catch {}
@@ -1904,7 +1912,7 @@
   const entregasVisibles = () => TODAS_ENTREGAS.filter((x) => !x.soloAmigos || esAmigo);
   let ENTREGAS = entregasVisibles();
   const PAGOS = CFG.pagos || [];
-  let CO = { entrega: (ENTREGAS[0] || {}).id || "", pago: "", nombre: "", calle: "", colonia: "", cp: "", ciudad: "", ref: "", porChat: false };
+  let CO = { telefono: "", entrega: (ENTREGAS[0] || {}).id || "", pago: "", nombre: "", calle: "", colonia: "", cp: "", ciudad: "", ref: "", porChat: false };
   try { CO = { ...CO, ...JSON.parse(localStorage.getItem("mf-datos") || "{}") }; } catch {}
   const saveCO = () => { try { localStorage.setItem("mf-datos", JSON.stringify(CO)); } catch {} };
   if (!ENTREGAS.some((x) => x.id === CO.entrega)) CO.entrega = (ENTREGAS[0] || {}).id || "";
@@ -1923,7 +1931,12 @@
   function faltaDatos() {
     if (!ENTREGAS.length) return "";
     const en = entregaAct();
-    if (!CO.nombre.trim()) return "Escribe tu nombre para enviar el pedido.";
+    if (!CO.nombre.trim()) return "Escribe tu nombre para continuar.";
+    if (enLinea()) {
+      if (String(CO.telefono || "").replace(/\D/g, "").length < 10) return "Escribe tu WhatsApp (10 dígitos) para avisarte de tu envío.";
+      if (!(CO.calle.trim() && CO.colonia.trim() && /^\d{5}$/.test(CO.cp.trim()) && CO.ciudad.trim())) return "Completa tu dirección de envío.";
+      return "";
+    }
     if (en && en.pideDireccion && !CO.porChat && !(CO.calle.trim() && CO.colonia.trim() && CO.cp.trim() && CO.ciudad.trim())) return "Completa tu dirección o elige mandarla por chat.";
     if (PAGOS.length && !pagosVisibles().some((x) => x.id === CO.pago)) return "Elige cómo quieres pagar.";
     return "";
@@ -1947,7 +1960,7 @@
     if (box.hidden) return;
     if (!pagosVisibles().some((x) => x.id === CO.pago) && CO.pago) CO.pago = "";
     const en = entregaAct();
-    const firmaUI = `${CO.entrega}|${CO.pago}|${CO.porChat}|${esAmigo}`;
+    const firmaUI = `${CO.entrega}|${CO.pago}|${CO.porChat}|${esAmigo}|${enLinea()}`;
     if (firmaUI === coDibujado && box.innerHTML) return; // no redibujar mientras escribe
     coDibujado = firmaUI;
     const opt = (grupo, x, on) => `<label class="co-opt${on ? " on" : ""}"><input type="radio" name="co-${grupo}" value="${x.id}"${on ? " checked" : ""}><span><b>${x.titulo}</b><small>${x.detalle || ""}</small></span></label>`;
@@ -1956,20 +1969,23 @@
       <h4 class="co-h">¿Cómo te lo entrego?</h4>
       <div class="co-opts">${ENTREGAS.map((x) => opt("entrega", x, x.id === CO.entrega)).join("")}</div>
       ${campo("nombre", "Tu nombre", 'autocomplete="name"')}
+      ${enLinea() ? campo("telefono", "Tu WhatsApp (10 dígitos)", 'type="tel" inputmode="tel" autocomplete="tel"') : ""}
       ${en && en.pideDireccion ? `
-        <div class="co-dir${CO.porChat ? " off" : ""}">
+        <div class="co-dir${CO.porChat && !enLinea() ? " off" : ""}">
           ${campo("calle", "Calle y número", 'autocomplete="address-line1"')}
           <div class="co-row">${campo("colonia", "Colonia", 'autocomplete="address-level3"')}${campo("cp", "C.P.", 'inputmode="numeric" autocomplete="postal-code" maxlength="5"')}</div>
           ${campo("ciudad", "Ciudad y estado", 'autocomplete="address-level2"')}
           ${campo("ref", "Referencias (opcional)")}
         </div>
-        <label class="co-chk"><input type="checkbox" data-co-chat${CO.porChat ? " checked" : ""}> Prefiero pasar mi dirección por chat</label>` : ""}
-      <h4 class="co-h">¿Cómo quieres pagar?</h4>
-      <div class="co-opts">${pagosVisibles().map((x) => opt("pago", x, x.id === CO.pago)).join("")}</div>
+        ${enLinea() ? "" : `<label class="co-chk"><input type="checkbox" data-co-chat${CO.porChat ? " checked" : ""}> Prefiero pasar mi dirección por chat</label>`}` : ""}
+      ${enLinea() ? `<h4 class="co-h">Pago</h4>
+      <div class="co-mp"><b>Pago seguro con Mercado Pago</b><small>Tarjeta de crédito o débito, efectivo en OXXO o tu saldo de Mercado Pago. Tus datos de tarjeta los recibe Mercado Pago, no esta página.</small></div>`
+      : `<h4 class="co-h">¿Cómo quieres pagar?</h4>
+      <div class="co-opts">${pagosVisibles().map((x) => opt("pago", x, x.id === CO.pago)).join("")}</div>`}
       ${CFG.codigoAmigos && !esAmigo ? `<details class="co-amigo"><summary>¿Eres mi amigo o vas en mi escuela?</summary>
         <div class="co-amigo-in"><input class="co-in" id="coAmigo" placeholder="Código de amigos" autocapitalize="characters"><button type="button" class="btn btn-line" data-co-amigo>Usar</button></div></details>` : ""}
       ${esAmigo ? `<p class="co-amigo-ok">🤝 Código de amigos activado</p>` : ""}
-      <p class="co-priv">🔒 Tus datos no se guardan en ningún servidor: solo se agregan al mensaje que tú envías.</p>`;
+      <p class="co-priv">${enLinea() ? "🔒 Tu dirección y tu WhatsApp solo se usan para enviarte tu pedido." : "🔒 Tus datos no se guardan en ningún servidor: solo se agregan al mensaje que tú envías."}</p>`;
   }
   document.addEventListener("click", (e) => {
     if (!e.target.closest("[data-co-amigo]")) return;
@@ -2026,9 +2042,78 @@
   }
   $("#sendOrder").addEventListener("click", (e) => {
     if ($("#sendOrder").getAttribute("aria-disabled") === "true") return;
+    if (PAGAR && PAGAR.online) { e.preventDefault(); pagarEnLinea(); return; }
     if (PAGAR && PAGAR.transfer) { e.preventDefault(); abrirPago(); return; }
     marcarPremioUsado();
   });
+
+  /* ---------- Pago en línea con Mercado Pago ---------- */
+  let pagando = false;
+  async function pagarEnLinea() {
+    if (pagando) return;
+    pagando = true;
+    const send = $("#sendOrder"), txt = send.textContent;
+    send.textContent = "Abriendo Mercado Pago…";
+    send.classList.add("loading");
+    try {
+      const r = await fetch(`${MPURL}/checkout`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          cart: cart.map((i) => ({ k: i.k, id: i.id, size: i.size, items: i.items, name: i.name, qty: i.qty })),
+          premio: lastPremio ? lastPremio.d : 0,
+          entrega: CO.entrega,
+          cliente: { nombre: CO.nombre, telefono: CO.telefono, calle: CO.calle, colonia: CO.colonia, cp: CO.cp, ciudad: CO.ciudad, ref: CO.ref },
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.url) throw new Error(d.error || "No se pudo abrir el pago. Intenta de nuevo.");
+      try { localStorage.setItem("mf-pago-en-curso", JSON.stringify({ pedido: d.pedido, total: d.total, premio: lastPremio ? lastPremio.d : 0, t: Date.now() })); } catch {}
+      location.href = d.url;
+    } catch (err) {
+      toast(err.message || "No se pudo abrir el pago");
+      send.textContent = txt;
+      send.classList.remove("loading");
+    }
+    pagando = false;
+  }
+  // Al regresar de Mercado Pago: ?pago=ok|pendiente|error&pedido=MF-...
+  (() => {
+    const q = new URLSearchParams(location.search), estado = q.get("pago"), pedido = q.get("pedido");
+    if (!estado || !pedido) return;
+    let enCurso = null;
+    try { enCurso = JSON.parse(localStorage.getItem("mf-pago-en-curso") || "null"); } catch {}
+    const mio = enCurso && enCurso.pedido === pedido;
+    if (estado === "ok" || estado === "pendiente") {
+      if (mio) {
+        if (enCurso.premio && !CUP.usados.includes(enCurso.premio)) { CUP.usados.push(enCurso.premio); if (CUP.activo === enCurso.premio) CUP.activo = null; saveCup(); }
+        cart = []; save();
+        try { localStorage.removeItem("mf-pago-en-curso"); } catch {}
+      }
+    }
+    const phone = (CFG.whatsapp || "").replace(/\D/g, "");
+    const pagoId = q.get("payment_id") || q.get("collection_id") || "";
+    const aviso = `Hola, acabo de pagar mi pedido #${pedido}${pagoId ? ` (pago ${pagoId})` : ""} en la página. 🙌`;
+    const T = {
+      ok: ["🎉", "¡Pago recibido!", `Tu pedido <b>#${pedido}</b> quedó pagado. Lo preparo y te escribo por WhatsApp con tu número de rastreo.`],
+      pendiente: ["🧾", "Ya casi", `Tu pedido <b>#${pedido}</b> está apartado. En cuanto pagues tu ficha (por ejemplo en OXXO), te aviso y lo envío.`],
+      error: ["😕", "El pago no se completó", `No se cobró nada. Puedes intentarlo de nuevo desde tu pedido o pagar con otra tarjeta.`],
+    }[estado] || null;
+    if (!T) return;
+    const box = document.createElement("div");
+    box.className = "pmodal pago-res open";
+    box.innerHTML = `<div class="pm-backdrop" data-pr-close></div><article class="pm-sheet pr-sheet" role="dialog" aria-modal="true">
+      <div class="pr-ico">${T[0]}</div><h2>${T[1]}</h2><p>${T[2]}</p>
+      <div class="pr-btns">${estado === "error" ? `<button class="btn" data-pr-cart>Ver mi pedido</button>` : `<a class="btn btn-line" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(aviso)}">Escribirle a Matt por WhatsApp</a>`}
+      <button class="btn${estado === "error" ? " btn-line" : ""}" data-pr-close>Seguir viendo perfumes</button></div></article>`;
+    document.body.appendChild(box);
+    document.body.classList.add("modal-open");
+    history.replaceState(null, "", location.pathname + location.hash);
+    box.addEventListener("click", (e) => {
+      if (e.target.closest("[data-pr-cart]")) { box.remove(); document.body.classList.remove("modal-open"); openCart(true); return; }
+      if (e.target.closest("[data-pr-close]")) { box.remove(); document.body.classList.remove("modal-open"); }
+    });
+  })();
 
   /* ---------- Pago por transferencia dentro de la página ---------- */
   const fmtClabe = (c) => String(c).replace(/(\d{4})(\d{4})(\d{4})(\d{6})/, "$1 $2 $3 $4");

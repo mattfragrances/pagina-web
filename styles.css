@@ -1886,3 +1886,16 @@ body.view-cal .footer, body.view-cal .adv-tab { display: none; }
 }
 @media (max-height: 720px) { .co-dest { display: none; } }
 .drawer-foot .btn { white-space: nowrap; font-size: 15px; }
+
+/* Pago con Mercado Pago */
+.co-mp { padding: 12px 14px; border-radius: 14px; border: 1.5px solid #009ee3; background: color-mix(in srgb, #009ee3 8%, var(--surface)); }
+.co-mp b { display: block; color: var(--ink); font-size: 14.5px; }
+.co-mp small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+.btn.btn-mp { background: #009ee3; border-color: #009ee3; color: #fff; }
+.btn.loading { opacity: .7; pointer-events: none; }
+.pago-res { z-index: 80; }
+.pr-sheet { width: min(440px, 100%); padding: 34px 26px 26px; text-align: center; }
+.pr-ico { font-size: 52px; line-height: 1; }
+.pr-sheet h2 { margin: 10px 0 6px; }
+.pr-sheet p { color: var(--text); margin: 0 0 18px; }
+.pr-btns { display: grid; gap: 10px; }

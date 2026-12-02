@@ -72,6 +72,16 @@
     .mispagos summary { cursor: pointer; font-weight: 700; color: var(--ink); }
     .confirm-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--tile); }
     .confirm-box pre { white-space: pre-wrap; font: inherit; margin: 0 0 10px; color: var(--text); }
+    .ped { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; }
+    .ped.pagado { border-color: color-mix(in srgb, var(--green) 55%, transparent); }
+    .ped-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+    .ped-top b { color: var(--ink); font-size: 15px; }
+    .ped-est { font-weight: 800; font-size: 13px; }
+    .ped.pagado .ped-est { color: var(--green); }
+    .ped ul { margin: 6px 0; padding-left: 18px; }
+    .ped .alerta { color: var(--red); font-weight: 700; }
+    .ped .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .ped .acciones a { text-decoration: none; }
   </style>
 </head>
 <body>
@@ -84,6 +94,19 @@
   </header>
   <main>
     <section class="kpis" id="kpis"></section>
+
+    <section class="box" id="boxPagados">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">💳 Pedidos pagados en la página</h2>
+        <button class="line small" id="btnPedidos">Actualizar</button>
+      </div>
+      <div class="row" id="rowClave" style="margin-top:8px">
+        <input id="adminKey" type="password" placeholder="Tu contraseña de pedidos (ADMIN_KEY)" style="flex:1 1 220px">
+        <button class="small" id="btnClave">Entrar</button>
+      </div>
+      <p class="muted" id="pedMsg" style="margin:8px 0 0"></p>
+      <div id="pedLista"></div>
+    </section>
 
     <section class="box">
       <h2>✅ Revisar un pedido antes de cobrar</h2>
@@ -141,12 +164,12 @@
   </main>
   <div class="toast" id="toast"></div>
 
-  <script src="config.js"></script>
-  <script src="catalogo.js"></script>
-  <script src="promos.js"></script>
-  <script src="pedido.js"></script>
-  <script src="stock.js"></script>
-  <script src="estado.js"></script>
+  <script src="config.js?v=mx5oqwbl"></script>
+  <script src="catalogo.js?v=mx5oqwbl"></script>
+  <script src="promos.js?v=mx5oqwbl"></script>
+  <script src="pedido.js?v=mx5oqwbl"></script>
+  <script src="stock.js?v=mx5oqwbl"></script>
+  <script src="estado.js?v=mx5oqwbl"></script>
   <script>
   (() => {
     const $ = (s) => document.querySelector(s);
@@ -400,6 +423,61 @@
       });
     }
     $("#btnVerif").addEventListener("click", () => { if (ultimo && $("#vRes").innerHTML) mostrarConfirmacion(ultimo); });
+  })();
+  </script>
+  <script>
+  // ====== Pedidos pagados con Mercado Pago ======
+  (() => {
+    const $ = (s) => document.querySelector(s);
+    const URLC = String((window.CONFIG && window.CONFIG.checkout) || "").trim().replace(/\/$/, "");
+    const box = $("#boxPagados");
+    if (!URLC) { box.querySelector("#pedMsg").textContent = "Todavía no está conectado el cobro con Mercado Pago (CONFIG.checkout)."; box.querySelector("#rowClave").hidden = true; return; }
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const money = (n) => "$" + Number(n).toLocaleString("es-MX");
+    let KEY = "";
+    try { KEY = localStorage.getItem("mf-admin") || ""; } catch {}
+    if (KEY) $("#rowClave").hidden = true;
+    async function cargar() {
+      if (!KEY) return;
+      $("#pedMsg").textContent = "Cargando…";
+      try {
+        const r = await fetch(`${URLC}/pedidos`, { headers: { "x-admin-key": KEY } });
+        const d = await r.json();
+        if (r.status === 401) { KEY = ""; try { localStorage.removeItem("mf-admin"); } catch {} $("#rowClave").hidden = false; $("#pedMsg").textContent = "Contraseña incorrecta."; return; }
+        const ps = d.pedidos || [];
+        const pagados = ps.filter((p) => p.pago && p.pago.status === "approved");
+        $("#pedMsg").textContent = `${pagados.length} pagado${pagados.length === 1 ? "" : "s"} · ${ps.filter((p) => p.pago && p.pago.status === "approved" && !p.enviado).length} por enviar`;
+        $("#pedLista").innerHTML = ps.slice(0, 60).map((p) => {
+          const c = p.cliente || {}, ok = p.pago && p.pago.status === "approved";
+          const tel = (c.telefono || "").replace(/\D/g, "").slice(-10);
+          const msgEnvio = `¡Hola ${c.nombre || ""}! Tu pedido #${p.folio} de Matt Fragstore ya va en camino 📦${p.enviado && p.enviado.guia ? `\nNúmero de rastreo: ${p.enviado.guia}` : ""}\n¡Gracias por tu compra!`;
+          return `<div class="ped${ok ? " pagado" : ""}">
+            <div class="ped-top"><b>#${esc(p.folio)} · ${money(p.total)}</b><span class="ped-est">${esc(p.estado)}${p.enviado ? " · 📦 enviado" : ""}</span></div>
+            <small class="muted">${new Date(p.creado).toLocaleString("es-MX")}${p.pago ? ` · ${esc(p.pago.metodo || "")}` : ""}</small>
+            ${p.alerta ? `<p class="alerta">⚠️ ${esc(p.alerta)}</p>` : ""}
+            <ul>${(p.productos || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            ${p.premio ? `<div>🎁 ${esc(p.premio)}</div>` : ""}
+            <div>🚚 Envío: ${p.envio ? money(p.envio) : "gratis"}</div>
+            <div>👤 <b>${esc(c.nombre)}</b> · 📱 ${esc(c.telefono)}</div>
+            <div>📍 ${esc(c.calle)}, Col. ${esc(c.colonia)}, CP ${esc(c.cp)}, ${esc(c.ciudad)}${c.ref ? ` · Ref: ${esc(c.ref)}` : ""}</div>
+            ${ok ? `<div class="acciones">
+              ${p.enviado ? `<span class="muted">Guía: ${esc(p.enviado.guia || "—")}</span>` : `<input placeholder="Número de rastreo" data-guia="${esc(p.folio)}" style="flex:1 1 160px"><button class="small" data-enviar="${esc(p.folio)}">Marcar enviado</button>`}
+              <a class="small" href="https://wa.me/52${tel}?text=${encodeURIComponent(msgEnvio)}" target="_blank" rel="noopener"><button class="line small">Avisar por WhatsApp</button></a>
+            </div>` : ""}
+          </div>`;
+        }).join("") || `<p class="muted">Aún no hay pedidos.</p>`;
+      } catch { $("#pedMsg").textContent = "No pude conectar con el cobro. Revisa tu internet."; }
+    }
+    $("#btnClave").addEventListener("click", () => { KEY = $("#adminKey").value.trim(); try { localStorage.setItem("mf-admin", KEY); } catch {} $("#rowClave").hidden = true; cargar(); });
+    $("#btnPedidos").addEventListener("click", cargar);
+    $("#pedLista").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-enviar]");
+      if (!b) return;
+      const guia = (document.querySelector(`[data-guia="${b.dataset.enviar}"]`) || {}).value || "";
+      await fetch(`${URLC}/enviado`, { method: "POST", headers: { "x-admin-key": KEY, "content-type": "application/json" }, body: JSON.stringify({ pedido: b.dataset.enviar, guia }) });
+      cargar();
+    });
+    cargar();
   })();
   </script>
 </body>
