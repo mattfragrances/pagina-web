@@ -2053,3 +2053,6 @@ section[id] { scroll-margin-top: calc(70px + var(--pb-h)); }
 .revealed .a-ticket { animation: ticketIn .9s cubic-bezier(.2,.9,.3,1.25) .15s both; }
 @media (max-width: 760px) { .gs-gift { width: 160px; height: 160px; } .gs-box { height: 108px; } .gs-lid { top: 28px; height: 36px; } .gs-day { font-size: 38px; } }
 .gstage.burst .gs-skip { opacity: 0; transition: opacity .2s; }
+.trust-grid { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1020px) { .trust-grid { grid-template-columns: 1fr 1fr 1fr; } }
+@media (max-width: 760px) { .trust-grid { grid-template-columns: 1fr; } }
