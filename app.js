@@ -1496,7 +1496,7 @@
       else if (hoy < abre(1)) {
         const dias = Math.ceil((abre(1) - hoy) / 86400000);
         sub.textContent = `La primera casilla se abre el 1 de diciembre${dias > 0 ? ` · falta${dias === 1 ? "" : "n"} ${dias} día${dias === 1 ? "" : "s"}` : ""}.`;
-      } else if (diaHoy && diaHoy <= 24) sub.textContent = diaHoy > 1 ? `Hoy es ${diaHoy} de diciembre. ¿Llegaste tarde? Las casillas de días pasados siguen abiertas.` : `Hoy es ${diaHoy} de diciembre: abre tu casilla de hoy.`;
+      } else if (diaHoy && diaHoy <= 24) sub.textContent = diaHoy > 1 ? `Hoy es ${diaHoy} de diciembre. Si apenas llegas, también puedes abrir las casillas de los días anteriores 🎁` : `Hoy es ${diaHoy} de diciembre: abre tu casilla de hoy.`;
       else sub.textContent = "¡Gracias por acompañarnos este diciembre!";
     }
 
