@@ -35,10 +35,11 @@
   const TT_URL = MATT.tiktok ? `https://www.tiktok.com/@${MATT.tiktok.replace(/^@/, "")}` : "";
   const mattTag = (p) => (MATT_OP[p.id] ? '<span class="matt-tag"><img src="img/matt/avatar.webp" alt="" width="18" height="18">Favorito de Matt</span>' : "");
   function opinionMatt(p) {
-    if (!MATT_OP[p.id]) return "";
+    const txt = MATT_OP[p.id] || (window.OPINIONES || {})[p.id];
+    if (!txt) return "";
     return `<div class="pm-matt">
       <img src="img/matt/avatar.webp" alt="Matt" width="44" height="44">
-      <div><b>La opinión de Matt</b><p>“${MATT_OP[p.id]}”</p>${TT_URL ? `<a href="${TT_URL}" target="_blank" rel="noopener">Más reseñas en mi TikTok →</a>` : ""}</div>
+      <div><b>La opinión de Matt</b><p>“${txt}”</p>${TT_URL ? `<a href="${TT_URL}" target="_blank" rel="noopener">Más reseñas en mi TikTok →</a>` : ""}</div>
     </div>`;
   }
   let advRoute = null; // abre/cierra la página del calendario (se define en la sección del calendario)
