@@ -20,7 +20,7 @@ window.CONFIG = {
   checkout: "",
 
   // Datos para pagar por transferencia: se muestran al cliente al final de su pedido.
-  pago: { clabe: "127441021303906940", banco: "Banco Azteca", titular: "" },
+  pago: { clabe: "127441021303906940", banco: "Banco Azteca", titular: "Ignacio" },
 
   // Formas de pago. soloEn: solo aparece con esa forma de entrega.
   pagos: [
