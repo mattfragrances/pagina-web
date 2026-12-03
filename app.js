@@ -1915,12 +1915,14 @@
         });
         const tienda = location.origin + location.pathname;
         const txt = [
-          "Hola 👀 dejo esto por aquí… por si algún día no sabes qué regalarme 🎁",
+          "¡Hola! 😊 Encontré unos perfumes que me encantaron en Matt Fragstore (son decants: tamaños chiquitos para probarlos) y quería ver si me puedes ayudar con ellos 🙏",
           "",
           ...lst,
           `💰 Total: ${money(total)}${envioCosto ? " (ya con envío)" : " (envío gratis)"}`,
           "",
-          `Aquí está todo: ${tienda}`,
+          `Aquí está la tienda por si quieres verlos: ${tienda}`,
+          "",
+          "¡Gracias! Prometo oler increíble 😄",
         ].join("\n");
         gift.href = `https://wa.me/?text=${encodeURIComponent(txt)}`;
       }
