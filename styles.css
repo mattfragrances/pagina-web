@@ -2056,3 +2056,10 @@ section[id] { scroll-margin-top: calc(70px + var(--pb-h)); }
 .trust-grid { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 1020px) { .trust-grid { grid-template-columns: 1fr 1fr 1fr; } }
 @media (max-width: 760px) { .trust-grid { grid-template-columns: 1fr; } }
+
+.pay-ok { display: flex; gap: 12px; align-items: center; margin: 4px 0 14px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, #2f8a4a 12%, var(--surface)); border: 1px solid color-mix(in srgb, #2f8a4a 35%, transparent); }
+.pay-ok > span { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #2f8a4a; color: #fff; font-weight: 800; }
+.pay-ok b { display: block; color: var(--ink); } .pay-ok small { color: var(--muted); }
+.pay-row { grid-template-columns: 74px minmax(0,1fr) auto; }
+.pay-row b.pay-mono { font-size: 13.5px; }
+@media (max-width: 380px) { .pay-row b.pay-mono { font-size: 12.5px; letter-spacing: 0; } }

@@ -2006,14 +2006,15 @@
       const msg = `¡Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n${premTxt}${envTxt}\n💰 Total: ${money(total)}${toQuote ? " + botellas por confirmar" : ""}\n\n${datosTexto()}\n\nPedido #${folio}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");
-      PAGAR = { msg, total, folio, phone, online: enLinea(), transfer: !enLinea() && CO.pago === "transferencia" && !toQuote && !!(CFG.pago && CFG.pago.clabe) };
-      send.textContent = PAGAR.online ? `Pagar ${money(total)}` : PAGAR.transfer ? "Continuar al pago →" : CO.pago === "mercadopago" ? "Enviar pedido y pedir link de pago" : "Enviar pedido por WhatsApp";
+      const concepto = `${folio.replace("-", "")} ${String(CO.telefono || "").replace(/\D/g, "").slice(-10)}`.trim();
+      PAGAR = { msg, total, folio, concepto, phone, online: enLinea(), transfer: !enLinea() && CO.pago === "transferencia" && !toQuote && !!(CFG.pago && CFG.pago.clabe) };
+      send.textContent = PAGAR.online ? `Pagar ${money(total)}` : PAGAR.transfer ? "Enviar pedido y ver cómo pagar" : CO.pago === "mercadopago" ? "Enviar pedido y pedir link de pago" : "Enviar pedido por WhatsApp";
     }
     send.classList.toggle("btn-mp", !!(PAGAR && PAGAR.online && cart.length));
     $("#coDest").innerHTML = PAGAR && PAGAR.online && cart.length
       ? "🔒 Pagas en la pantalla segura de Mercado Pago. Al confirmarse tu pago, preparo y envío tu pedido."
       : hayCotizar && MPURL ? "Tu pedido tiene botellas por cotizar: mándalo por WhatsApp y te confirmo el precio."
-      : PAGAR && PAGAR.transfer && cart.length ? "En el siguiente paso ves los datos para transferir. Después solo me mandas tu comprobante por WhatsApp."
+      : PAGAR && PAGAR.transfer && cart.length ? "Se abre WhatsApp con tu pedido para <b>Matt Fragstore</b>. Envíalo y al regresar aquí verás los datos para transferir."
       : "Se abre tu WhatsApp con <b>Matt Fragstore</b> · 722 689 9306. Te confirmo el pedido y te mando el link de pago.";
   }
 
@@ -2053,6 +2054,7 @@
     if (!ENTREGAS.length) return "";
     const en = entregaAct();
     if (!CO.nombre.trim()) return "Escribe tu nombre para continuar.";
+    if (String(CO.telefono || "").replace(/\D/g, "").length < 10) return "Escribe tu WhatsApp (10 dígitos) para avisarte de tu envío.";
     if (enLinea()) {
       if (String(CO.telefono || "").replace(/\D/g, "").length < 10) return "Escribe tu WhatsApp (10 dígitos) para avisarte de tu envío.";
       if (!(CO.calle.trim() && CO.colonia.trim() && /^\d{5}$/.test(CO.cp.trim()) && CO.ciudad.trim())) return "Completa tu dirección de envío.";
@@ -2065,7 +2067,8 @@
   function datosTexto() {
     if (!ENTREGAS.length) return "";
     const en = entregaAct(), pa = PAGOS.find((x) => x.id === CO.pago);
-    let t = `👤 ${CO.nombre.trim()}\n📦 Entrega: ${en.titulo}`;
+    const tel = String(CO.telefono || "").replace(/\D/g, "").slice(-10);
+    let t = `👤 ${CO.nombre.trim()}${tel ? ` · 📱 ${tel}` : ""}\n📦 Entrega: ${en.titulo}`;
     if (en.pideDireccion) {
       t += CO.porChat ? "\n📍 Te paso mi dirección por aquí"
         : `\n📍 ${CO.calle.trim()}, Col. ${CO.colonia.trim()}, CP ${CO.cp.trim()}, ${CO.ciudad.trim()}${CO.ref.trim() ? `\n   Referencias: ${CO.ref.trim()}` : ""}`;
@@ -2090,7 +2093,7 @@
       <h4 class="co-h">¿Cómo te lo entrego?</h4>
       <div class="co-opts">${ENTREGAS.map((x) => opt("entrega", x, x.id === CO.entrega)).join("")}</div>
       ${campo("nombre", "Tu nombre", 'autocomplete="name"')}
-      ${enLinea() ? campo("telefono", "Tu WhatsApp (10 dígitos)", 'type="tel" inputmode="tel" autocomplete="tel"') : ""}
+      ${campo("telefono", "Tu WhatsApp (10 dígitos)", 'type="tel" inputmode="tel" autocomplete="tel" maxlength="14"')}
       ${en && en.pideDireccion ? `
         <div class="co-dir${CO.porChat && !enLinea() ? " off" : ""}">
           ${campo("calle", "Calle y número", 'autocomplete="address-line1"')}
@@ -2164,7 +2167,14 @@
   $("#sendOrder").addEventListener("click", (e) => {
     if ($("#sendOrder").getAttribute("aria-disabled") === "true") return;
     if (PAGAR && PAGAR.online) { e.preventDefault(); pagarEnLinea(); return; }
-    if (PAGAR && PAGAR.transfer) { e.preventDefault(); abrirPago(); return; }
+    if (PAGAR && PAGAR.transfer) {
+      // No se evita el enlace: se abre WhatsApp con el pedido y, detrás, queda lista la pantalla de pago
+      marcarPremioUsado();
+      const pend = { msg: PAGAR.msg, total: PAGAR.total, folio: PAGAR.folio, concepto: PAGAR.concepto, phone: PAGAR.phone, t: Date.now() };
+      try { localStorage.setItem("mf-pago-pendiente", JSON.stringify(pend)); } catch {}
+      setTimeout(() => abrirPago(pend), 300);
+      return;
+    }
     marcarPremioUsado();
   });
 
@@ -2241,28 +2251,30 @@
   function copiar(txt, aviso) {
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(aviso), () => prompt("Copia:", txt));
   }
-  function abrirPago() {
+  function abrirPago(D) {
+    D = D || PAGAR;
     const P = CFG.pago, step = $("#payStep");
-    const ya = `${PAGAR.msg}\n\n✅ Ya hice la transferencia. Te mando mi comprobante.`;
+    const ya = `✅ Ya hice la transferencia de mi pedido #${D.folio} (${money(D.total)}). Aquí va mi comprobante:`;
     step.innerHTML = `
       <button class="pay-back" type="button" data-pay-back>← Volver a mi pedido</button>
+      <div class="pay-ok"><span>✓</span><div><b>¡Pedido enviado!</b><small>Ya me llegó tu pedido #${D.folio} por WhatsApp.</small></div></div>
       <p class="eyebrow">Último paso</p>
-      <h3 class="pay-h">Paga por transferencia</h3>
-      <p class="pay-lead">Desde la app de tu banco, haz una transferencia <b>SPEI</b> con estos datos:</p>
+      <h3 class="pay-h">Transfiere ${money(D.total)}</h3>
+      <p class="pay-lead">Desde la app de tu banco, con una transferencia <b>SPEI</b>:</p>
       <div class="pay-card">
-        <div class="pay-row"><span>Monto</span><b class="pay-big">${money(PAGAR.total)}</b><button type="button" data-copy="${PAGAR.total}" data-msg="Monto copiado">Copiar</button></div>
+        <div class="pay-row"><span>Monto</span><b class="pay-big">${money(D.total)}</b><button type="button" data-copy="${D.total}" data-msg="Monto copiado">Copiar</button></div>
         <div class="pay-row"><span>CLABE</span><b class="pay-mono">${fmtClabe(P.clabe)}</b><button type="button" data-copy="${P.clabe}" data-msg="CLABE copiada">Copiar</button></div>
         ${P.banco ? `<div class="pay-row"><span>Banco</span><b>${P.banco}</b></div>` : ""}
         ${P.titular ? `<div class="pay-row"><span>A nombre de</span><b>${P.titular}</b></div>` : ""}
-        <div class="pay-row"><span>Concepto</span><b class="pay-mono">${PAGAR.folio}</b><button type="button" data-copy="${PAGAR.folio}" data-msg="Concepto copiado">Copiar</button></div>
+        <div class="pay-row"><span>Concepto</span><b class="pay-mono">${D.concepto || D.folio}</b><button type="button" data-copy="${D.concepto || D.folio}" data-msg="Concepto copiado">Copiar</button></div>
       </div>
       <ol class="pay-steps">
-        <li>Transfiere el monto exacto y pon el <b>concepto</b> (así sé que es tu pedido).</li>
-        <li>Toca el botón de abajo y mándame tu <b>comprobante</b> por WhatsApp.</li>
+        <li>Transfiere el monto exacto y pega el <b>concepto</b> (así sé que es tu pedido).</li>
+        <li>Mándame la captura de tu comprobante en el mismo chat.</li>
         <li>En cuanto vea tu pago, preparo tu pedido y te paso tu número de rastreo. 📦</li>
       </ol>
-      <a class="btn btn-block btn-wa" id="sendPaid" target="_blank" rel="noopener" href="https://wa.me/${PAGAR.phone}?text=${encodeURIComponent(ya)}">Ya transferí · Enviar comprobante</a>
-      <p class="co-dest">¿Prefieres tarjeta u OXXO? <button type="button" class="link" data-pay-mp>Pide un link de pago</button></p>`;
+      <a class="btn btn-block btn-wa" id="sendPaid" target="_blank" rel="noopener" href="https://wa.me/${D.phone}?text=${encodeURIComponent(ya)}">Ya transferí · Mandar comprobante</a>
+      <p class="co-dest">¿Prefieres tarjeta u OXXO? <button type="button" class="link" data-pay-mp>Pídeme un link de pago</button></p>`;
     step.hidden = false;
     requestAnimationFrame(() => step.classList.add("open"));
     step.scrollTop = 0;
@@ -2272,11 +2284,23 @@
     const c = e.target.closest("[data-copy]");
     if (c) return copiar(c.dataset.copy, c.dataset.msg);
     if (e.target.closest("[data-pay-back]")) return cerrarPago();
-    if (e.target.closest("#sendPaid")) { marcarPremioUsado(); setTimeout(cerrarPago, 600); return; }
-    if (e.target.closest("[data-pay-mp]")) { CO.pago = "mercadopago"; saveCO(); coDibujado = ""; renderCart(); cerrarPago(); toast("Listo: envía tu pedido y te mando el link de pago"); }
+    if (e.target.closest("#sendPaid")) {
+      try { localStorage.removeItem("mf-pago-pendiente"); } catch {}
+      cart = []; save(); setTimeout(() => { cerrarPago(); renderCart(); openCart(false); toast("¡Gracias! En cuanto vea tu pago te escribo 🙌"); }, 700);
+      return;
+    }
+    if (e.target.closest("[data-pay-mp]")) {
+      const D = JSON.parse(localStorage.getItem("mf-pago-pendiente") || "null") || PAGAR;
+      open(`https://wa.me/${D.phone}?text=${encodeURIComponent(`Hola, prefiero pagar mi pedido #${D.folio} (${money(D.total)}) con tarjeta u OXXO. ¿Me mandas el link de pago? 🙏`)}`, "_blank", "noopener");
+    }
   });
 
   const drawer = $("#drawer"), overlay = $("#overlay");
+  setTimeout(() => {
+    let pend = null;
+    try { pend = JSON.parse(localStorage.getItem("mf-pago-pendiente") || "null"); } catch {}
+    if (pend && Date.now() - pend.t < 1000 * 60 * 60 * 24 && cart.length && !location.search.includes("pago=")) { openCart(true); abrirPago(pend); }
+  }, 400);
   const openCart = (open) => {
     drawer.classList.toggle("open", open);
     drawer.setAttribute("aria-hidden", String(!open));
