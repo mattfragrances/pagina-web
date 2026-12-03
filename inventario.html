@@ -164,12 +164,12 @@
   </main>
   <div class="toast" id="toast"></div>
 
-  <script src="config.js?v=mx7292cl"></script>
-  <script src="catalogo.js?v=mx7292cl"></script>
-  <script src="promos.js?v=mx7292cl"></script>
-  <script src="pedido.js?v=mx7292cl"></script>
-  <script src="stock.js?v=mx7292cl"></script>
-  <script src="estado.js?v=mx7292cl"></script>
+  <script src="config.js?v=mx72jp1u"></script>
+  <script src="catalogo.js?v=mx72jp1u"></script>
+  <script src="promos.js?v=mx72jp1u"></script>
+  <script src="pedido.js?v=mx72jp1u"></script>
+  <script src="stock.js?v=mx72jp1u"></script>
+  <script src="estado.js?v=mx72jp1u"></script>
   <script>
   (() => {
     const $ = (s) => document.querySelector(s);
@@ -333,7 +333,7 @@
         return { desc, qty: i.qty, real, escrito: i.escrito, cotizar: i.k === "c" && !real };
       });
       const subtotal = lineas.reduce((n, i) => n + PED.precioLinea(i) * i.qty, 0);
-      let descTxt = "", descuento = 0, diaOk = 0;
+      let descTxt = "", descuento = 0, diaOk = 0, premioEnvio = false;
       if (L.codigo || L.dia) {
         const pr = DIAS[L.dia - 1] && DIAS[L.dia - 1].premio;
         if (!pr) problemas.push(`El código ${L.codigo || "del día " + L.dia} no es un premio del calendario.`);
@@ -341,10 +341,10 @@
           if (L.codigo && L.codigo !== pr.codigo.toUpperCase()) problemas.push(`El código ${L.codigo} no corresponde al día ${L.dia} (el bueno es ${pr.codigo}).`);
           const r = PED.premio(lineas, L.dia);
           if (r && r.falta) problemas.push(`El premio ${pr.codigo} no aplica: ${r.falta.replace("Te faltan", "le faltan").replace("Agrega", "tendría que agregar")}`);
-          else if (r) { descuento = r.desc; diaOk = L.dia; descTxt = `${pr.codigo} – ${pr.titulo}${r.nota ? ` · ${r.nota}` : ""}`; }
+          else if (r) { descuento = r.desc; diaOk = L.dia; premioEnvio = !!r.envioGratis; descTxt = `${pr.codigo} – ${pr.titulo}${r.nota ? ` · ${r.nota}` : ""}`; }
         }
       }
-      const envio = PED.envio(L.entrega, subtotal - descuento);
+      const envio = PED.envio(L.entrega, subtotal - descuento, !!premioEnvio);
       const total = subtotal - descuento + envio;
       if (L.envioEscrito != null && L.envioEscrito !== envio) problemas.push(`El envío dice ${L.envioEscrito ? money(L.envioEscrito) : "gratis"} pero es ${envio ? money(envio) : "gratis"}.`);
       if (L.entrega && L.entrega !== "envio" && !(window.CONFIG.entrega || []).some((x) => x.id === L.entrega)) problemas.push(`No reconozco la forma de entrega “${L.entrega}”.`);

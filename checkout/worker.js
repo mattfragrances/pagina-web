@@ -42,6 +42,7 @@ function premio(D, lineas, dia) {
     r.desc = Math.floor(s * pr.valor);
   } else if (pr.tipo === "regalo") r.nota = `De regalo: ${pr.regalo}`;
   else if (pr.tipo === "combo") { r.desc = Math.floor(base * pr.valor); r.nota = `De regalo: ${pr.regalo}`; }
+  else if (pr.tipo === "envio") r.envioGratis = true;
   else if (pr.tipo === "upgrade") {
     const c = sueltos.find((i) => i.size === "3" && precioLinea(D, i) <= pr.max3);
     if (c) r.nota = `Sube gratis a 5 ml: ${D.perfumes[c.id].marca} ${D.perfumes[c.id].nombre}`;
@@ -49,7 +50,8 @@ function premio(D, lineas, dia) {
   }
   return r;
 }
-function envio(D, entregaId, productos) {
+function envio(D, entregaId, productos, envioGratis) {
+  if (envioGratis) return 0;
   const en = (D.entrega || []).find((x) => x.id === entregaId);
   if (!en || !en.cobraEnvio || !D.envio) return 0;
   if (D.envio.gratisDesde && productos >= D.envio.gratisDesde) return 0;
@@ -100,16 +102,16 @@ function armar(D, body) {
   });
   const subtotal = lineas.reduce((n, i) => n + precioLinea(D, i) * i.qty, 0);
   // Premio del calendario: solo si ese día ya llegó y no han vencido
-  let dia = parseInt(body.premio, 10) || 0, desc = 0, nota = "", codigo = "";
+  let dia = parseInt(body.premio, 10) || 0, desc = 0, nota = "", codigo = "", envioGratis = false;
   if (dia) {
     const A = D.adviento, hoy = hoyMexico();
     const abierto = A.anio && hoy >= `${A.anio}-12-${String(dia).padStart(2, "0")}` && (!A.vigencia || hoy <= A.vigencia);
     const r = abierto ? premio(D, lineas, dia) : null;
-    if (r && !r.falta) { desc = r.desc; nota = r.nota; codigo = r.pr.codigo; } else dia = 0;
+    if (r && !r.falta) { desc = r.desc; nota = r.nota; codigo = r.pr.codigo; envioGratis = !!r.envioGratis; } else dia = 0;
   }
   const productos = subtotal - desc;
   const entrega = String(body.entrega || "envio");
-  const costoEnvio = envio(D, entrega, productos);
+  const costoEnvio = envio(D, entrega, productos, envioGratis);
   const total = productos + costoEnvio;
   const folio = firma(lineas, dia, total);
   // Datos del cliente
@@ -169,7 +171,7 @@ export default {
         if (env.PEDIDOS) {
           const pedido = {
             folio: o.folio, creado: new Date().toISOString(), estado: "esperando pago", total: o.total,
-            productos: resumen, premio: o.codigo ? `${o.codigo}${o.desc ? ` (−${money(o.desc)})` : ""}${o.nota ? ` · ${o.nota}` : ""}` : "",
+            productos: resumen, premio: o.codigo ? `${o.codigo}${o.desc ? ` (−${money(o.desc)})` : ""}${o.nota ? ` · ${o.nota}` : ""}${envioGratis ? " · envío gratis" : ""}` : "",
             envio: o.costoEnvio, cliente: o.cliente,
           };
           await env.PEDIDOS.put(`pedido:${o.folio}`, JSON.stringify(pedido), { expirationTtl: 60 * 60 * 24 * 120 });

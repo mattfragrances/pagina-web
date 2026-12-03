@@ -41,6 +41,7 @@
       r.desc = Math.floor(s * pr.valor);
     } else if (pr.tipo === "regalo") r.nota = `De regalo: ${pr.regalo}`;
     else if (pr.tipo === "combo") { r.desc = Math.floor(base * pr.valor); r.nota = `De regalo: ${pr.regalo}`; }
+    else if (pr.tipo === "envio") r.envioGratis = true;
     else if (pr.tipo === "upgrade") {
       const c = sueltos.find((i) => i.size === "3" && precioLinea(i) <= pr.max3);
       if (c) r.nota = `Sube gratis a 5 ml: ${byId[c.id].marca} ${byId[c.id].nombre}`;
@@ -50,7 +51,8 @@
   }
 
   // Envío: costo fijo si la forma de entrega lo cobra; gratis desde cierto monto en productos
-  function envio(entregaId, productos) {
+  function envio(entregaId, productos, envioGratis) {
+    if (envioGratis) return 0;
     const en = (CFG.entrega || []).find((x) => x.id === entregaId);
     if (!en || !en.cobraEnvio || !CFG.envio) return 0;
     if (CFG.envio.gratisDesde && productos >= CFG.envio.gratisDesde) return 0;

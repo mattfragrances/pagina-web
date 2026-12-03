@@ -1501,6 +1501,69 @@
     }
 
     const aModal = $("#aModal"), aBody = $("#aBody");
+    // Escenario del regalo: se acerca, espera a que lo toques, tiembla, explota en confeti y aparece el premio
+    function regaloAnimado(d, listo) {
+      const info = cfg.dias[d - 1];
+      const esPremio = !!info.premio;
+      const st = document.createElement("div");
+      st.className = "gstage";
+      st.setAttribute("role", "dialog");
+      st.setAttribute("aria-label", `Regalo del día ${d}`);
+      st.innerHTML = `
+        <div class="gs-rays"></div>
+        <div class="gs-glow"></div>
+        <div class="gs-sparks">${Array.from({ length: 14 }, (_, k) => `<i style="--a:${k * 26}deg;--d:${(k % 5) * 0.35}s;--r:${110 + (k % 4) * 26}px"></i>`).join("")}</div>
+        <p class="gs-day"><span class="hand">día</span> ${d}</p>
+        <button class="gs-gift" type="button" aria-label="Abrir el regalo">
+          <span class="gs-shadow"></span>
+          <span class="gs-box"><i class="gs-rib"></i></span>
+          <span class="gs-lid"><i class="gs-rib"></i><i class="gs-bow"></i></span>
+        </button>
+        <p class="gs-hint">${esPremio ? "Hay un premio adentro…" : "¿Qué habrá adentro?"} <b>Toca para abrir ✨</b></p>
+        <button class="gs-skip" type="button">Saltar</button>
+        <div class="gs-flash"></div>`;
+      document.body.appendChild(st);
+      document.body.classList.add("modal-open");
+      requestAnimationFrame(() => st.classList.add("in"));
+      const gift = $(".gs-gift", st);
+      let abierto = false;
+      const auto = setTimeout(() => abrir(), 6500);
+      function confeti() {
+        const r = gift.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.35;
+        const colores = ["#e2b866", "#f6e2b8", "#c0392b", "#2f8a4a", "#ffffff", "#e3925a"];
+        for (let k = 0; k < 70; k++) {
+          const c = document.createElement("i");
+          c.className = "gs-conf";
+          c.style.background = colores[k % colores.length];
+          c.style.left = cx + "px"; c.style.top = cy + "px";
+          if (k % 3 === 0) c.style.borderRadius = "50%";
+          st.appendChild(c);
+          const ang = Math.random() * Math.PI * 2, vel = 160 + Math.random() * 320;
+          const dx = Math.cos(ang) * vel, dy = Math.sin(ang) * vel - 180;
+          c.animate([
+            { transform: "translate(-50%,-50%) rotate(0) scale(1)", opacity: 1 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${Math.random() * 720}deg) scale(1)`, opacity: 1, offset: 0.55 },
+            { transform: `translate(calc(-50% + ${dx * 1.15}px), calc(-50% + ${dy + 360}px)) rotate(${Math.random() * 1080}deg) scale(.7)`, opacity: 0 },
+          ], { duration: 1500 + Math.random() * 700, easing: "cubic-bezier(.15,.7,.4,1)", fill: "forwards" });
+        }
+      }
+      function abrir() {
+        if (abierto) return;
+        abierto = true;
+        clearTimeout(auto);
+        st.classList.add("shaking");
+        setTimeout(() => {
+          st.classList.remove("shaking");
+          st.classList.add("burst");
+          confeti();
+        }, 1100);
+        setTimeout(() => { st.classList.add("out"); listo(); }, 2000);
+        setTimeout(() => st.remove(), 2700);
+      }
+      gift.addEventListener("click", abrir);
+      $(".gs-skip", st).addEventListener("click", () => { clearTimeout(auto); abierto = true; st.remove(); listo(); });
+    }
+
     function mostrar(d, nuevo) {
       const info = cfg.dias[d - 1];
       const pr = info.premio;
@@ -1532,16 +1595,10 @@
           ${p ? `<button class="btn" data-a-view="${p.id}">Ver perfume</button>${p.decant ? `<button class="btn btn-line" data-a-add="${p.id}">Agregar 5 ml · ${money(p.decant["5"])}</button>` : ""}` : ""}
           ${info.link ? `<a class="btn${p ? " btn-line" : ""}" href="${info.link}" data-aclose>${info.boton || "Ver"}</a>` : ""}
         </div></div>`;
-      const conRegalo = nuevo && !reduceMotion;
-      aBody.classList.toggle("is-gifting", conRegalo);
-      aBody.classList.remove("revealed");
-      if (conRegalo) {
-        aBody.insertAdjacentHTML("afterbegin", `<div class="gift3d" aria-hidden="true"><div class="g-burst"></div><div class="g-wrap"><div class="g-box"></div><div class="g-lid"><i class="g-bow"></i></div></div></div>`);
-        setTimeout(() => { aBody.classList.remove("is-gifting"); aBody.classList.add("revealed"); sparkle($(".a-day", aBody)); }, 1750);
-        setTimeout(() => { const g = $(".gift3d", aBody); if (g) g.remove(); }, 2300);
-      }
+      aBody.classList.remove("is-gifting");
+      aBody.classList.toggle("revealed", !!nuevo && !reduceMotion);
       openModalEl(aModal);
-      if (!conRegalo) sparkle($(".a-day", aBody));
+      sparkle($(".a-day", aBody));
     }
     const onDoor = (e) => {
       const door = e.target.closest(".door");
@@ -1556,7 +1613,8 @@
         abiertos.add(d); guardar();
         $$(`.door[data-day="${d}"]`).forEach((x) => { x.classList.add("open"); x.classList.remove("today"); $(".door-front small", x).textContent = "abierta"; });
         $$(`.door[data-day="${d}"]`).forEach((x) => x.classList.add("opening"));
-        setTimeout(() => mostrar(d, true), reduceMotion ? 0 : 750);
+        if (reduceMotion) mostrar(d, false);
+        else setTimeout(() => regaloAnimado(d, () => mostrar(d, true)), 450);
       } else mostrar(d);
     };
     $$(".advent-grid").forEach((g) => g.addEventListener("click", onDoor));
@@ -1861,7 +1919,7 @@
     const prem = calcPremio(rows);
     const vale = prem && !prem.falta;
     const productos = subtotal - (vale ? prem.desc : 0);
-    const envioCosto = cart.length ? window.PEDIDO.envio(CO.entrega, productos) : 0;
+    const envioCosto = cart.length ? window.PEDIDO.envio(CO.entrega, productos, !!(vale && prem.envioGratis)) : 0;
     const total = productos + envioCosto;
     lastPremio = vale ? prem : null;
     renderEnvio(productos, envioCosto);
@@ -1987,7 +2045,7 @@
     if (!cart.length || !en || !en.cobraEnvio || !E) { box.innerHTML = ""; return; }
     const faltan = E.gratisDesde ? E.gratisDesde - productos : 0;
     box.innerHTML = `<div class="env-row"><span>Envío a todo México</span><b>${costo ? money(costo) : "¡Gratis!"}</b></div>
-      ${faltan > 0 ? `<p class="env-hint">Te faltan <b>${money(faltan)}</b> para envío gratis 🚚</p><div class="env-bar"><i style="width:${Math.min(100, (productos / E.gratisDesde) * 100)}%"></i></div>` : E.gratisDesde ? `<p class="env-hint ok">Tu envío es gratis 🎉</p>` : ""}`;
+      ${!costo ? `<p class="env-hint ok">${productos < (E.gratisDesde || 0) ? "Envío gratis con tu premio del calendario 🎁" : "Tu envío es gratis 🎉"}</p>` : faltan > 0 ? `<p class="env-hint">Te faltan <b>${money(faltan)}</b> para envío gratis 🚚</p><div class="env-bar"><i style="width:${Math.min(100, (productos / E.gratisDesde) * 100)}%"></i></div>` : E.gratisDesde ? `<p class="env-hint ok">Tu envío es gratis 🎉</p>` : ""}`;
   }
   const pagosVisibles = () => PAGOS.filter((x) => !x.soloEn || x.soloEn === CO.entrega);
   const escA = (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
