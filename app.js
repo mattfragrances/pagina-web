@@ -29,6 +29,18 @@
   const badge = (p) => bestRank[p.id] ? `<span class="sticker top">#${bestRank[p.id]}<small>Top</small></span>`
     : NEW.has(p.id) ? '<span class="sticker">Nuevo</span>' : `<span class="gender">${GENEROS[p.genero]}</span>`;
   const KIT_DESC = PROMOS.descuentoKit || 0;
+  // Favoritos y reseñas de Matt
+  const MATT = PROMOS.matt || {};
+  const MATT_OP = Object.fromEntries((MATT.favoritos || []).filter((f) => byId[f.id]).map((f) => [f.id, f.opinion]));
+  const TT_URL = MATT.tiktok ? `https://www.tiktok.com/@${MATT.tiktok.replace(/^@/, "")}` : "";
+  const mattTag = (p) => (MATT_OP[p.id] ? '<span class="matt-tag"><img src="img/matt/avatar.webp" alt="" width="18" height="18">Favorito de Matt</span>' : "");
+  function opinionMatt(p) {
+    if (!MATT_OP[p.id]) return "";
+    return `<div class="pm-matt">
+      <img src="img/matt/avatar.webp" alt="Matt" width="44" height="44">
+      <div><b>La opinión de Matt</b><p>“${MATT_OP[p.id]}”</p>${TT_URL ? `<a href="${TT_URL}" target="_blank" rel="noopener">Más reseñas en mi TikTok →</a>` : ""}</div>
+    </div>`;
+  }
   let advRoute = null; // abre/cierra la página del calendario (se define en la sección del calendario)
 
   /* ================= Premios del calendario de adviento ================= */
@@ -264,7 +276,7 @@
       const sold = agotado(p);
       return `<article class="card card-decant reveal${sold ? " is-sold" : ""}" style="${style};--tilt:${tilt(p.id)}deg" data-id="${p.id}" data-mode="decant">
         <div class="visual">
-          <span class="kind">Decant</span>
+          <span class="kind">Decant</span>${mattTag(p)}
           ${favBtn(p)}${cmpBtn(p)}<span class="glare"></span>
           ${badge(p)}
           ${bottleSVG(p)}
@@ -865,6 +877,7 @@
         <div class="pm-chips">
           <span class="chip-s">${GENEROS[p.genero]}</span>${famTag(p)}<span class="chip-s">${TIPOS[p.tipo]}</span><span class="chip-s">Botella de ${p.ml} ml</span>
         </div>
+        ${opinionMatt(p)}
         ${stockBlock(p)}
         ${duraBar(p)}
         ${piramide(p)}
@@ -1683,6 +1696,20 @@
     const t = $(".ftab.active"), ink = $("#ftabInk");
     if (t && ink) { ink.style.width = t.offsetWidth + "px"; ink.style.transform = `translateX(${t.offsetLeft}px)`; }
   }
+  // Fila "Los favoritos de Matt"
+  (() => {
+    const row = $("#mattRow");
+    const favs = (MATT.favoritos || []).map((f) => byId[f.id]).filter((p) => p && p.decant);
+    if (!row || !favs.length) { const s = $("#favoritos-matt"); if (s) s.hidden = true; return; }
+    row.innerHTML = favs.map((p, i) => cardHTML(p, "decant", i)).join("");
+    observe(row);
+  })();
+  if (MATT.tiktok) {
+    const h = "@" + MATT.tiktok.replace(/^@/, "");
+    if ($("#mattTikTok")) $("#mattTikTok").href = TT_URL;
+    if ($("#mattHandle")) $("#mattHandle").textContent = h;
+  }
+
   function renderTab(t, animate) {
     featTab = t;
     $$(".ftab").forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on)); });

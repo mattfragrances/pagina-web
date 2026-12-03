@@ -106,6 +106,24 @@ window.PROMOS = {
     ],
   },
 
+  // ====== MATT ======
+  // Tu TikTok y tus favoritos con tu reseña corta (salen con la etiqueta "Favorito de Matt").
+  matt: {
+    tiktok: "matt_fragrances",
+    favoritos: [
+      { id: "giorgio-armani-power-of-you", opinion: "Maracuyá con vainilla: dulce pero fresquito. De esos que hacen que te pregunten qué perfume traes." },
+      { id: "rasasi-hawas-sapphire", opinion: "Grosella y guayaba súper jugosas. Fresco, juvenil y aguanta bien todo el día de escuela." },
+      { id: "maison-margiela-replica-bubble-bath", opinion: "Literal huele a recién bañado: jabón, coco y almizcle. Para cuando solo quieres oler limpio." },
+      { id: "louis-vuitton-pacific-chill", opinion: "Como limonada con menta y fruta. De mis frescos favoritos, perfecto para el calor." },
+      { id: "rayhaan-pacific-aloha", opinion: "Sandía y melón con coco: vacaciones en la playa en un spray. Si te gusta Wavechild, este te va a encantar." },
+      { id: "rayhaan-aquatica", opinion: "Lima con leche de coco y un toque de ron, tipo piña colada fresquita. Barato y súper agradable." },
+      { id: "jean-paul-gaultier-le-beau-paradise-garden", opinion: "Higo con agua de coco. Verde, fresco y diferente: huele caro sin ser pesado." },
+      { id: "afnan-9am-dive", opinion: "Limpio y fresco, el que nunca falla para diario. Y a muy buen precio." },
+      { id: "lattafa-khamrah", opinion: "Canela, dátiles y vainilla. Dulce, calientito y dura muchísimo: ideal para diciembre." },
+      { id: "gulf-orchid-mango-ice", opinion: "Mango helado con un toque de caramelo. Frutal, divertido y le gusta a casi todos." },
+    ],
+  },
+
   // Recién llegados: ids de catalogo.js (salen con la etiqueta "Nuevo")
   nuevos: [
     "rasasi-hawas-atlantis", "jean-paul-gaultier-le-beau-le-parfum", "carolina-herrera-bad-boy-cobalt-elixir",
