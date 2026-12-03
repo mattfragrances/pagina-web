@@ -1902,7 +1902,7 @@
     const send = $("#sendOrder");
     const phone = (CFG.whatsapp || "").replace(/\D/g, "");
     renderCheckout();
-    // Para que se lo regalen: lista con total, datos para transferir y link de la tienda
+    // Para que se lo regalen: lista corta con total y link de la tienda
     const gift = $("#shareGift");
     if (gift) {
       const ocultar = !cart.length || toQuote > 0;
@@ -1913,29 +1913,15 @@
           const que = i.k === "k" ? `${i.name} (${i.items.map(([id, s]) => `${byId[id].nombre} ${s} ml`).join(" + ")})` : `${p.marca} ${p.nombre}${i.k === "d" ? ` (${i.size} ml)` : ""}`;
           return `• ${i.qty > 1 ? i.qty + " × " : ""}${que} — ${money(f.price * i.qty)}`;
         });
-        const P = CFG.pago || {};
-        const fol = window.PEDIDO.firma(cart, vale ? prem.d : 0, total);
         const tienda = location.origin + location.pathname;
-        const clabe = P.clabe ? String(P.clabe).replace(/(\d{4})(\d{4})(\d{4})(\d{6})/, "$1 $2 $3 $4") : "";
         const txt = [
-          "¡Hola! 👋 Te escribo por un asunto de suma importancia 🎁",
+          "Hola 👀 dejo esto por aquí… por si algún día no sabes qué regalarme 🎁",
           "",
-          "Encontré los perfumes que quiero y, casualmente, tú eres la persona perfecta para regalármelos 😇",
-          "",
-          "📝 Mi lista:",
           ...lst,
-          vale && prem.desc ? `🎁 Descuento ${prem.pr.codigo}: −${money(prem.desc)}` : null,
-          `🚚 Envío: ${envioCosto ? money(envioCosto) : "¡gratis!"}`,
-          `💰 Total: ${money(total)}`,
+          `💰 Total: ${money(total)}${envioCosto ? " (ya con envío)" : " (envío gratis)"}`,
           "",
-          "Son decants de Matt Fragstore: porciones de perfumes de marca en atomizador, para probarlos sin comprar la botella completa.",
-          "",
-          ...(clabe ? ["💳 Pagar es facilísimo, por transferencia:", `CLABE: ${clabe}`, `A nombre de: ${P.titular || ""}${P.banco ? ` (${P.banco})` : ""}`, `Concepto: ${fol}`, ""] : []),
-          "📦 Llega a la casa con número de rastreo.",
-          `👀 Aquí puedes ver todo: ${tienda}`,
-          "",
-          "Prometo oler increíble y portarme bien (por lo menos hasta Navidad) 🎄✨",
-        ].filter((x) => x !== null).join("\n");
+          `Aquí está todo: ${tienda}`,
+        ].join("\n");
         gift.href = `https://wa.me/?text=${encodeURIComponent(txt)}`;
       }
     }
