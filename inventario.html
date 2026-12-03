@@ -156,6 +156,16 @@
       <table><thead><tr><th>Perfume</th><th>Botella</th><th>Quedan (ml)</th><th>Nivel</th><th>Estado</th><th>Alcanza (5 ml)</th><th>Ritmo</th></tr></thead><tbody id="tbody"></tbody></table>
     </section>
 
+    <section class="box" id="boxRespaldo">
+      <h2>💾 Respaldo de tu inventario</h2>
+      <p class="muted" style="margin:0 0 8px">Tus ml se guardan en este navegador. Si cambias de celular, de navegador, usas incógnito o el navegador borra datos, se pierden. Copia tu respaldo seguido y guárdalo (o mándaselo a Claude para dejarlo fijo en la página).</p>
+      <div class="row"><button class="small" id="btnBackup">Copiar respaldo</button><span class="muted" id="backupInfo"></span></div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Restaurar un respaldo</summary>
+        <textarea id="restoreTxt" placeholder="Pega aquí tu respaldo (empieza con MFINV:)" style="margin-top:8px"></textarea>
+        <div class="row" style="margin-top:8px"><button class="small" id="btnRestore">Restaurar</button></div>
+      </details>
+    </section>
+
     <section class="box">
       <h2>Últimos movimientos</h2>
       <ul class="log" id="log"></ul>
@@ -294,6 +304,27 @@
       const txt = `Inventario ${new Date().toLocaleDateString("es-MX")}\n` + (lines.join("\n") || "Sin datos");
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Resumen copiado"), () => prompt("Copia el resumen:", txt));
     });
+    // ---- Respaldo ----
+    const conDato = () => Object.values(db.ml).filter((v) => v != null && v !== "").length;
+    const infoRespaldo = () => { let t = ""; try { t = localStorage.getItem("mf-inv-respaldo") || ""; } catch {} $("#backupInfo").textContent = `${conDato()} perfumes con ml${t ? ` · último respaldo: ${new Date(+t).toLocaleString("es-MX")}` : " · aún sin respaldo"}`; };
+    $("#btnBackup").addEventListener("click", () => {
+      const txt = "MFINV:" + btoa(unescape(encodeURIComponent(JSON.stringify({ ml: db.ml, ventas: db.ventas.slice(-300), log: db.log.slice(0, 30), fecha: Date.now() }))));
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Respaldo copiado: pégalo en tus notas o mándalo"), () => prompt("Copia tu respaldo:", txt));
+      try { localStorage.setItem("mf-inv-respaldo", String(Date.now())); } catch {}
+      infoRespaldo();
+    });
+    $("#btnRestore").addEventListener("click", () => {
+      const t = $("#restoreTxt").value.trim();
+      try {
+        if (!t.startsWith("MFINV:")) throw 0;
+        const d = JSON.parse(decodeURIComponent(escape(atob(t.slice(6)))));
+        if (!d.ml) throw 0;
+        if (!confirm(`¿Restaurar respaldo del ${new Date(d.fecha).toLocaleString("es-MX")}? Reemplaza lo que hay ahora en este dispositivo.`)) return;
+        db = { ml: { ...(window.STOCK && window.STOCK.ml), ...d.ml }, ventas: d.ventas || [], log: d.log || [] };
+        save(); render(); infoRespaldo(); $("#restoreTxt").value = ""; toast("Inventario restaurado");
+      } catch { alert("Ese texto no es un respaldo válido."); }
+    });
+    infoRespaldo();
     $("#btnReset").addEventListener("click", () => {
       if (!confirm("¿Borrar lo guardado en este dispositivo y volver a los datos de stock.js?")) return;
       db = { ml: { ...(window.STOCK && window.STOCK.ml) }, ventas: [], log: [] };
