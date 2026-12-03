@@ -2,7 +2,7 @@
 // OJO: los valores de abajo son de EJEMPLO. Confírmalos antes de publicar.
 window.PROMOS = {
   // Barra delgada arriba de toda la página ("" para ocultarla)
-  barra: "Navidad: kits de decants con 10% de descuento hasta el 24 de diciembre",
+  barra: "Envíos a todo México 🇲🇽 · Decants desde $60 · Envío gratis desde $499 esta semana",
 
   // Sección navideña con cuenta regresiva
   navidad: {

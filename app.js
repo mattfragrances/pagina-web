@@ -1864,6 +1864,24 @@
     const send = $("#sendOrder");
     const phone = (CFG.whatsapp || "").replace(/\D/g, "");
     renderCheckout();
+    // Para que se lo regalen: lista con total, datos para transferir y link de la tienda
+    const gift = $("#shareGift");
+    if (gift) {
+      gift.hidden = !cart.length || toQuote > 0;
+      $("#shareNota").hidden = gift.hidden;
+      if (!gift.hidden) {
+        const lst = rows.map(({ i, f }) => {
+          const p = byId[i.id];
+          const que = i.k === "k" ? `${i.name} (${i.items.map(([id, s]) => `${byId[id].nombre} ${s} ml`).join(" + ")})` : `${p.marca} ${p.nombre}${i.k === "d" ? ` (${i.size} ml)` : ""}`;
+          return `• ${i.qty > 1 ? i.qty + " × " : ""}${que} — ${money(f.price * i.qty)}`;
+        });
+        const P = CFG.pago || {};
+        const fol = window.PEDIDO.firma(cart, vale ? prem.d : 0, total);
+        const tienda = location.origin + location.pathname;
+        const txt = `¡Hola! 🎁 Esto es lo que me gustaría de Matt Fragstore:\n\n${lst.join("\n")}${vale && prem.desc ? `\n🎁 Descuento ${prem.pr.codigo}: −${money(prem.desc)}` : ""}\n🚚 Envío: ${envioCosto ? money(envioCosto) : "gratis"}\n💰 Total: ${money(total)}\n\n${P.clabe ? `Se paga por transferencia:\nCLABE: ${String(P.clabe).replace(/(\d{4})(\d{4})(\d{4})(\d{6})/, "$1 $2 $3 $4")}${P.titular ? `\nA nombre de: ${P.titular}` : ""}${P.banco ? ` (${P.banco})` : ""}\nConcepto: ${fol}\n\n` : ""}Envían a todo México con número de rastreo 📦\nAquí ves los perfumes: ${tienda}`;
+        gift.href = `https://wa.me/?text=${encodeURIComponent(txt)}`;
+      }
+    }
     const falta = cart.length ? faltaDatos() : "";
     $("#coFalta").textContent = falta;
     $("#coFalta").hidden = !falta;

@@ -8,7 +8,7 @@ window.CONFIG = {
   entregas: "Envíos a todo México",
 
   // Costo de envío fijo a todo México y monto (en productos) desde el que el envío es gratis.
-  envio: { costo: 99, gratisDesde: 799 },
+  envio: { costo: 99, gratisDesde: 499 },
 
   // Formas de entrega. cobraEnvio: se suma el costo de envío. pideDireccion: pide su dirección.
   entrega: [
