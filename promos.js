@@ -113,7 +113,7 @@ window.PROMOS = {
     favoritos: [
       { id: "giorgio-armani-power-of-you", opinion: "Maracuyá con vainilla: dulce pero fresquito. De esos que hacen que te pregunten qué perfume traes." },
       { id: "rasasi-hawas-sapphire", opinion: "Grosella y guayaba súper jugosas. Fresco, juvenil y aguanta bien todo el día de escuela." },
-      { id: "maison-margiela-replica-bubble-bath", opinion: "Literal huele a recién bañado: jabón, coco y almizcle. Para cuando solo quieres oler limpio." },
+      { id: "maison-margiela-replica-bubble-bath", opinion: "Literal huele a recién bañado: jabón y almizcle limpio. Para cuando solo quieres oler limpio y suavecito." },
       { id: "louis-vuitton-pacific-chill", opinion: "Como limonada con menta y fruta. De mis frescos favoritos, perfecto para el calor." },
       { id: "rayhaan-pacific-aloha", opinion: "Sandía y melón con coco: vacaciones en la playa en un spray. Si te gusta Wavechild, este te va a encantar." },
       { id: "rayhaan-aquatica", opinion: "Lima con leche de coco y un toque de ron, tipo piña colada fresquita. Barato y súper agradable." },
