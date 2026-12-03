@@ -1628,12 +1628,22 @@
   if (PROMOS.barra) {
     let closed = false;
     try { closed = sessionStorage.getItem("mf-bar") === PROMOS.barra; } catch {}
+    const bar = $("#promoBar");
+    // La barra se queda pegada arriba junto con el menú (no desaparece al deslizar)
+    const medirBarra = () => document.documentElement.style.setProperty("--pb-h", bar.hidden ? "0px" : bar.offsetHeight + "px");
+    const textoBarra = () => {
+      const corta = PROMOS.barraCorta && matchMedia("(max-width: 760px)").matches;
+      $("#promoText").textContent = corta ? PROMOS.barraCorta : PROMOS.barra;
+      medirBarra();
+    };
     if (!closed) {
-      $("#promoText").textContent = PROMOS.barra;
-      $("#promoBar").hidden = false;
+      bar.hidden = false;
+      textoBarra();
+      addEventListener("resize", textoBarra);
     }
     $("#promoClose").addEventListener("click", () => {
-      $("#promoBar").hidden = true;
+      bar.hidden = true;
+      medirBarra();
       try { sessionStorage.setItem("mf-bar", PROMOS.barra); } catch {}
     });
   }
@@ -1867,9 +1877,9 @@
     // Para que se lo regalen: lista con total, datos para transferir y link de la tienda
     const gift = $("#shareGift");
     if (gift) {
-      gift.hidden = !cart.length || toQuote > 0;
-      $("#shareNota").hidden = gift.hidden;
-      if (!gift.hidden) {
+      const ocultar = !cart.length || toQuote > 0;
+      $("#regaloCard").hidden = ocultar;
+      if (!ocultar) {
         const lst = rows.map(({ i, f }) => {
           const p = byId[i.id];
           const que = i.k === "k" ? `${i.name} (${i.items.map(([id, s]) => `${byId[id].nombre} ${s} ml`).join(" + ")})` : `${p.marca} ${p.nombre}${i.k === "d" ? ` (${i.size} ml)` : ""}`;
@@ -1878,7 +1888,26 @@
         const P = CFG.pago || {};
         const fol = window.PEDIDO.firma(cart, vale ? prem.d : 0, total);
         const tienda = location.origin + location.pathname;
-        const txt = `¡Hola! 🎁 Esto es lo que me gustaría de Matt Fragstore:\n\n${lst.join("\n")}${vale && prem.desc ? `\n🎁 Descuento ${prem.pr.codigo}: −${money(prem.desc)}` : ""}\n🚚 Envío: ${envioCosto ? money(envioCosto) : "gratis"}\n💰 Total: ${money(total)}\n\n${P.clabe ? `Se paga por transferencia:\nCLABE: ${String(P.clabe).replace(/(\d{4})(\d{4})(\d{4})(\d{6})/, "$1 $2 $3 $4")}${P.titular ? `\nA nombre de: ${P.titular}` : ""}${P.banco ? ` (${P.banco})` : ""}\nConcepto: ${fol}\n\n` : ""}Envían a todo México con número de rastreo 📦\nAquí ves los perfumes: ${tienda}`;
+        const clabe = P.clabe ? String(P.clabe).replace(/(\d{4})(\d{4})(\d{4})(\d{6})/, "$1 $2 $3 $4") : "";
+        const txt = [
+          "¡Hola! 👋 Te escribo por un asunto de suma importancia 🎁",
+          "",
+          "Encontré los perfumes que quiero y, casualmente, tú eres la persona perfecta para regalármelos 😇",
+          "",
+          "📝 Mi lista:",
+          ...lst,
+          vale && prem.desc ? `🎁 Descuento ${prem.pr.codigo}: −${money(prem.desc)}` : null,
+          `🚚 Envío: ${envioCosto ? money(envioCosto) : "¡gratis!"}`,
+          `💰 Total: ${money(total)}`,
+          "",
+          "Son decants de Matt Fragstore: porciones de perfumes de marca en atomizador, para probarlos sin comprar la botella completa.",
+          "",
+          ...(clabe ? ["💳 Pagar es facilísimo, por transferencia:", `CLABE: ${clabe}`, `A nombre de: ${P.titular || ""}${P.banco ? ` (${P.banco})` : ""}`, `Concepto: ${fol}`, ""] : []),
+          "📦 Llega a la casa con número de rastreo.",
+          `👀 Aquí puedes ver todo: ${tienda}`,
+          "",
+          "Prometo oler increíble y portarme bien (por lo menos hasta Navidad) 🎄✨",
+        ].filter((x) => x !== null).join("\n");
         gift.href = `https://wa.me/?text=${encodeURIComponent(txt)}`;
       }
     }

@@ -3,6 +3,8 @@
 window.PROMOS = {
   // Barra delgada arriba de toda la página ("" para ocultarla)
   barra: "Envíos a todo México 🇲🇽 · Decants desde $60 · Envío gratis desde $499 esta semana",
+  // Versión corta de la barra para celular (si está vacía, usa la de arriba)
+  barraCorta: "🇲🇽 Envíos a todo México · Gratis desde $499",
 
   // Sección navideña con cuenta regresiva
   navidad: {
