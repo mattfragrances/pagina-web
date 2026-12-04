@@ -1751,7 +1751,7 @@
       return true;
     };
     if (xcd && tick()) setInterval(tick, 1000);
-    // Easter egg: el reloj cambia toda la página a "modo Nochebuena" (verde pino y dorado)
+    // Easter egg: el reloj activa el "modo Nochebuena" (moños de regalo y acentos rojos)
     const MSG0 = "Faltan para Navidad", HINT0 = "Aquí hay algo escondido… tócalo";
     function nochebuena(on, desde) {
       const root = document.documentElement;
@@ -1767,17 +1767,13 @@
           $("#nbOff").addEventListener("click", (ev) => nochebuena(false, ev.currentTarget));
         } else if (!on && pill) pill.remove();
       };
-      if (reduceMotion || !document.startViewTransition) return aplicar();
-      const r = (desde || xcd).getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const rad = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
-      root.classList.add("nb-wipe");
-      const t = document.startViewTransition(aplicar);
-      t.ready.then(() => {
-        root.animate({ clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${rad}px at ${cx}px ${cy}px)`] },
-          { duration: 900, easing: "cubic-bezier(.6,0,.2,1)", pseudoElement: "::view-transition-new(root)" });
-      }).catch(() => {});
-      t.finished.finally(() => root.classList.remove("nb-wipe"));
+      aplicar();
+      if (reduceMotion || desde === false) return;
+      // destello dorado que barre la pantalla
+      const sw = document.createElement("div");
+      sw.className = "nb-sweep" + (on ? "" : " off");
+      document.body.appendChild(sw);
+      sw.addEventListener("animationend", () => sw.remove());
     }
     if (xcd) xcd.addEventListener("click", () => {
       const on = !document.documentElement.classList.contains("nochebuena");
