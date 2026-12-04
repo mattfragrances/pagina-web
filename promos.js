@@ -31,10 +31,10 @@ window.PROMOS = {
       items: [["lattafa-ramz", "3"], ["emper-stallion-53", "3"], ["lattafa-fakhar-black", "3"]] },
   ],
 
-  // Perfumes del carrusel de la portada (distintos a los más vendidos)
+  // Carrusel de la portada: "Favoritos de Matt"
   portada: [
-    "parfums-de-marly-layton", "armaf-odyssey-mandarin-sky", "afnan-9am-dive",
-    "khadlaj-island-dreams", "french-avenue-liquid-brun", "jean-paul-gaultier-le-beau-paradise-garden",
+    "rayhaan-cedrus-blanc", "rasasi-hawas-luceo", "afnan-9pm-night-out",
+    "lattafa-asad-bourbon", "lattafa-opulent-dubai",
   ],
 
   // Más vendidos, en orden (#1, #2, ...)
