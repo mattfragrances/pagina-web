@@ -39,8 +39,9 @@ window.PROMOS = {
 
   // Más vendidos, en orden (#1, #2, ...)
   masVendidos: [
-    "lattafa-khamrah", "dior-sauvage-eau-de-parfum", "jean-paul-gaultier-le-male-elixir", "versace-eros-edt",
-    "armaf-club-de-nuit-intense-man", "afnan-9pm", "lattafa-asad", "rabanne-invictus-elixir",
+    "rayhaan-aquatica", "jean-paul-gaultier-le-beau-le-parfum", "rasasi-hawas-ice", "rasasi-hawas-verde",
+    "afnan-9pm-night-out", "afnan-9pm", "french-avenue-vulcan-feu", "french-avenue-liquid-brun",
+    "armaf-club-de-nuit-intense-man", "armaf-club-de-nuit-sillage", "xerjoff-erba-pura",
   ],
 
   // ====== CALENDARIO DE ADVIENTO ======
@@ -122,8 +123,10 @@ window.PROMOS = {
 
   // Recién llegados: ids de catalogo.js (salen con la etiqueta "Nuevo")
   nuevos: [
-    "rasasi-hawas-atlantis", "jean-paul-gaultier-le-beau-le-parfum", "carolina-herrera-bad-boy-cobalt-elixir",
-    "valentino-uomo-born-in-roma-purple-melancholia", "lattafa-asad-elixir", "gulf-orchid-mango-ice",
-    "mast-rome-uomo", "rasasi-hawas-verde", "lattafa-opulent-dubai", "azzaro-the-most-wanted-edp-intense",
+    "mast-rome-uomo", "french-avenue-royal-blend", "giorgio-armani-power-of-you", "rasasi-hawas-atlantis",
+    "mast-rome-my-spirit", "gulf-orchid-sweet-heaven", "valentino-uomo-born-in-roma-purple-melancholia", "rasasi-hawas-la-mer",
+    "mast-rome-imagine", "azzaro-the-most-wanted-edp-intense", "rasasi-hawas-chrome", "rayhaan-nava-sol",
+    "mast-rome-uomo-intense", "ahmed-al-maghribi-kaaf", "dumont-nitro-white-intensely", "rayhaan-cedrus-blanc",
+    "mast-rome-fantasmagory", "mast-rome-ivory", "mast-rome-lucky", "mast-rome-elixir",
   ],
 };
