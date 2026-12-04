@@ -1751,44 +1751,52 @@
       return true;
     };
     if (xcd && tick()) setInterval(tick, 1000);
-    // Easter egg: el reloj activa el "modo Nochebuena" (moños de regalo y acentos rojos)
-    const MSG0 = "Faltan para Navidad", HINT0 = "Aquí hay algo escondido… tócalo";
-    function nochebuena(on, desde) {
-      const root = document.documentElement;
-      const aplicar = () => {
-        root.classList.toggle("nochebuena", on);
-        xcd.classList.toggle("on", on);
-        xcd.setAttribute("aria-pressed", String(on));
-        $("#xcdMsg").textContent = on ? "Modo Nochebuena" : MSG0;
-        $("#xcdHint").textContent = on ? "Tócalo otra vez para volver" : HINT0;
-        // guirnalda colgando del encabezado (la misma de la sección de Navidad)
-        const top = $(".topbar"), src = $("#navidad .garland");
-        let gar = $(".nb-garland");
-        if (on && !gar && top && src) {
-          gar = src.cloneNode(true);
-          gar.removeAttribute("class"); gar.classList.add("nb-garland");
-          gar.setAttribute("preserveAspectRatio", "xMidYMin slice");
-          $$("[id]", gar).forEach((n) => n.removeAttribute("id"));
-          top.appendChild(gar);
-        } else if (!on && gar) gar.remove();
-        let pill = $("#nbOff");
-        if (on && !pill) {
-          document.body.insertAdjacentHTML("beforeend", '<button class="nb-off" id="nbOff" type="button"><span class="nb-dot"></span>Modo Nochebuena · <u>salir</u></button>');
-          $("#nbOff").addEventListener("click", (ev) => nochebuena(false, ev.currentTarget));
-        } else if (!on && pill) pill.remove();
+    // Easter egg: al tocar el reloj cae una nevada rápida en toda la pantalla
+    let nevando = false;
+    function nevadaRapida() {
+      if (nevando) return;
+      nevando = true;
+      const c = document.createElement("canvas");
+      c.className = "snow-burst";
+      document.body.appendChild(c);
+      const x = c.getContext("2d");
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const W = innerWidth, H = innerHeight;
+      c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const N = Math.min(750, Math.round((W * H) / 1150));
+      const DUR = 3400;
+      const flakes = Array.from({ length: N }, () => {
+        const r = 1.2 + Math.random() ** 2 * 4.2;
+        return { x: Math.random() * (W + 200) - 100, y: -20 - Math.random() * H * 1.4, r,
+          vy: (H / 1000) * (0.9 + r * 0.22 + Math.random() * 0.4), ph: Math.random() * 6.28, sw: 0.6 + Math.random() * 1.4, a: 0.6 + Math.random() * 0.4 };
+      });
+      const t0 = performance.now();
+      let last = t0;
+      const frame = (t) => {
+        const dt = Math.min(40, t - last); last = t;
+        const k = (t - t0) / DUR;
+        x.clearRect(0, 0, W, H);
+        const fade = k > 0.75 ? 1 - (k - 0.75) / 0.25 : 1;
+        x.shadowColor = "rgba(60,90,125,.6)"; x.shadowBlur = 4;
+        for (const f of flakes) {
+          f.ph += 0.004 * dt; f.y += f.vy * dt * 0.55; f.x += (Math.sin(f.ph) * f.sw + 0.6) * dt * 0.06;
+          if (f.y < -10 || f.y > H + 10) continue;
+          x.globalAlpha = f.a * fade;
+          x.fillStyle = "#fff";
+          x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill();
+        }
+        if (k < 1) requestAnimationFrame(frame);
+        else { c.remove(); nevando = false; }
       };
-      aplicar();
-      if (reduceMotion || desde === false) return;
-      // destello dorado que barre la pantalla
-      const sw = document.createElement("div");
-      sw.className = "nb-sweep" + (on ? "" : " off");
-      document.body.appendChild(sw);
-      sw.addEventListener("animationend", () => sw.remove());
+      requestAnimationFrame(frame);
     }
+    const MSG0 = "Faltan para Navidad";
+    let msgT;
     if (xcd) xcd.addEventListener("click", () => {
-      const on = !document.documentElement.classList.contains("nochebuena");
       xcd.classList.remove("pop"); void xcd.offsetWidth; xcd.classList.add("pop");
-      nochebuena(on);
+      $("#xcdMsg").textContent = "¡Está nevando!";
+      clearTimeout(msgT); msgT = setTimeout(() => ($("#xcdMsg").textContent = MSG0), 3200);
+      if (!reduceMotion) nevadaRapida();
     });
   }
 
