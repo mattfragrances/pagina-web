@@ -1458,8 +1458,10 @@
     const year = cfg.anio || new Date().getFullYear();
     const hoy = new Date();
     const abre = (d) => new Date(year, 11, d);
-    const disponible = (d) => prueba || hoy >= abre(d);
+    const hoyNum = hoy.getFullYear() === year && hoy.getMonth() === 11 ? hoy.getDate() : 0;
     let abiertos = new Set();
+    const disponible = (d) => prueba || d === hoyNum || abiertos.has(d);
+    const yaPaso = (d) => !prueba && hoy >= abre(d) && d !== hoyNum && !abiertos.has(d);
     try { abiertos = new Set(JSON.parse(localStorage.getItem("mf-advent") || "[]")); } catch {}
     const guardar = () => { try { localStorage.setItem("mf-advent", JSON.stringify([...abiertos])); } catch {} };
     // orden revuelto (siempre el mismo), como un calendario de verdad
@@ -1483,10 +1485,11 @@
         const pr = info.premio;
         const back = info.tipo === "premio" ? `<span class="door-ico door-prize">${ICONOS.premio}</span>`
           : p ? `<span class="door-img">${bottleSVG(p)}</span>` : `<span class="door-ico">${ICONOS[info.tipo] || ICONOS.dato}</span>`;
-        return `<button class="door${ok ? " ok" : " locked"}${open ? " open" : ""}${d === diaHoy && !open ? " today" : ""}${d === 24 ? " big" : ""}" data-day="${d}"
-          style="--i:${k};--c:${COLORES[(k + Math.floor(k / 6) * 2 + (d % 3)) % COLORES.length]};--r:${((d * 37) % 7) - 3}deg" aria-label="Día ${d}${ok ? "" : ", se abre el " + d + " de diciembre"}">
+        const paso = yaPaso(d);
+        return `<button class="door${ok ? " ok" : " locked"}${paso ? " past" : ""}${open ? " open" : ""}${d === diaHoy && !open ? " today" : ""}${d === 24 ? " big" : ""}" data-day="${d}"
+          style="--i:${k};--c:${COLORES[(k + Math.floor(k / 6) * 2 + (d % 3)) % COLORES.length]};--r:${((d * 37) % 7) - 3}deg" aria-label="Día ${d}${ok ? "" : paso ? ", ya pasó" : ", se abre el " + d + " de diciembre"}">
           <span class="door-back${pr ? " has-prize" : ""}">${back}<small>${pr ? pr.titulo : info.titulo}</small>${pr && info.tipo !== "premio" ? '<i class="door-tag">premio</i>' : ""}</span>
-          <span class="door-front"><b class="hand">${d}</b><small>${ok ? (open ? "abierta" : "¡ábreme!") : "dic"}</small>${ok ? "" : '<i class="lock"></i>'}</span>
+          <span class="door-front"><b class="hand">${d}</b><small>${ok ? (open ? "abierta" : "¡ábreme!") : paso ? "ya pasó" : "dic"}</small>${ok || paso ? "" : '<i class="lock"></i>'}</span>
         </button>`;
       }).join("");
       $$(".advent-grid").forEach((g) => (g.innerHTML = html));
@@ -1496,7 +1499,7 @@
       else if (hoy < abre(1)) {
         const dias = Math.ceil((abre(1) - hoy) / 86400000);
         sub.textContent = `La primera casilla se abre el 1 de diciembre${dias > 0 ? ` · falta${dias === 1 ? "" : "n"} ${dias} día${dias === 1 ? "" : "s"}` : ""}.`;
-      } else if (diaHoy && diaHoy <= 24) sub.textContent = diaHoy > 1 ? `Hoy es ${diaHoy} de diciembre. Si apenas llegas, también puedes abrir las casillas de los días anteriores 🎁` : `Hoy es ${diaHoy} de diciembre: abre tu casilla de hoy.`;
+      } else if (diaHoy && diaHoy <= 24) sub.textContent = `Hoy es ${diaHoy} de diciembre: abre tu casilla de hoy. Cada día hay una sorpresa nueva 🎁`;
       else sub.textContent = "¡Gracias por acompañarnos este diciembre!";
     }
 
@@ -1606,7 +1609,7 @@
       const d = +door.dataset.day;
       if (!disponible(d)) {
         if (!reduceMotion) door.animate([{ transform: "rotate(var(--r))" }, { transform: "rotate(calc(var(--r) - 4deg))" }, { transform: "rotate(calc(var(--r) + 4deg))" }, { transform: "rotate(var(--r))" }], { duration: 380 });
-        toast(`Esta casilla se abre el ${d} de diciembre`);
+        toast(yaPaso(d) ? "Esta casilla ya pasó. Vuelve mañana por una nueva 🎁" : `Esta casilla se abre el ${d} de diciembre`);
         return;
       }
       if (!abiertos.has(d)) {
@@ -2167,8 +2170,18 @@
     saveCup();
     setTimeout(() => { renderCart(); renderWallet(); }, 400);
   }
+  function guardarPedido() {
+    if (!PAGAR || !PAGAR.folio) return;
+    let hist = [];
+    try { hist = JSON.parse(localStorage.getItem("mf-pedidos") || "[]"); } catch {}
+    if (hist.some((x) => x.folio === PAGAR.folio)) return;
+    const items = cart.map((i) => (i.k === "k" ? i.name : `${byId[i.id].nombre}${i.size ? ` ${i.size} ml` : ""}`) + (i.qty > 1 ? ` ×${i.qty}` : ""));
+    hist.unshift({ folio: PAGAR.folio, total: PAGAR.total, fecha: Date.now(), items });
+    try { localStorage.setItem("mf-pedidos", JSON.stringify(hist.slice(0, 30))); } catch {}
+  }
   $("#sendOrder").addEventListener("click", (e) => {
     if ($("#sendOrder").getAttribute("aria-disabled") === "true") return;
+    guardarPedido();
     if (PAGAR && PAGAR.online) { e.preventDefault(); pagarEnLinea(); return; }
     if (PAGAR && PAGAR.transfer) {
       // No se evita el enlace: se abre WhatsApp con el pedido y, detrás, queda lista la pantalla de pago
@@ -2330,6 +2343,91 @@
   if (CFG.instagram) links.push(`<a href="https://instagram.com/${CFG.instagram.replace(/^@/, "")}" target="_blank" rel="noopener">Instagram</a>`);
   if (CFG.entregas) links.push(`<span>${CFG.entregas}</span>`);
   $("#contactLinks").innerHTML = links.join("");
+
+  /* ================= Mi cuenta (se guarda en este celular, sin contraseñas) ================= */
+  (() => {
+    const modal = $("#acctModal"), body = $("#acctBody"), btn = $("#acctBtn");
+    if (!modal || !btn) return;
+    let cuenta = null;
+    try { cuenta = JSON.parse(localStorage.getItem("mf-cuenta") || "null"); } catch {}
+    const nombreCorto = () => ((cuenta && cuenta.nombre) || "").trim().split(/\s+/)[0];
+    const pintarBoton = () => {
+      $("#acctLabel").textContent = cuenta ? nombreCorto() : "Entrar";
+      btn.classList.toggle("on", !!cuenta);
+      btn.setAttribute("aria-label", cuenta ? `Mi cuenta (${nombreCorto()})` : "Entrar a mi cuenta");
+    };
+    const pedidos = () => { try { return JSON.parse(localStorage.getItem("mf-pedidos") || "[]"); } catch { return []; } };
+    function vistaEntrar() {
+      body.innerHTML = `
+        <p class="eyebrow">Mi cuenta</p>
+        <h2 id="acctTitle">Crea tu cuenta</h2>
+        <p class="muted acct-lead">Guarda tus datos para pedir más rápido la próxima vez, y ten tus pedidos, premios y favoritos en un solo lugar.</p>
+        <form id="acctForm" class="acct-form">
+          <label>Tu nombre<input class="co-in" name="nombre" required autocomplete="name" value="${escA(CO.nombre)}"></label>
+          <label>Tu dirección de envío <small class="muted">(opcional)</small>
+            <textarea class="co-in" name="dir" rows="3" autocomplete="street-address" placeholder="Calle y número, colonia, C.P., ciudad y estado">${escA(CO.dir)}</textarea></label>
+          <button class="btn btn-block" type="submit">Crear mi cuenta</button>
+        </form>
+        <p class="acct-note">🔒 Sin contraseñas: tu cuenta se guarda solo en este celular.</p>`;
+    }
+    function vistaCuenta() {
+      const ps = pedidos();
+      const premios = disponiblesCup().length;
+      body.innerHTML = `
+        <div class="acct-hi"><span class="acct-av">${escA(nombreCorto().slice(0, 1).toUpperCase())}</span><div><p class="eyebrow">Mi cuenta</p><h2 id="acctTitle">Hola, ${escA(nombreCorto())} 👋</h2></div></div>
+        <div class="acct-grid">
+          <button class="acct-tile" data-acc-go="premios"><b>${premios}</b><span>premio${premios === 1 ? "" : "s"} del calendario</span></button>
+          <button class="acct-tile" data-acc-go="favs"><b>${FAVS.size}</b><span>favorito${FAVS.size === 1 ? "" : "s"}</span></button>
+          <button class="acct-tile" data-acc-go="pedidos"><b>${ps.length}</b><span>pedido${ps.length === 1 ? "" : "s"}</span></button>
+        </div>
+        <h3 class="acct-h">Mis datos de envío</h3>
+        <form id="acctForm" class="acct-form">
+          <label>Nombre<input class="co-in" name="nombre" required autocomplete="name" value="${escA(cuenta.nombre)}"></label>
+          <label>Dirección<textarea class="co-in" name="dir" rows="3" autocomplete="street-address" placeholder="Calle y número, colonia, C.P., ciudad y estado">${escA(CO.dir)}</textarea></label>
+          <button class="btn btn-line btn-block" type="submit">Guardar cambios</button>
+        </form>
+        <h3 class="acct-h" id="accPedidos">Mis pedidos</h3>
+        ${ps.length ? `<ul class="acct-orders">${ps.map((p) => `<li><div><b>#${escA(p.folio)}</b><small>${new Date(p.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · ${escA(p.items.join(", "))}</small></div><strong>${money(p.total)}</strong></li>`).join("")}</ul>`
+          : `<p class="muted acct-empty">Aún no has hecho pedidos. ¡El primero es el más emocionante!</p>`}
+        <button class="link acct-out" data-acc-out>Cerrar sesión en este celular</button>`;
+    }
+    function abrir() { cuenta ? vistaCuenta() : vistaEntrar(); openModalEl(modal); }
+    function cerrar() { closeModalEl(modal); }
+    btn.addEventListener("click", abrir);
+    modal.addEventListener("click", (e) => {
+      if (e.target.closest("[data-acclose]")) return cerrar();
+      const go = e.target.closest("[data-acc-go]");
+      if (go) {
+        const g = go.dataset.accGo;
+        if (g === "pedidos") { const t = $("#accPedidos"); if (t) t.scrollIntoView({ behavior: smooth }); return; }
+        cerrar();
+        if (g === "premios") { const t = $("#advTab"); if (t) t.click(); }
+        if (g === "favs") { const c = $("#decants [data-favfilter]"); if (c && !c.classList.contains("active")) c.click(); $("#decants").scrollIntoView({ behavior: smooth }); }
+        return;
+      }
+      if (e.target.closest("[data-acc-out]")) {
+        if (!confirm("¿Cerrar sesión? Se borran tu nombre y dirección guardados en este celular.")) return;
+        cuenta = null;
+        try { localStorage.removeItem("mf-cuenta"); } catch {}
+        CO.nombre = ""; CO.dir = ""; saveCO(); coDibujado = ""; renderCart(); pintarBoton(); cerrar();
+        toast("Sesión cerrada");
+      }
+    });
+    modal.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const nombre = String(f.get("nombre") || "").trim();
+      if (!nombre) return;
+      const nueva = !cuenta;
+      cuenta = { nombre, creada: (cuenta && cuenta.creada) || Date.now() };
+      try { localStorage.setItem("mf-cuenta", JSON.stringify(cuenta)); } catch {}
+      CO.nombre = nombre; CO.dir = String(f.get("dir") || "").trim(); saveCO(); coDibujado = ""; renderCart();
+      pintarBoton();
+      if (nueva) { vistaCuenta(); toast(`¡Bienvenido, ${nombreCorto()}! 🎉`); } else { cerrar(); toast("Datos guardados"); }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModalEl(modal); });
+    pintarBoton();
+  })();
 
   if (FEATURED.length) { showHero(0); startHero(); }
   syncFavUI();
