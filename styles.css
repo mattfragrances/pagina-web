@@ -2063,3 +2063,8 @@ section[id] { scroll-margin-top: calc(70px + var(--pb-h)); }
 .pay-row { grid-template-columns: 74px minmax(0,1fr) auto; }
 .pay-row b.pay-mono { font-size: 13.5px; }
 @media (max-width: 380px) { .pay-row b.pay-mono { font-size: 12.5px; letter-spacing: 0; } }
+
+/* Formulario corto */
+.co-envio { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+textarea.co-dir1 { resize: vertical; min-height: 84px; line-height: 1.4; }
+textarea.co-dir1.off { display: none; }

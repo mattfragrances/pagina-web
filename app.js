@@ -2006,7 +2006,7 @@
       const msg = `¡Hola! Quiero hacer este pedido:\n\n${lineas.join("\n")}\n${premTxt}${envTxt}\n💰 Total: ${money(total)}${toQuote ? " + botellas por confirmar" : ""}\n\n${datosTexto()}\n\nPedido #${folio}`;
       send.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
       send.removeAttribute("aria-disabled");
-      const concepto = `${folio.replace("-", "")} ${String(CO.telefono || "").replace(/\D/g, "").slice(-10)}`.trim();
+      const concepto = `${folio.replace("-", "")} ${CO.nombre.trim().split(/\s+/)[0] || ""}`.trim().slice(0, 40);
       PAGAR = { msg, total, folio, concepto, phone, online: enLinea(), transfer: !enLinea() && CO.pago === "transferencia" && !toQuote && !!(CFG.pago && CFG.pago.clabe) };
       send.textContent = PAGAR.online ? `Pagar ${money(total)}` : PAGAR.transfer ? "Enviar pedido y ver cómo pagar" : CO.pago === "mercadopago" ? "Enviar pedido y pedir link de pago" : "Enviar pedido por WhatsApp";
     }
@@ -2034,11 +2034,12 @@
   const entregasVisibles = () => TODAS_ENTREGAS.filter((x) => !x.soloAmigos || esAmigo);
   let ENTREGAS = entregasVisibles();
   const PAGOS = CFG.pagos || [];
-  let CO = { telefono: "", entrega: (ENTREGAS[0] || {}).id || "", pago: "", nombre: "", calle: "", colonia: "", cp: "", ciudad: "", ref: "", porChat: false };
+  let CO = { dir: "", telefono: "", entrega: (ENTREGAS[0] || {}).id || "", pago: "", nombre: "", calle: "", colonia: "", cp: "", ciudad: "", ref: "", porChat: false };
   try { CO = { ...CO, ...JSON.parse(localStorage.getItem("mf-datos") || "{}") }; } catch {}
   const saveCO = () => { try { localStorage.setItem("mf-datos", JSON.stringify(CO)); } catch {} };
   if (!ENTREGAS.some((x) => x.id === CO.entrega)) CO.entrega = (ENTREGAS[0] || {}).id || "";
   const entregaAct = () => ENTREGAS.find((x) => x.id === CO.entrega) || ENTREGAS[0];
+  if (!CO.pago && (CFG.pagos || []).some((x) => x.id === "transferencia")) CO.pago = "transferencia";
   function renderEnvio(productos, costo) {
     const box = $("#envioBox");
     if (!box) return;
@@ -2054,13 +2055,12 @@
     if (!ENTREGAS.length) return "";
     const en = entregaAct();
     if (!CO.nombre.trim()) return "Escribe tu nombre para continuar.";
-    if (String(CO.telefono || "").replace(/\D/g, "").length < 10) return "Escribe tu WhatsApp (10 dígitos) para avisarte de tu envío.";
     if (enLinea()) {
       if (String(CO.telefono || "").replace(/\D/g, "").length < 10) return "Escribe tu WhatsApp (10 dígitos) para avisarte de tu envío.";
       if (!(CO.calle.trim() && CO.colonia.trim() && /^\d{5}$/.test(CO.cp.trim()) && CO.ciudad.trim())) return "Completa tu dirección de envío.";
       return "";
     }
-    if (en && en.pideDireccion && !CO.porChat && !(CO.calle.trim() && CO.colonia.trim() && CO.cp.trim() && CO.ciudad.trim())) return "Completa tu dirección o elige mandarla por chat.";
+    if (en && en.pideDireccion && !CO.porChat && String(CO.dir || "").trim().length < 12) return "Escribe tu dirección (o elige pasarla por chat).";
     if (PAGOS.length && !pagosVisibles().some((x) => x.id === CO.pago)) return "Elige cómo quieres pagar.";
     return "";
   }
@@ -2071,7 +2071,7 @@
     let t = `👤 ${CO.nombre.trim()}${tel ? ` · 📱 ${tel}` : ""}\n📦 Entrega: ${en.titulo}`;
     if (en.pideDireccion) {
       t += CO.porChat ? "\n📍 Te paso mi dirección por aquí"
-        : `\n📍 ${CO.calle.trim()}, Col. ${CO.colonia.trim()}, CP ${CO.cp.trim()}, ${CO.ciudad.trim()}${CO.ref.trim() ? `\n   Referencias: ${CO.ref.trim()}` : ""}`;
+        : `\n📍 ${String(CO.dir || "").trim().replace(/\s*\n\s*/g, ", ")}`;
     }
     if (pa) t += `\n💳 Pago: ${pa.titulo}`;
     return t;
@@ -2090,11 +2090,14 @@
     const opt = (grupo, x, on) => `<label class="co-opt${on ? " on" : ""}"><input type="radio" name="co-${grupo}" value="${x.id}"${on ? " checked" : ""}><span><b>${x.titulo}</b><small>${x.detalle || ""}</small></span></label>`;
     const campo = (k, ph, extra = "") => `<input class="co-in" data-co="${k}" value="${escA(CO[k])}" placeholder="${ph}" ${extra}>`;
     box.innerHTML = `
-      <h4 class="co-h">¿Cómo te lo entrego?</h4>
-      <div class="co-opts">${ENTREGAS.map((x) => opt("entrega", x, x.id === CO.entrega)).join("")}</div>
+      <h4 class="co-h">${ENTREGAS.length > 1 ? "¿Cómo te lo entrego?" : "¿A dónde te lo envío?"}</h4>
+      ${ENTREGAS.length > 1 ? `<div class="co-opts">${ENTREGAS.map((x) => opt("entrega", x, x.id === CO.entrega)).join("")}</div>` : `<p class="co-envio">📦 ${en.titulo} · ${en.detalle || ""}</p>`}
       ${campo("nombre", "Tu nombre", 'autocomplete="name"')}
-      ${campo("telefono", "Tu WhatsApp (10 dígitos)", 'type="tel" inputmode="tel" autocomplete="tel" maxlength="14"')}
-      ${en && en.pideDireccion ? `
+      ${enLinea() ? campo("telefono", "Tu WhatsApp (10 dígitos)", 'type="tel" inputmode="tel" autocomplete="tel" maxlength="14"') : ""}
+      ${en && en.pideDireccion && !enLinea() ? `
+        <textarea class="co-in co-dir1${CO.porChat ? " off" : ""}" data-co="dir" rows="3" autocomplete="street-address" placeholder="Tu dirección: calle y número, colonia, C.P., ciudad y estado">${escA(CO.dir)}</textarea>
+        <label class="co-chk"><input type="checkbox" data-co-chat${CO.porChat ? " checked" : ""}> Prefiero pasar mi dirección por chat</label>` : ""}
+      ${en && en.pideDireccion && enLinea() ? `
         <div class="co-dir${CO.porChat && !enLinea() ? " off" : ""}">
           ${campo("calle", "Calle y número", 'autocomplete="address-line1"')}
           <div class="co-row">${campo("colonia", "Colonia", 'autocomplete="address-level3"')}${campo("cp", "C.P.", 'inputmode="numeric" autocomplete="postal-code" maxlength="5"')}</div>
