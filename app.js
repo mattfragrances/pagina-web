@@ -1763,12 +1763,19 @@
       const dpr = Math.min(devicePixelRatio || 1, 2);
       const W = innerWidth, H = innerHeight;
       c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const N = Math.min(750, Math.round((W * H) / 1150));
-      const DUR = 3400;
+      // copo pre-dibujado (blanco con orilla suave) para que sea rápido aunque sean muchos
+      const S = 32, spr = document.createElement("canvas");
+      spr.width = spr.height = S;
+      const sx = spr.getContext("2d"), g = sx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.55, "rgba(255,255,255,.95)");
+      g.addColorStop(0.75, "rgba(150,175,200,.45)"); g.addColorStop(1, "rgba(150,175,200,0)");
+      sx.fillStyle = g; sx.fillRect(0, 0, S, S);
+      const N = Math.min(1500, Math.round((W * H) / 520));
+      const DUR = 2300;
       const flakes = Array.from({ length: N }, () => {
-        const r = 1.2 + Math.random() ** 2 * 4.2;
-        return { x: Math.random() * (W + 200) - 100, y: -20 - Math.random() * H * 1.4, r,
-          vy: (H / 1000) * (0.9 + r * 0.22 + Math.random() * 0.4), ph: Math.random() * 6.28, sw: 0.6 + Math.random() * 1.4, a: 0.6 + Math.random() * 0.4 };
+        const r = 1.6 + Math.random() ** 2 * 5;
+        return { x: Math.random() * (W + 160) - 80, y: -10 - Math.random() * H * 0.75, r,
+          vy: (H / 1000) * (1.5 + r * 0.18 + Math.random() * 0.5), ph: Math.random() * 6.28, sw: 0.6 + Math.random() * 1.4, a: 0.7 + Math.random() * 0.3 };
       });
       const t0 = performance.now();
       let last = t0;
@@ -1776,26 +1783,21 @@
         const dt = Math.min(40, t - last); last = t;
         const k = (t - t0) / DUR;
         x.clearRect(0, 0, W, H);
-        const fade = k > 0.75 ? 1 - (k - 0.75) / 0.25 : 1;
-        x.shadowColor = "rgba(60,90,125,.6)"; x.shadowBlur = 4;
+        const fade = k > 0.65 ? Math.max(0, 1 - (k - 0.65) / 0.35) : 1;
         for (const f of flakes) {
-          f.ph += 0.004 * dt; f.y += f.vy * dt * 0.55; f.x += (Math.sin(f.ph) * f.sw + 0.6) * dt * 0.06;
-          if (f.y < -10 || f.y > H + 10) continue;
+          f.ph += 0.005 * dt; f.y += f.vy * dt * 0.55; f.x += (Math.sin(f.ph) * f.sw + 0.5) * dt * 0.06;
+          if (f.y < -12 || f.y > H + 12) continue;
           x.globalAlpha = f.a * fade;
-          x.fillStyle = "#fff";
-          x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill();
+          const d = f.r * 2.6;
+          x.drawImage(spr, f.x - d / 2, f.y - d / 2, d, d);
         }
         if (k < 1) requestAnimationFrame(frame);
         else { c.remove(); nevando = false; }
       };
       requestAnimationFrame(frame);
     }
-    const MSG0 = "Faltan para Navidad";
-    let msgT;
     if (xcd) xcd.addEventListener("click", () => {
       xcd.classList.remove("pop"); void xcd.offsetWidth; xcd.classList.add("pop");
-      $("#xcdMsg").textContent = "¡Está nevando!";
-      clearTimeout(msgT); msgT = setTimeout(() => ($("#xcdMsg").textContent = MSG0), 3200);
       if (!reduceMotion) nevadaRapida();
     });
   }
