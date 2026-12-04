@@ -1761,6 +1761,16 @@
         xcd.setAttribute("aria-pressed", String(on));
         $("#xcdMsg").textContent = on ? "Modo Nochebuena" : MSG0;
         $("#xcdHint").textContent = on ? "Tócalo otra vez para volver" : HINT0;
+        // guirnalda colgando del encabezado (la misma de la sección de Navidad)
+        const top = $(".topbar"), src = $("#navidad .garland");
+        let gar = $(".nb-garland");
+        if (on && !gar && top && src) {
+          gar = src.cloneNode(true);
+          gar.removeAttribute("class"); gar.classList.add("nb-garland");
+          gar.setAttribute("preserveAspectRatio", "xMidYMin slice");
+          $$("[id]", gar).forEach((n) => n.removeAttribute("id"));
+          top.appendChild(gar);
+        } else if (!on && gar) gar.remove();
         let pill = $("#nbOff");
         if (on && !pill) {
           document.body.insertAdjacentHTML("beforeend", '<button class="nb-off" id="nbOff" type="button"><span class="nb-dot"></span>Modo Nochebuena · <u>salir</u></button>');
