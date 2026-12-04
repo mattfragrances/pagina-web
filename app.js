@@ -1751,29 +1751,86 @@
       return true;
     };
     if (xcd && tick()) setInterval(tick, 1000);
-    const frases = ["¡Ya casi llega! 🎅", "¿Ya tienes tus regalos? 🎁", "Huele a Navidad… 🎄", "¡Jo, jo, jo! ✨", "Pide con tiempo 📦"];
-    let fi = 0, msgT;
+    // Easter egg: el reloj activa el "modo nevada" en toda la página
+    const HAT = '<svg class="xmas-hat" viewBox="0 0 40 34" aria-hidden="true"><path d="M5 27 C10 12 18 3 30 4 C26 9 27 16 33 24 Z" fill="#c8323a"/><path d="M30 4 C26 9 27 16 33 24" fill="none" stroke="#9e2229" stroke-width="1.2"/><rect x="2" y="24" width="34" height="8" rx="4" fill="#fff"/><circle cx="31" cy="5" r="4.2" fill="#fff"/></svg>';
+    let snow = null;
+    function nevada(on) {
+      document.documentElement.classList.toggle("nevada", on);
+      xcd.classList.toggle("on", on);
+      xcd.setAttribute("aria-pressed", String(on));
+      $("#xcdMsg").textContent = on ? "Modo nevada activado" : "Faltan para Navidad";
+      $("#xcdHint").textContent = on ? "Tócalo otra vez para apagarlo" : "Aquí hay algo escondido… tócalo";
+      $$(".topbar .logo").forEach((l) => { const hat = $(".xmas-hat", l); if (on && !hat) l.insertAdjacentHTML("beforeend", HAT); if (!on && hat) hat.remove(); });
+      let pill = $("#snowOff");
+      if (on && !pill) {
+        document.body.insertAdjacentHTML("beforeend", '<button class="snow-off" id="snowOff" type="button">Nevada activada · <u>apagar</u></button>');
+        $("#snowOff").addEventListener("click", () => nevada(false));
+      } else if (!on && pill) pill.remove();
+      if (on && !snow && !reduceMotion) snow = nieve();
+      if (!on && snow) { snow(); snow = null; }
+    }
+    function nieve() {
+      const c = document.createElement("canvas");
+      c.className = "snow-canvas";
+      document.body.appendChild(c);
+      const x = c.getContext("2d");
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      let W, H, pile, raf, flakes = [];
+      const COL = 4, MAXP = 34;
+      const size = () => {
+        W = innerWidth; H = innerHeight;
+        c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const n = Math.ceil(W / COL) + 1;
+        pile = pile ? Array.from({ length: n }, (_, i) => pile[i] || 0) : new Array(n).fill(0);
+      };
+      const nuevo = (top) => ({ x: Math.random() * W, y: top ? -10 : Math.random() * H, r: 1 + Math.random() * 2.6, vy: 0.5 + Math.random() * 1.1, ph: Math.random() * 6.28, sw: 0.3 + Math.random() * 0.8 });
+      size();
+      const N = Math.min(170, Math.round(W / 7));
+      for (let i = 0; i < N; i++) flakes.push(nuevo(false));
+      addEventListener("resize", size);
+      const frame = () => {
+        x.clearRect(0, 0, W, H);
+        x.fillStyle = "rgba(255,255,255,.92)";
+        x.shadowColor = "rgba(90,120,150,.35)"; x.shadowBlur = 2;
+        for (const f of flakes) {
+          f.ph += 0.02; f.y += f.vy * f.r * 0.6; f.x += Math.sin(f.ph) * f.sw;
+          const i = Math.max(0, Math.min(pile.length - 1, Math.round(f.x / COL)));
+          if (f.y >= H - pile[i]) {
+            if (pile[i] < MAXP) {
+              const add = f.r * 0.9;
+              pile[i] += add;
+              if (i > 0) pile[i - 1] += add * 0.5;
+              if (i < pile.length - 1) pile[i + 1] += add * 0.5;
+            }
+            Object.assign(f, nuevo(true));
+            continue;
+          }
+          x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill();
+        }
+        // suaviza el montón
+        for (let k = 1; k < pile.length - 1; k++) {
+          const avg = (pile[k - 1] + pile[k + 1]) / 2;
+          if (pile[k] - avg > 2) { const d = (pile[k] - avg) * 0.25; pile[k] -= d; pile[k - 1] += d / 2; pile[k + 1] += d / 2; }
+        }
+        x.shadowBlur = 8; x.shadowColor = "rgba(90,120,150,.4)";
+        x.fillStyle = "#fbfdff";
+        x.beginPath(); x.moveTo(0, H);
+        for (let k = 0; k < pile.length; k++) x.lineTo(k * COL, H - pile[k]);
+        x.lineTo(W, H); x.closePath(); x.fill();
+        raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+      return () => {
+        cancelAnimationFrame(raf);
+        removeEventListener("resize", size);
+        c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500 }).onfinish = () => c.remove();
+      };
+    }
     if (xcd) xcd.addEventListener("click", () => {
-      $("#xcdMsg").textContent = frases[fi++ % frases.length];
-      clearTimeout(msgT); msgT = setTimeout(() => ($("#xcdMsg").textContent = "Faltan para Navidad"), 2600);
+      const on = !document.documentElement.classList.contains("nevada");
       xcd.classList.remove("pop"); void xcd.offsetWidth; xcd.classList.add("pop");
-      if (reduceMotion) return;
-      const r = xcd.getBoundingClientRect();
-      for (let k = 0; k < 34; k++) {
-        const f = document.createElement("i");
-        f.className = "xcd-flake";
-        f.textContent = k % 3 ? "❄" : "✦";
-        f.style.left = r.left + Math.random() * r.width + "px";
-        f.style.top = r.top + r.height / 2 + "px";
-        f.style.fontSize = 10 + Math.random() * 14 + "px";
-        document.body.appendChild(f);
-        const dx = (Math.random() - 0.5) * 220, up = 60 + Math.random() * 120;
-        f.animate([
-          { transform: "translate(-50%,-50%) rotate(0)", opacity: 1 },
-          { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% - ${up}px)) rotate(180deg)`, opacity: 1, offset: 0.35 },
-          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${140 + Math.random() * 160}px)) rotate(360deg)`, opacity: 0 },
-        ], { duration: 1600 + Math.random() * 900, easing: "cubic-bezier(.2,.6,.4,1)" }).onfinish = () => f.remove();
-      }
+      nevada(on);
+      if (on) toast("Encontraste el modo nevada");
     });
   }
 
