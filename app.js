@@ -56,7 +56,7 @@
   let CUP = { ganados: [], usados: [], activo: null };
   try { if (!PRUEBA_ADV) CUP = { ...CUP, ...JSON.parse(localStorage.getItem("mf-cupones") || "{}") }; } catch {}
   const saveCup = () => { if (PRUEBA_ADV) return; try { localStorage.setItem("mf-cupones", JSON.stringify(CUP)); } catch {} };
-  const disponiblesCup = () => (cupVigente() ? CUP.ganados.filter((d) => !CUP.usados.includes(d)) : []);
+  const disponiblesCup = () => (ADV.activo && cupVigente() ? CUP.ganados.filter((d) => !CUP.usados.includes(d)) : []);
   function ganarPremio(d) {
     if (!premioDe(d) || CUP.ganados.includes(d)) return;
     CUP.ganados.push(d);
@@ -82,7 +82,7 @@
   }
   // Calcula el premio activo sobre el pedido: { d, pr, desc, nota, falta }
   function calcPremio(rows) {
-    if (!CUP.activo || !cupVigente()) return null;
+    if (!ADV.activo || !CUP.activo || !cupVigente()) return null;
     const d = CUP.activo;
     if (!premioDe(d) || CUP.usados.includes(d)) return null;
     const r = window.PEDIDO.premio(rows.map(({ i }) => i), d);
@@ -1734,16 +1734,47 @@
       $("#navidad .snow").innerHTML = Array.from({ length: 46 }, () =>
         `<i style="left:${(Math.random() * 100).toFixed(1)}%;--s:${(2 + Math.random() * 4).toFixed(1)}px;animation-duration:${(7 + Math.random() * 9).toFixed(1)}s;animation-delay:${(-Math.random() * 14).toFixed(1)}s;opacity:${(0.35 + Math.random() * 0.6).toFixed(2)}"></i>`).join("");
     }
+    // Cuenta regresiva en la portada: tarjetas que giran y nieve al tocarla
     const end = new Date(nav.fecha).getTime();
     const units = [86400000, 3600000, 60000, 1000];
+    const xcd = $("#xcd");
     const tick = () => {
       let d = end - Date.now();
-      if (!(d > 0)) { $("#countdown").hidden = true; return false; }
+      if (!(d > 0)) { if (xcd) { $("#xcdMsg").textContent = "¡Feliz Navidad! 🎁"; $(".xcd-row", xcd).hidden = true; } return false; }
       const vals = units.map((u) => { const n = Math.floor(d / u); d -= n * u; return n; });
-      $$("#countdown b").forEach((b, k) => (b.textContent = String(vals[k]).padStart(2, "0")));
+      $$("#xcd b").forEach((b, k) => {
+        const v = String(vals[k]).padStart(2, "0");
+        if (b.textContent === v) return;
+        b.textContent = v;
+        if (!reduceMotion) { const c = b.parentElement; c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); }
+      });
       return true;
     };
-    if (tick()) setInterval(tick, 1000);
+    if (xcd && tick()) setInterval(tick, 1000);
+    const frases = ["¡Ya casi llega! 🎅", "¿Ya tienes tus regalos? 🎁", "Huele a Navidad… 🎄", "¡Jo, jo, jo! ✨", "Pide con tiempo 📦"];
+    let fi = 0, msgT;
+    if (xcd) xcd.addEventListener("click", () => {
+      $("#xcdMsg").textContent = frases[fi++ % frases.length];
+      clearTimeout(msgT); msgT = setTimeout(() => ($("#xcdMsg").textContent = "Faltan para Navidad"), 2600);
+      xcd.classList.remove("pop"); void xcd.offsetWidth; xcd.classList.add("pop");
+      if (reduceMotion) return;
+      const r = xcd.getBoundingClientRect();
+      for (let k = 0; k < 34; k++) {
+        const f = document.createElement("i");
+        f.className = "xcd-flake";
+        f.textContent = k % 3 ? "❄" : "✦";
+        f.style.left = r.left + Math.random() * r.width + "px";
+        f.style.top = r.top + r.height / 2 + "px";
+        f.style.fontSize = 10 + Math.random() * 14 + "px";
+        document.body.appendChild(f);
+        const dx = (Math.random() - 0.5) * 220, up = 60 + Math.random() * 120;
+        f.animate([
+          { transform: "translate(-50%,-50%) rotate(0)", opacity: 1 },
+          { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% - ${up}px)) rotate(180deg)`, opacity: 1, offset: 0.35 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${140 + Math.random() * 160}px)) rotate(360deg)`, opacity: 0 },
+        ], { duration: 1600 + Math.random() * 900, easing: "cubic-bezier(.2,.6,.4,1)" }).onfinish = () => f.remove();
+      }
+    });
   }
 
   /* ================= Destacados en pestañas ================= */
@@ -2376,7 +2407,7 @@
       body.innerHTML = `
         <div class="acct-hi"><span class="acct-av">${escA(nombreCorto().slice(0, 1).toUpperCase())}</span><div><p class="eyebrow">Mi cuenta</p><h2 id="acctTitle">Hola, ${escA(nombreCorto())} 👋</h2></div></div>
         <div class="acct-grid">
-          <button class="acct-tile" data-acc-go="premios"><b>${premios}</b><span>premio${premios === 1 ? "" : "s"} del calendario</span></button>
+          ${ADV.activo ? `<button class="acct-tile" data-acc-go="premios"><b>${premios}</b><span>premio${premios === 1 ? "" : "s"} del calendario</span></button>` : ""}
           <button class="acct-tile" data-acc-go="favs"><b>${FAVS.size}</b><span>favorito${FAVS.size === 1 ? "" : "s"}</span></button>
           <button class="acct-tile" data-acc-go="pedidos"><b>${ps.length}</b><span>pedido${ps.length === 1 ? "" : "s"}</span></button>
         </div>

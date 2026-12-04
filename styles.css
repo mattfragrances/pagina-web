@@ -2102,3 +2102,35 @@ textarea.co-dir1.off { display: none; }
   .acct-btn { width: 40px; padding: 0; justify-content: center; }
   .acct-btn span { display: none; }
 }
+
+/* ============ Cuenta regresiva navideña (portada) ============ */
+.xcd { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 18px 0 4px; padding: 14px 16px 12px; border-radius: 20px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, #a8322f 30%, var(--line)); color: #fbefdc; font: inherit; text-align: left; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 90% 0%, rgba(226,184,102,.3), transparent 45%), linear-gradient(150deg, #6e1a22, #a8322f); box-shadow: 0 14px 30px rgba(110,26,34,.25); }
+.xcd::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.5) 1px, transparent 1.5px); background-size: 22px 22px; opacity: .25; animation: xcdSnow 12s linear infinite; pointer-events: none; }
+.xcd.pop { animation: xcdPop .5s cubic-bezier(.3,1.6,.5,1); }
+.xcd-top { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); position: relative; }
+.xcd-tree { font-size: 18px; animation: xcdTree 2.4s ease-in-out infinite; display: inline-block; }
+.xcd-row { display: flex; align-items: flex-start; gap: 6px; position: relative; }
+.xcd-row > i { font-style: normal; font-size: 26px; font-weight: 800; line-height: 46px; color: rgba(255,240,220,.6); animation: xcdBlink 1s steps(1) infinite; }
+.xcd-u { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.xcd-u small { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #f1d6bd; }
+.xcd-card { display: grid; place-items: center; width: 52px; height: 50px; border-radius: 12px; background: linear-gradient(180deg, #fff8ec 0 50%, #f3e4cc 50% 100%);
+  color: #4a1016; box-shadow: 0 6px 12px rgba(0,0,0,.25), inset 0 -2px 0 rgba(0,0,0,.08); perspective: 300px; position: relative; }
+.xcd-card::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(74,16,22,.18); }
+.xcd-card b { font-family: var(--serif); font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.xcd-card.flip b { animation: xcdFlip .55s cubic-bezier(.3,.9,.3,1); display: inline-block; }
+.xcd-hint { font-size: 11px; color: #f1d6bd; opacity: .85; position: relative; }
+.xcd:hover .xcd-card { transform: translateY(-2px); transition: transform .2s; }
+.xcd-flake { position: fixed; z-index: 95; pointer-events: none; color: #fff; text-shadow: 0 0 6px rgba(255,255,255,.8); }
+@keyframes xcdFlip { 0% { transform: rotateX(90deg); opacity: .2; } 100% { transform: rotateX(0); opacity: 1; } }
+@keyframes xcdPop { 50% { transform: scale(1.05) rotate(-1deg); } }
+@keyframes xcdTree { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.1); } }
+@keyframes xcdBlink { 50% { opacity: .2; } }
+@keyframes xcdSnow { from { background-position: 0 0; } to { background-position: 44px 220px; } }
+.xmas-inner { grid-template-columns: 1fr; }
+@media (max-width: 760px) {
+  .xcd { width: 100%; align-items: center; }
+  .xcd-card { width: 54px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { .xcd::before, .xcd-tree, .xcd-row > i { animation: none; } }

@@ -59,7 +59,7 @@ window.PROMOS = {
   //   tipo "combo": % de descuento + regalo desde un mínimo
   //   Todos están calculados para que sigas ganando aunque alguien los use todos (uno por pedido).
   adviento: {
-    activo: true,
+    activo: false, // el calendario está apagado
     anio: 2026,
     vigencia: "2027-01-06",
     dias: [
