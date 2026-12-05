@@ -10,6 +10,17 @@ window.CONFIG = {
   // Costo de envío fijo a todo México y monto (en productos) desde el que el envío es gratis.
   envio: { costo: 99, gratisDesde: 499 },
 
+  // Tiempos de envío que se muestran en la página (carrito, preguntas y "Cómo pedir").
+  tiempos: { prepara: "1 a 2 días hábiles", paqueteria: "2 a 5 días hábiles" },
+
+  // ===== INTERRUPTOR DE LA TIENDA =====
+  // modo: "normal"  → todo funciona como siempre.
+  //       "aviso"   → se puede comprar, pero arriba y en el carrito sale tu mensaje.
+  //                   Ej: "Los pedidos de esta semana se envían a partir del lunes 22 de diciembre."
+  //       "pausa"   → la página se ve, pero NO deja hacer pedidos y muestra tu mensaje.
+  //                   Ej: "Estoy de viaje. Vuelvo a tomar pedidos el 2 de enero."
+  tienda: { modo: "normal", mensaje: "" },
+
   // Formas de entrega. cobraEnvio: se suma el costo de envío. pideDireccion: pide su dirección.
   entrega: [
     { id: "envio", titulo: "Envío a domicilio", detalle: "A todo México por paquetería, con número de rastreo.", pideDireccion: true, cobraEnvio: true },

@@ -1,6 +1,7 @@
 (() => {
   const ALL = window.PERFUMES || [];
   const CFG = window.CONFIG || {};
+  const TIENDA = CFG.tienda || { modo: "normal", mensaje: "" };
   const SIZES = ["3", "5", "10"];
   const STOCKML = (window.STOCK && window.STOCK.ml) || {};
   const EST = window.ESTADO;
@@ -1699,6 +1700,29 @@
     open(`https://wa.me/${phone}?text=${encodeURIComponent(`Hola, ¿me avisas cuando vuelva a haber decant de ${p.marca} ${p.nombre}?`)}`, "_blank", "noopener");
   }
 
+  /* ================= Interruptor de la tienda, tiempos y textos de pago ================= */
+  (() => {
+    const T = CFG.tiempos || {};
+    $$("[data-tiempo]").forEach((el) => { if (T[el.dataset.tiempo]) el.textContent = T[el.dataset.tiempo]; });
+    if ((TIENDA.modo === "aviso" || TIENDA.modo === "pausa") && TIENDA.mensaje || TIENDA.modo === "pausa") {
+      const n = $("#storeNote");
+      n.textContent = (TIENDA.modo === "pausa" ? "⏸️ " : "📢 ") + (TIENDA.mensaje || "Por ahora no estoy tomando pedidos. ¡Vuelvo pronto!");
+      n.classList.toggle("pausa", TIENDA.modo === "pausa");
+      n.hidden = false;
+    }
+    if (String(CFG.checkout || "").trim()) {
+      const p4 = $("#paso4");
+      if (p4) p4.querySelector("div").innerHTML = `<strong>Paga ahí mismo</strong><p>Con tarjeta, OXXO o transferencia, seguro con Mercado Pago. Preparo tu pedido en ${T.prepara || "1 a 2 días hábiles"} y te mando tu número de rastreo.</p>`;
+      const fp = $("#faqPago");
+      if (fp) fp.innerHTML = "Directo en la página, con <b>Mercado Pago</b>: tarjeta de crédito o débito, efectivo en OXXO, transferencia o tu saldo de Mercado Pago. Tus datos de tarjeta los recibe Mercado Pago, no esta página. En cuanto se confirma tu pago, preparo y envío tu pedido.";
+    }
+    const wa = $("#waFloat");
+    if (wa && CFG.whatsapp) {
+      wa.href = `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent("¡Hola Matt! Tengo una duda 🙂")}`;
+      wa.hidden = false;
+    }
+  })();
+
   /* ================= Barra de promoción ================= */
   if (PROMOS.barra) {
     let closed = false;
@@ -2050,7 +2074,7 @@
     if (!cart.length || !phone || falta) {
       send.setAttribute("aria-disabled", "true");
       send.removeAttribute("href");
-      send.textContent = !phone ? "WhatsApp aún no configurado" : "Enviar pedido por WhatsApp";
+      send.textContent = !phone ? "WhatsApp aún no configurado" : TIENDA.modo === "pausa" ? "Pedidos en pausa" : enLinea() ? "Pagar" : "Enviar pedido por WhatsApp";
     } else {
       const lineas = rows.map(({ i, f }) => {
         const p = byId[i.id];
@@ -2105,12 +2129,16 @@
     const en = entregaAct(), E = CFG.envio;
     if (!cart.length || !en || !en.cobraEnvio || !E) { box.innerHTML = ""; return; }
     const faltan = E.gratisDesde ? E.gratisDesde - productos : 0;
+    const T = CFG.tiempos;
     box.innerHTML = `<div class="env-row"><span>Envío a todo México</span><b>${costo ? money(costo) : "¡Gratis!"}</b></div>
+      ${T ? `<p class="env-time">🕒 Lo preparo en ${T.prepara} + ${T.paqueteria} de paquetería</p>` : ""}
+      ${TIENDA.modo === "aviso" && TIENDA.mensaje ? `<p class="env-aviso">📢 ${escA(TIENDA.mensaje)}</p>` : ""}
       ${!costo ? `<p class="env-hint ok">${productos < (E.gratisDesde || 0) ? "Envío gratis con tu premio del calendario 🎁" : "Tu envío es gratis 🎉"}</p>` : faltan > 0 ? `<p class="env-hint">Te faltan <b>${money(faltan)}</b> para envío gratis 🚚</p><div class="env-bar"><i style="width:${Math.min(100, (productos / E.gratisDesde) * 100)}%"></i></div>` : E.gratisDesde ? `<p class="env-hint ok">Tu envío es gratis 🎉</p>` : ""}`;
   }
   const pagosVisibles = () => PAGOS.filter((x) => !x.soloEn || x.soloEn === CO.entrega);
   const escA = (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   function faltaDatos() {
+    if (TIENDA.modo === "pausa") return TIENDA.mensaje || "Por ahora no estoy tomando pedidos. ¡Vuelvo pronto!";
     if (!ENTREGAS.length) return "";
     const en = entregaAct();
     if (!CO.nombre.trim()) return "Escribe tu nombre para continuar.";

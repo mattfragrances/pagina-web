@@ -2151,3 +2151,13 @@ textarea.co-dir1.off { display: none; }
 
 /* ============ Easter egg: nevada rápida ============ */
 .snow-burst { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 96; pointer-events: none; }
+
+/* ============ Interruptor de la tienda, tiempos y WhatsApp ============ */
+.store-note { position: relative; z-index: 31; padding: 9px 16px; text-align: center; font-size: 13.5px; font-weight: 700; background: #fff4d6; color: #5a4100; border-bottom: 1px solid #ecd9a0; }
+.store-note.pausa { background: #2a2622; color: #fbefdc; border-color: transparent; }
+.env-time { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.env-aviso { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: #7a5600; background: #fff4d6; border-radius: 10px; padding: 7px 10px; }
+.wa-float { position: fixed; z-index: 26; right: 18px; bottom: 76px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #25d366; color: #fff; box-shadow: 0 8px 20px rgba(0,0,0,.18); transition: transform .2s; }
+.wa-float:hover { transform: scale(1.07); }
+.wa-float svg { width: 26px; height: 26px; }
+@media (max-width: 760px) { .wa-float { right: 14px; bottom: 74px; width: 46px; height: 46px; } }
