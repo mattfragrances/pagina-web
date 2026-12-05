@@ -16,7 +16,7 @@ La página manda el carrito a `checkout/worker.js` (un Cloudflare Worker gratuit
 6. **Settings → Variables and Secrets → Add**:
    - `MP_TOKEN` (tipo *Secret*): tu Access Token de Mercado Pago.
    - `ADMIN_KEY` (tipo *Secret*): una contraseña que inventes para ver tus pedidos.
-   - `SITE_URL` (tipo *Text*): `https://mattfragrances.github.io/pagina-web/`
+   - `SITE_URL` (tipo *Text*): `https://mattfragstore.com/`
 7. Copia la dirección del worker (algo como `https://mattfragstore-pagos.TU-USUARIO.workers.dev`).
 
 ## 3. Conectar la página

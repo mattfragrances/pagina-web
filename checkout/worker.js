@@ -5,7 +5,7 @@
 // Configuración en Cloudflare (Settings → Variables):
 //   MP_TOKEN   (secreto)  Access Token de PRODUCCIÓN de Mercado Pago (APP_USR-...)
 //   ADMIN_KEY  (secreto)  Una contraseña tuya para ver los pedidos desde inventario.html
-//   SITE_URL   (texto)    https://mattfragrances.github.io/pagina-web/   (con / al final)
+//   SITE_URL   (texto)    https://mattfragstore.com/   (con / al final)
 //   PEDIDOS    (KV)       Un "KV namespace" para guardar los pedidos
 //
 // Rutas: POST /checkout · POST /webhook · GET /estado?pedido=MF-... · GET /pedidos · POST /enviado
