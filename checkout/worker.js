@@ -89,7 +89,7 @@ function armar(D, body) {
     }
     if (i.k === "k") {
       const items = (Array.isArray(i.items) ? i.items : []).map(([id, s]) => [String(id), String(s)]);
-      if (items.length !== 3 || !items.every(([id, s]) => D.perfumes[id] && D.perfumes[id].decant && D.perfumes[id].decant[s])) throw new Error("Hay un kit que no es válido.");
+      if (items.length < 3 || items.length > 6 || !items.every(([id, s]) => D.perfumes[id] && D.perfumes[id].decant && D.perfumes[id].decant[s])) throw new Error("Hay un kit que no es válido.");
       return { k: "k", items, qty, name: String(i.name || "Kit").slice(0, 60) };
     }
     if (i.k === "c") {

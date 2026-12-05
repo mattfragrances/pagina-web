@@ -2162,3 +2162,17 @@ textarea.co-dir1.off { display: none; }
 .wa-float svg { width: 26px; height: 26px; }
 body.has-tray .wa-float { bottom: 144px; }
 @media (max-width: 760px) { .wa-float { right: 12px; bottom: 128px; width: 44px; height: 44px; } body.has-tray .wa-float { bottom: 136px; } }
+
+/* ============ Arma tu kit: más de 3 perfumes ============ */
+.b-slots label { grid-template-columns: 30px 1fr; }
+.b-slots label.extra { grid-template-columns: 30px 1fr 36px; animation: dropIn .35s ease; }
+.b-del { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; font: inherit; }
+.b-del:hover { color: var(--ink); border-color: var(--ink); }
+.b-more { justify-self: start; margin-top: 2px; padding: 10px 14px; border-radius: 12px; border: 1.5px dashed var(--amber); background: transparent; color: var(--amber); font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
+.b-more small { font-weight: 600; opacity: .75; }
+.b-more:hover { background: var(--amber-soft); }
+.b-max { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.b-preview { flex-wrap: nowrap; }
+.b-preview[data-n="4"] { gap: 10px; } .b-preview[data-n="4"] .decant { height: 195px; } .b-preview[data-n="4"] .slot-empty { height: 104px; width: 36px; }
+.b-preview[data-n="5"] { gap: 7px; } .b-preview[data-n="5"] .decant { height: 190px; } .b-preview[data-n="5"] .slot-empty { height: 90px; width: 32px; }
+.b-preview[data-n="6"] { gap: 5px; } .b-preview[data-n="6"] .decant { height: 185px; } .b-preview[data-n="6"] .slot-empty { height: 78px; width: 28px; }

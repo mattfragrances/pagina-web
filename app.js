@@ -1905,12 +1905,37 @@
     spray($(".kit-art .decant:nth-child(2)", el), byId[k.items[1 % k.items.length][0]].liquido);
   });
 
-  // Arma tu kit
+  // Arma tu kit: mínimo 3 decants, y se pueden agregar más (hasta KIT_MAX)
+  const KIT_MIN = 3, KIT_MAX = 6;
   const bState = { size: "5", ids: ["", "", ""] };
   const options = DECANTS.slice().sort((a, b) => (a.marca + a.nombre).localeCompare(b.marca + b.nombre, "es"));
-  $$("#builder select").forEach((sel, k) => {
-    sel.innerHTML = `<option value="">Elige el perfume ${k + 1}</option>` + options.map((p) => `<option value="${p.id}">${p.marca} · ${p.nombre}</option>`).join("");
-    sel.addEventListener("change", () => { bState.ids[k] = sel.value; renderBuilder(); });
+  const optsHTML = options.map((p) => `<option value="${p.id}">${p.marca} · ${p.nombre}</option>`).join("");
+  function renderSlots() {
+    const box = $("#bSlots");
+    box.innerHTML = bState.ids.map((id, k) => `
+      <label class="${k >= KIT_MIN ? "extra" : ""}"><span>${k + 1}</span>
+        <select aria-label="Perfume ${k + 1}" data-slot="${k}"><option value="">Elige el perfume ${k + 1}</option>${optsHTML}</select>
+        ${k >= KIT_MIN ? `<button type="button" class="b-del" data-del="${k}" aria-label="Quitar perfume ${k + 1}">✕</button>` : ""}
+      </label>`).join("") +
+      (bState.ids.length < KIT_MAX ? `<button type="button" class="b-more" data-more>+ Agregar otro perfume <small>(hasta ${KIT_MAX})</small></button>` : `<p class="b-max">Llegaste al máximo de ${KIT_MAX} perfumes por kit.</p>`);
+    $$("select", box).forEach((sel) => (sel.value = bState.ids[+sel.dataset.slot]));
+  }
+  $("#bSlots").addEventListener("change", (e) => {
+    const sel = e.target.closest("select[data-slot]");
+    if (!sel) return;
+    bState.ids[+sel.dataset.slot] = sel.value;
+    renderBuilder();
+  });
+  $("#bSlots").addEventListener("click", (e) => {
+    if (e.target.closest("[data-more]")) {
+      bState.ids.push("");
+      renderSlots(); renderBuilder();
+      const last = $$("#bSlots select").pop();
+      if (last) last.focus();
+      return;
+    }
+    const d = e.target.closest("[data-del]");
+    if (d) { bState.ids.splice(+d.dataset.del, 1); renderSlots(); renderBuilder(); }
   });
   $("#bSizes").addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -1921,18 +1946,24 @@
   });
   function renderBuilder() {
     const items = bState.ids.map((id) => (id ? [id, bState.size] : null));
-    $("#bPreview").innerHTML = items.map((it, k) => (it ? decantSVG(byId[it[0]], it[1]) : `<div class="slot-empty">${k + 1}</div>`)).join("");
+    const pv = $("#bPreview");
+    pv.dataset.n = items.length;
+    pv.innerHTML = items.map((it, k) => (it ? decantSVG(byId[it[0]], it[1]) : `<div class="slot-empty">${k + 1}</div>`)).join("");
     const chosen = items.filter(Boolean);
-    $("#bTotal").innerHTML = chosen.length === 3
+    const listo = chosen.length === items.length && chosen.length >= KIT_MIN;
+    const faltan = items.length - chosen.length;
+    $("#bTotal").innerHTML = listo
       ? priceBlock(kitPrices(chosen))
-      : `<span class="b-hint">${chosen.length ? `Elige ${3 - chosen.length} más` : "Elige 3 decants"}${KIT_DESC ? ` para tu ${Math.round(KIT_DESC * 100)}% de descuento` : ""}</span>`;
-    $("#bAdd").disabled = chosen.length !== 3;
+      : `<span class="b-hint">${chosen.length ? `Elige ${faltan} más` : `Elige ${items.length} decants`}${KIT_DESC ? ` para tu ${Math.round(KIT_DESC * 100)}% de descuento` : ""}</span>`;
+    $("#bAdd").disabled = !listo;
+    $("#bAdd").textContent = listo ? `Agregar mi kit de ${chosen.length}` : "Agregar mi kit";
   }
   $("#bAdd").addEventListener("click", () => {
     const items = bState.ids.map((id) => [id, bState.size]);
-    addToCart({ k: "k", name: "Kit personalizado", items });
+    addToCart({ k: "k", name: items.length > KIT_MIN ? `Kit personalizado de ${items.length}` : "Kit personalizado", items });
     spray($("#bPreview .decant:nth-child(2)"), byId[items[1][0]].liquido);
   });
+  renderSlots();
   renderBuilder();
 
   /* ================= Botón flotante del quiz ================= */
