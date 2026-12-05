@@ -2160,4 +2160,5 @@ textarea.co-dir1.off { display: none; }
 .wa-float { position: fixed; z-index: 26; right: 18px; bottom: 76px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #25d366; color: #fff; box-shadow: 0 8px 20px rgba(0,0,0,.18); transition: transform .2s; }
 .wa-float:hover { transform: scale(1.07); }
 .wa-float svg { width: 26px; height: 26px; }
-@media (max-width: 760px) { .wa-float { right: 14px; bottom: 74px; width: 46px; height: 46px; } }
+body.has-tray .wa-float { bottom: 144px; }
+@media (max-width: 760px) { .wa-float { right: 12px; bottom: 128px; width: 44px; height: 44px; } body.has-tray .wa-float { bottom: 136px; } }
