@@ -1,0 +1,110 @@
+// ====== OPINIONES DE MATT (salen en la vista grande de cada perfume) ======
+// Basadas en cómo huelen de verdad según reseñas (Fragrantica, Parfumo, creadores), escritas con tu estilo.
+// Cámbialas cuando quieras: "id del perfume": "lo que opinas".
+// Las de tus favoritos están en promos.js (matt.favoritos) y tienen prioridad sobre estas.
+window.OPINIONES = {
+  // ---- Nicho y diseñador ----
+  "xerjoff-torino-21": "Huele a mojito recién hecho: limón, menta y hierbas súper limpias. Un fresco de nicho que se siente elegante en cualquier lado.",
+  "xerjoff-erba-pura": "Fruta jugosa con almizcle y vainilla que se huele a metros. De los que más cumplidos dan; eso sí, con dos sprays basta.",
+  "parfums-de-marly-layton": "Manzana con lavanda y vainilla, elegante y versátil. Si quieres oler a perfume caro en una cita o un evento, este no falla.",
+  "jean-paul-gaultier-le-male-elixir": "Miel, tabaco y vainilla: dulce y potente. Para la noche y el frío; con uno o dos sprays llenas el cuarto.",
+  "jean-paul-gaultier-le-male-le-parfum": "Más elegante y calmado que el Le Male normal: vainilla con un toque de talco. Huele limpio pero rico, perfecto para escuela u oficina.",
+  "jean-paul-gaultier-le-beau-paradise-garden": "Higo con agua de coco: verde, fresco y diferente a todo. Ideal para el calor y para que te pregunten qué traes.",
+  "jean-paul-gaultier-le-beau-narcisse": "Nada que ver con los Le Beau tropicales: es un almizcle limpio y atalcado, suavecito. Huele a piel recién bañada; queda cerca de ti, no es para llenar el cuarto.",
+  "jean-paul-gaultier-le-male-in-blue": "Anís tipo regaliz con lavanda y un fondo ambarado: es el Le Male de siempre pero más moderno. Si te gusta el original, este te va a encantar.",
+  "jean-paul-gaultier-le-beau-eau-de-toilette": "Coco con madera, fresquito y playero. Para el verano y para usar de día.",
+  "jean-paul-gaultier-le-beau-le-parfum": "Coco cremoso con piña y un fondo ambarado. Tropical y sexy; huele delicioso de noche.",
+  "jean-paul-gaultier-scandal-elixir": "Cereza oscura con un fondo dulce y ambarado, casi como chicle de cereza al principio. Llamativo y juvenil, para salir.",
+  "azzaro-the-most-wanted-by-night": "Canela y tabaco, calientito y muy de noche. Si te gustan los perfumes con presencia para el invierno, este es.",
+  "azzaro-the-most-wanted-edp-intense": "Toffee dulce con especias, calientito y potente. De los que más se notan en una fiesta y de los favoritos para el frío.",
+  "rabanne-invictus-elixir": "Dulce, salado y ambarado, con muchísima presencia. Dura toda la noche; perfecto para fiestas.",
+  "carolina-herrera-212-men-parfum": "Jengibre caramelizado con lavanda y maderas tipo cuero. Calientito y elegante; para salir de noche con algo diferente.",
+  "carolina-herrera-212-sexy-men": "Dulce, especiado y un poco atalcado, un clásico que sigue gustando. Para citas y salidas casuales.",
+  "carolina-herrera-212-vip-black-elixir": "Lavanda con regaliz negro y vainilla: dulce, oscuro y súper de fiesta. Si te gusta el Le Male Le Parfum, este va por ahí.",
+  "carolina-herrera-bad-boy": "Pimienta con cacao: dulce pero nada empalagoso. Muy versátil, lo puedes usar de día o de noche.",
+  "carolina-herrera-bad-boy-cobalt-elixir": "Salvia fresca al inicio y luego vainilla con maderas, más cálido y maduro que el Cobalt normal. Moderno y para salir.",
+  "versace-eros-edt": "Menta, manzana y vainilla: dulce, fresco y ruidoso. Uno de los más reconocidos para fiestas y salidas.",
+  "hugo-boss-boss-bottled-united": "Fresco con un toque mentolado, limpio y fácil de usar. Para diario si no le quieres pensar mucho.",
+  "hugo-boss-hugo-man": "Verde y aromático, muy noventero. Si te gustan los frescos clásicos que huelen a limpio, tienes que probarlo.",
+  "burberry-touch-for-men": "Suave, limpio y con ese olor a papá elegante. Discreto, perfecto para la escuela o la oficina.",
+  "montblanc-legend-red": "Frutal y amaderado, fresco y alegre. Fácil de gustar y va bien en cualquier plan casual.",
+  "dior-sauvage-eau-de-parfum": "Fresco, especiado y con presencia. Es de los más famosos por algo: le queda bien a casi todos y funciona en cualquier lugar.",
+  "calvin-klein-ck-one": "Cítrico y limpio, el clásico unisex de siempre. Ligero para el calor; dura poquito, así que llévalo en decant para retocar.",
+  "valentino-uomo-born-in-roma-purple-melancholia": "Coco cremoso con lavanda que se pone dulce al secar. Rico y diferente; si no te gustan los perfumes dulces, pruébalo primero en decant.",
+
+  // ---- Armaf ----
+  "armaf-club-de-nuit-intense-man": "Piña ahumada con fondo amaderado, el famoso estilo Aventus. Proyecta un montón y dura todo el día.",
+  "armaf-club-de-nuit-sillage": "Fresco y limpio, como té con cítricos y un toque metálico. Se siente caro y es súper versátil.",
+  "armaf-odyssey-homme-white-edition": "Aunque la botella blanca parezca de fresco, es dulce: vainilla cremosa con un toque de piña. Huele rico y llamativo; perfecto para salir.",
+  "armaf-odyssey-mega": "Cítricos con jengibre y salvia, va muy por el estilo del Y de YSL. Fresco, limpio y fácil de usar de día.",
+  "armaf-odyssey-mandarin-sky": "Mandarina con caramelo: dulce, alegre y con buena duración. De los que más cumplidos dan.",
+  "armaf-odyssey-bahamas": "Cítricos con un toque marino, huele a costa con sol. Fresco y agradable para el día.",
+  "armaf-dunescape": "Cítricos con un fondo de ámbar seco, limpio y moderno. Fresco pero con personalidad.",
+  "armaf-eter-arabian-sky": "Arranca fresco y cítrico, casi a jabón limpio, y luego se pone un poquito dulce. Para el día y aguanta más que un fresco normal.",
+
+  // ---- Afnan ----
+  "afnan-9pm": "Vainilla con canela, dulce y muy de noche. De los árabes más famosos para fiestas; pocos sprays bastan.",
+  "afnan-9pm-rebel": "Piña y manzana dulces con maderas, muy en la onda del Ultra Male. Divertido, llamativo y perfecto para salir.",
+  "afnan-9am-dive": "Fresco, limpio y acuático, el que nunca falla para diario. Y a muy buen precio.",
+  "afnan-9pm-night-out": "Pitahaya con coñac y toffee: dulce, boozy y con mucha presencia. Para fiestas, no para la escuela.",
+  "afnan-9pm-elixir": "Dulce y especiado con cuero y vainilla, más serio que el 9PM normal. Para el frío; con poquito basta porque se puede poner empalagoso.",
+  "afnan-turathi-blue": "Toronja súper fresca que luego se pone amaderada y especiada, tipo Tygar. Fresco y con presencia para el día.",
+  "afnan-supremacy-collector-s-edition-silver": "Piña ahumada estilo Aventus, fresca y con presencia. Buenísima opción para oler caro sin gastar tanto.",
+
+  // ---- Rasasi Hawas ----
+  "rasasi-hawas-for-him": "Manzana con canela y un fondo acuático dulce. De los árabes frescos más famosos: proyecta y dura un buen.",
+  "rasasi-hawas-ice": "Fresco y dulcecito, como un Y de YSL más juguetón y frío. Ideal para el calor y dura todo el día.",
+  "rasasi-hawas-highness": "Abre frutal y dulce, como chicle de frutas, y luego se pone amaderado y un poco amargo, muy tipo Turathi Blue. Masculino y con buena proyección.",
+  "rasasi-hawas-kobra": "Cítricos con té, limpio y un poco jabonoso, muy parecido al Imagination de Louis Vuitton. Elegante para la escuela o la oficina.",
+  "rasasi-hawas-thunder": "Manzana con jengibre y maderas: fresco y especiado. Bueno para el calor y para usar diario.",
+  "rasasi-hawas-atlantis": "Acuático limpio y moderno, más frío y mineral que el Hawas normal. Fresco para el día y fácil de usar.",
+  "rasasi-hawas-luceo": "Cítrico y especiado con maderas, elegante y luminoso. Hay quienes lo comparan con Sospiro Vibrato; dura más que otros Hawas.",
+  "rasasi-hawas-dulce": "Avellana con cacao, como Nutella con un fondo terroso. Dulce, diferente y de muchas horas; perfecto para el frío.",
+  "rasasi-hawas-terra": "Azafrán con cuero y maderas terrosas: intenso y de mucha duración. Para la noche y el frío, no es para los tímidos.",
+  "rasasi-hawas-verde": "Lima, limón y manzana verde, tipo mojito: es la alternativa al Torino 21. Súper fresco para el calor.",
+  "rasasi-hawas-la-mer": "Menta con cítricos y grosella, fresco y aromático estilo Pacific Chill. Limpio y muy agradable para el calor.",
+  "rasasi-hawas-chrome": "Durazno, mango y maracuyá con vainilla, estilo Erba Pura. Frutal, jugoso y súper fácil de gustar.",
+
+  // ---- Lattafa ----
+  "lattafa-asad": "Especiado, dulce y potente, estilo Sauvage Elixir. Para la noche; con dos sprays llenas el lugar.",
+  "lattafa-asad-zanzibar": "Coco con vainilla y un toque salado y dulcecito. Tropical y diferente, aunque no es para todos: pruébalo primero en decant.",
+  "lattafa-asad-bourbon": "Vainilla con cacao y especias, dulce y boozy, más suave que el Asad normal. Calientito y muy rico para las posadas.",
+  "lattafa-asad-elixir": "Ámbar especiado, dulce y resinoso, muy árabe. Potente y de mucha duración; para el frío y la noche.",
+  "lattafa-khamrah": "Canela, dátiles y vainilla. Dulce, calientito y dura muchísimo: ideal para diciembre.",
+  "lattafa-fakhar-black": "Muy parecido al Y de YSL pero un poquito menos dulce. Fresco, limpio y fácil de gustar para diario.",
+  "lattafa-art-of-universe": "Mandarina al inicio y luego pera dulce, como jugo de pera. Frutal, dulce y con muy buena duración.",
+  "lattafa-ramz": "Pera con vainilla, dulce y suavecito. Rico si te gustan los olores dulces y dura un buen.",
+  "lattafa-opulent-dubai": "Huele a soda de mango con un toque de jengibre, luego cremoso. Frutal, alegre y perfecto para el calor.",
+
+  // ---- French Avenue, Dumont y otros árabes ----
+  "french-avenue-liquid-brun": "Vainilla cremosa con canela y especias, estilo Althair. La salida es fuerte pero el secado es buenísimo; dura muchísimo.",
+  "french-avenue-vulcan-feu": "Mango verde ácido con jengibre, estilo God of Fire. Fresco, llamativo y de mucha duración.",
+  "french-avenue-royal-blend": "Coñac, canela y ciruela estilo Angels' Share. Dulce, boozy y de mucha duración: perfecto para diciembre.",
+  "dumont-nitro-red": "Sandía dulce tipo dulce de sandía, juvenil y divertido. Luego se calma con ámbar y maderas; dura un buen.",
+  "dumont-nitro-green": "Más amaderado y calientito de lo que su nombre dice: azafrán y vainilla con cedro y abeto. Rico para el frío.",
+  "dumont-nitro-white-intensely": "Ron, caramelo y especias con un toque de fruta: dulce, boozy y potente. Para noches de frío.",
+  "paris-corner-rifaaqat": "Vainilla ahumada con especias y un toque de cuero, muy parecido al Babycat de YSL. Elegante, misterioso y dura muchísimo.",
+  "emper-stallion-53": "Sándalo cremoso con cuero suave y un toque atalcado, estilo Santal 33. Elegante, diferente y de muchísimas horas.",
+  "orientica-amber-noir": "Abre verde con higo y luego se pone amaderado y almizclado. Diferente y elegante; para los que buscan algo fuera de lo común.",
+  "ahmed-al-maghribi-azure-royal": "Pera jugosa y dulce con flores suaves. Rico y agradable; se siente más dulce y suave que fresco.",
+  "ahmed-al-maghribi-kaaf": "Fresco con un toque de sandía, huele a recién bañado y aguanta más que la mayoría de los frescos. Para el calor y el gym.",
+  "ahmed-al-maghribi-kaaf-noir": "Naranja sanguina con lavanda y maderas: fresco pero más oscuro y elegante, de noche también va. Proyecta bien y dura un montón.",
+  "bharara-green-phantom": "Manzana verde y pera con un fondo amaderado. Fresco, limpio y muy versátil.",
+  "khadlaj-island-dreams": "Limonada con jengibre y almizcle, como jabón cítrico de lujo; muchos lo comparan con Symphony de LV. Fresco y limpio para diario.",
+  "gulf-orchid-sweet-heaven": "Café con lavanda y un fondo de licor de cereza, dulce y calientito; algunos le encuentran algo de Angels' Share. Para el frío y la noche.",
+
+  // ---- Rayhaan ----
+  "rayhaan-azul": "Limón y bergamota súper frescos que luego se ponen calientitos y un poco dulces. Huele a playa en vacaciones; gran opción por el precio.",
+  "rayhaan-nava-sol": "Almizcle limpio tipo ropa recién lavada, estilo Mojave Ghost. Suave y cómodo para diario.",
+  "rayhaan-cedrus-blanc": "Limpio y amaderado estilo Cedar Chic, como ropa blanca recién planchada. Elegante y discreto.",
+
+  // ---- Mast ----
+  "mast-rome-my-spirit": "Estilo MYSLF: azahar con maderas, limpio y elegante. Fácil de usar diario y muy de 'qué rico hueles'.",
+  "mast-rome-uomo": "Estilo Born in Roma: vainilla con maderas y salvia. Elegante y de muchos cumplidos.",
+  "mast-rome-uomo-intense": "Estilo Born in Roma Intense: vainilla intensa y ambarada. Dulce, potente y muy de cumplidos.",
+  "mast-rome-imagine": "Muy parecido al Imagination de Louis Vuitton: cítricos con té y especias. Fresco, elegante y dura más que el original.",
+  "mast-rome-fantasmagory": "Almendra con jengibre y especias sobre vainilla y cuero. Dulce y misterioso, para la noche.",
+  "mast-rome-ivory": "Lavanda con sándalo, incienso y vainilla. Elegante, calientito y muy de noche.",
+  "mast-rome-lucky": "Avellana con miel y cítricos, dulce y luminoso. Diferente y rico para el día.",
+  "mast-rome-elixir": "Especiado con lavanda y vainilla, cálido y elegante. Para noches de frío.",
+};
