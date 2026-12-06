@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,400..600&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #fbfaf7; font-family: Manrope, sans-serif; position: relative; }
+  .bg { position: absolute; inset: 0; background: radial-gradient(circle at 78% 55%, #f1e3d2 0, transparent 52%), radial-gradient(circle at 8% 0%, #fbeee3 0, transparent 40%); }
+  .left { position: absolute; left: 72px; top: 64px; width: 560px; }
+  .logo { display: flex; align-items: center; gap: 14px; margin-bottom: 52px; }
+  .mf { width: 58px; height: 42px; background: #1c1a17; -webkit-mask: url(../img/logo/mf.png) center/contain no-repeat; }
+  .word { width: 210px; height: 56px; background: #8a4a22; -webkit-mask: url(../img/logo/wordmark.png) left center/contain no-repeat; }
+  h1 { font-family: Fraunces, serif; font-weight: 600; font-size: 66px; line-height: 1.02; letter-spacing: -.02em; color: #1c1a17; }
+  h1 em { color: #b8612a; font-style: italic; font-weight: 500; }
+  p { margin-top: 26px; font-size: 25px; color: #5c564d; font-weight: 500; }
+  .url { position: absolute; left: 72px; bottom: 56px; display: inline-flex; gap: 10px; align-items: center; padding: 12px 20px; border-radius: 999px; background: #1c1a17; color: #fbfaf7; font-weight: 800; font-size: 22px; }
+  .arch { position: absolute; right: 64px; top: 46px; width: 470px; height: 540px; border-radius: 235px 235px 28px 28px; background: #f2ece3; border: 1.5px solid #e6dccd; }
+  .bottles { position: absolute; right: 64px; top: 120px; width: 470px; height: 440px; }
+  .bottles img { position: absolute; bottom: 0; filter: drop-shadow(0 18px 22px rgba(60,40,20,.22)); }
+  .b1 { left: 10px; height: 300px; } .b2 { left: 135px; height: 390px; z-index: 2; } .b3 { right: 4px; height: 300px; }
+  .dec { position: absolute; right: 70px; bottom: 12px; height: 210px; z-index: 3; filter: drop-shadow(0 10px 12px rgba(0,0,0,.2)); }
+  .tag { position: absolute; right: 300px; top: 64px; font-family: Fraunces, serif; font-style: italic; color: #b8612a; font-size: 22px; }
+</style></head><body>
+  <div class="bg"></div>
+  <div class="left">
+    <div class="logo"><span class="mf"></span><span class="word"></span></div>
+    <h1>Prueba el perfume <em>antes</em> de comprar la botella.</h1>
+    <p>Decants de 3, 5 y 10 ml · Envíos a todo México</p>
+  </div>
+  <div class="url">mattfragstore.com →</div>
+  <div class="arch"></div>
+  <div class="bottles">
+    <img class="b1" src="../img/botellas/afnan-9pm-night-out.webp">
+    <img class="b2" src="../img/botellas/parfums-de-marly-layton.webp">
+    <img class="b3" src="../img/botellas/jean-paul-gaultier-le-beau-le-parfum.webp">
+  </div>
+</body></html>
