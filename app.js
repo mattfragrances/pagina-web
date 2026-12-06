@@ -2230,7 +2230,7 @@
       ${CFG.codigoAmigos && !esAmigo ? `<details class="co-amigo"><summary>¿Eres mi amigo o vas en mi escuela?</summary>
         <div class="co-amigo-in"><input class="co-in" id="coAmigo" placeholder="Código de amigos" autocapitalize="characters"><button type="button" class="btn btn-line" data-co-amigo>Usar</button></div></details>` : ""}
       ${esAmigo ? `<p class="co-amigo-ok">🤝 Código de amigos activado</p>` : ""}
-      <p class="co-priv">${enLinea() ? "🔒 Tu dirección y tu WhatsApp solo se usan para enviarte tu pedido." : "🔒 Tus datos no se guardan en ningún servidor: solo se agregan al mensaje que tú envías."}</p>`;
+      <p class="co-priv">${enLinea() ? "🔒 Tu dirección y tu WhatsApp solo se usan para enviarte tu pedido." : "🔒 Tus datos no se guardan en ningún servidor: solo se agregan al mensaje que tú envías."} <a href="politicas.html" target="_blank" rel="noopener">Políticas y privacidad</a></p>`;
   }
   document.addEventListener("click", (e) => {
     if (!e.target.closest("[data-co-amigo]")) return;

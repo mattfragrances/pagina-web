@@ -2176,3 +2176,7 @@ body.has-tray .wa-float { bottom: 144px; }
 .b-preview[data-n="4"] { gap: 10px; } .b-preview[data-n="4"] .decant { height: 195px; } .b-preview[data-n="4"] .slot-empty { height: 104px; width: 36px; }
 .b-preview[data-n="5"] { gap: 7px; } .b-preview[data-n="5"] .decant { height: 190px; } .b-preview[data-n="5"] .slot-empty { height: 90px; width: 32px; }
 .b-preview[data-n="6"] { gap: 5px; } .b-preview[data-n="6"] .decant { height: 185px; } .b-preview[data-n="6"] .slot-empty { height: 78px; width: 28px; }
+
+.foot-legal { margin-top: 10px; }
+.foot-legal a { color: inherit; text-decoration: underline; text-underline-offset: 3px; opacity: .85; }
+.co-priv a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

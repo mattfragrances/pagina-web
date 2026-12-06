@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Políticas y privacidad · Matt Fragstore</title>
+  <meta name="description" content="Envíos, pagos, cambios y aviso de privacidad de Matt Fragstore.">
+  <script>try { const t = localStorage.getItem("mf-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="img/logo/favicon.png">
+  <style>
+    :root { --bg: #fbfaf7; --surface: #fff; --ink: #1c1a17; --text: #36322c; --muted: #7b756b; --line: #e6e0d5; --amber: #b8612a; --soft: #fbeee3; color-scheme: light; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121110; --surface: #1c1a17; --ink: #f3eee5; --text: #d8d1c6; --muted: #9b9488; --line: #2f2b26; --amber: #e3925a; --soft: #2b2018; color-scheme: dark; } }
+    :root[data-theme="dark"] { --bg: #121110; --surface: #1c1a17; --ink: #f3eee5; --text: #d8d1c6; --muted: #9b9488; --line: #2f2b26; --amber: #e3925a; --soft: #2b2018; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Manrope", system-ui, sans-serif; }
+    header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    header a { color: var(--ink); text-decoration: none; font-weight: 800; }
+    header .back { font-size: 14px; color: var(--amber); }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { font: 600 clamp(32px, 6vw, 46px)/1.05 "Fraunces", Georgia, serif; color: var(--ink); margin: 0 0 10px; letter-spacing: -.02em; }
+    .lead { color: var(--muted); margin: 0 0 22px; }
+    nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 30px; }
+    nav.toc a { padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 700; background: var(--surface); }
+    section { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px clamp(18px, 4vw, 28px); margin: 0 0 16px; scroll-margin-top: 80px; }
+    h2 { font: 600 24px/1.2 "Fraunces", Georgia, serif; color: var(--ink); margin: 0 0 10px; }
+    h3 { font-size: 15px; color: var(--ink); margin: 18px 0 4px; }
+    p, li { margin: 0 0 8px; }
+    ul { padding-left: 20px; margin: 0 0 8px; }
+    .note { background: var(--soft); border-radius: 14px; padding: 12px 14px; margin: 12px 0 4px; font-size: 15px; }
+    a { color: var(--amber); }
+    footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 40px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="./">Matt Fragstore</a>
+    <a class="back" href="./">← Volver a la tienda</a>
+  </header>
+  <main>
+    <h1>Políticas y privacidad</h1>
+    <p class="lead">Todo lo que necesitas saber antes de comprar, en palabras simples.</p>
+    <nav class="toc" aria-label="Secciones">
+      <a href="#pagos">Pagos</a><a href="#envios">Envíos</a><a href="#cambios">Cambios y reposiciones</a><a href="#privacidad">Aviso de privacidad</a>
+    </nav>
+
+    <section id="pagos">
+      <h2>Pagos</h2>
+      <ul>
+        <li>Pagas con los métodos que aparecen al terminar tu pedido en la página.</li>
+        <li>Si pagas por <b>transferencia</b>, usa el concepto que te muestra la página: así identifico tu pedido.</li>
+        <li>Tu pedido se prepara <b>cuando se confirma tu pago</b>. Si un pedido no se paga en <b>48 horas</b>, se cancela.</li>
+        <li>Los precios incluyen todo lo que ves en tu pedido. El envío se suma antes de pagar.</li>
+      </ul>
+    </section>
+
+    <section id="envios">
+      <h2>Envíos</h2>
+      <ul>
+        <li>Enviamos a <b>todo México</b> por paquetería, siempre con <b>número de rastreo</b>.</li>
+        <li>El envío cuesta <b data-envio="costo">$99</b> y es <b>gratis en pedidos desde <span data-envio="gratis">$499</span></b>.</li>
+        <li>Preparo tu pedido en <b data-tiempo="prepara">1 a 2 días hábiles</b> y la paquetería tarda <b data-tiempo="paqueteria">2 a 5 días hábiles</b>, según tu ciudad.</li>
+        <li>En temporadas con mucha demanda (como Navidad) los tiempos pueden alargarse un poco. Si pasa, aparece un aviso en la página.</li>
+        <li>Revisa bien tu dirección: si el paquete regresa por una dirección incorrecta o incompleta, el reenvío tiene costo.</li>
+        <li>Si la paquetería pierde tu paquete, te lo vuelvo a enviar o te regreso tu dinero.</li>
+      </ul>
+    </section>
+
+    <section id="cambios">
+      <h2>Cambios y reposiciones</h2>
+      <h3>Si tu decant llega roto o derramado</h3>
+      <p>Te lo <b>repongo gratis</b>. Solo necesito que:</p>
+      <ul>
+        <li><b>Grabes un video al abrir tu paquete</b> (desde que está cerrado).</li>
+        <li>Me escribas por WhatsApp en las primeras <b>48 horas</b> después de recibirlo.</li>
+      </ul>
+      <h3>Si te llegó un perfume o tamaño equivocado</h3>
+      <p>Te mando el correcto sin costo. Escríbeme con una foto de lo que te llegó.</p>
+      <h3>Devoluciones</h3>
+      <p>Por higiene, <b>los decants no tienen devolución</b> una vez que los recibes. Si no estás seguro de cuál elegir, haz el quiz o escríbeme y te ayudo antes de comprar.</p>
+      <h3>Perfumes completos (bajo pedido)</h3>
+      <p>Se consiguen especialmente para ti. Antes de pagar te confirmo precio y tiempo de entrega; una vez pagados, no se pueden cancelar.</p>
+      <div class="note">¿Algún problema con tu pedido? Escríbeme por <a id="waLink" href="#" target="_blank" rel="noopener">WhatsApp</a> y lo resolvemos.</div>
+    </section>
+
+    <section id="privacidad">
+      <h2>Aviso de privacidad</h2>
+      <p><b>Matt Fragstore</b> es responsable del uso de los datos que nos das al hacer un pedido.</p>
+      <h3>Qué datos pedimos</h3>
+      <p>Tu nombre, tu dirección de envío y tu número de WhatsApp.</p>
+      <h3>Para qué los usamos</h3>
+      <ul>
+        <li>Preparar y enviar tu pedido.</li>
+        <li>Mandarte tu número de rastreo y contactarte si hay algún problema con tu pedido.</li>
+      </ul>
+      <p>No usamos tus datos para nada más, <b>no los vendemos</b> y no los compartimos con nadie, salvo con la <b>paquetería</b> (para entregar tu paquete) y, si pagas con tarjeta u OXXO, con <b>Mercado Pago</b>, que procesa tu pago. Tus datos de tarjeta los recibe Mercado Pago directamente; esta página nunca los ve.</p>
+      <h3>Dónde se guardan</h3>
+      <p>Si guardas tus datos en "Mi cuenta", se quedan solo en tu celular o compu. Los datos de tu pedido se guardan el tiempo necesario para enviarlo y atender cualquier aclaración.</p>
+      <h3>Tus derechos</h3>
+      <p>Puedes pedir en cualquier momento ver, corregir o borrar tus datos, o que dejemos de usarlos. Solo escríbenos por <a id="waLink2" href="#" target="_blank" rel="noopener">WhatsApp</a> y lo hacemos.</p>
+      <h3>Cambios a este aviso</h3>
+      <p>Si cambia algo, lo actualizamos en esta misma página.</p>
+    </section>
+  </main>
+  <footer>Matt Fragstore · Última actualización: diciembre de 2026</footer>
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      const C = window.CONFIG || {}, T = C.tiempos || {}, E = C.envio || {};
+      const money = (n) => "$" + Number(n).toLocaleString("es-MX");
+      document.querySelectorAll("[data-tiempo]").forEach((el) => { if (T[el.dataset.tiempo]) el.textContent = T[el.dataset.tiempo]; });
+      document.querySelectorAll("[data-envio]").forEach((el) => {
+        const v = el.dataset.envio === "costo" ? E.costo : E.gratisDesde;
+        if (v) el.textContent = money(v);
+      });
+      if (C.whatsapp) ["waLink", "waLink2"].forEach((id) => {
+        const a = document.getElementById(id);
+        if (a) a.href = `https://wa.me/${C.whatsapp}?text=${encodeURIComponent("¡Hola Matt! Tengo una duda sobre mi pedido.")}`;
+      });
+    })();
+  </script>
+</body>
+</html>
