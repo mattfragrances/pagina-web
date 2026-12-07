@@ -2180,3 +2180,30 @@ body.has-tray .wa-float { bottom: 144px; }
 .foot-legal { margin-top: 10px; }
 .foot-legal a { color: inherit; text-decoration: underline; text-underline-offset: 3px; opacity: .85; }
 .co-priv a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ============ Celulares angostos: que el carrito siempre quepa ============ */
+@media (max-width: 760px) {
+  .topbar { gap: 10px; }
+  .logo { display: flex; align-items: center; min-width: 0; flex-shrink: 1; }
+  .top-actions { gap: 6px; flex-shrink: 0; }
+  .seal { top: 34px; }
+}
+@media (max-width: 400px) {
+  .topbar { padding-left: 14px; padding-right: 14px; }
+  .topbar .logo-mf { width: 24px; height: 18px; }
+  .topbar .logo-word { width: 94px; height: 26px; }
+  .acct-btn, .theme-btn { width: 36px; height: 36px; }
+  .cart-btn { padding: 6px 6px 6px 10px; gap: 6px; }
+  .badge { min-width: 22px; height: 22px; }
+}
+@media (max-width: 330px) {
+  .topbar .logo-word { width: 78px; }
+  .theme-btn { display: none; }
+}
+
+/* ============ Etiquetas del perfume: texto, no botones ============ */
+.pm-chips, .c-tags { gap: 0; align-items: center; }
+.pm-chips > span, .c-tags > span { padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; font-weight: 600; color: var(--muted); }
+.pm-chips > span + span::before, .c-tags > span + span::before { content: "·"; margin: 0 8px; color: var(--line-strong, var(--muted)); font-weight: 700; }
+.pm-chips > .fam, .c-tags > .fam { color: var(--fc); font-weight: 700; }
+.c-tags > span { font-size: 12px; }
