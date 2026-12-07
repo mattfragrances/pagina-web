@@ -122,6 +122,17 @@
           <button class="small" id="avActivar" type="button">Activar avisos</button>
           <button class="line small" id="avProbar" type="button" hidden>Mandar prueba</button>
         </div>
+        <div class="row av-sonido" style="gap:6px;flex-basis:100%">
+          <label for="avSonido" class="muted">🔊 Sonido con el panel abierto:</label>
+          <select id="avSonido" style="flex:1 1 150px">
+            <option value="caja">💰 Caja registradora</option>
+            <option value="campana">🔔 Campanita</option>
+            <option value="moneda">🪙 Moneda</option>
+            <option value="fiesta">🎉 Fiesta</option>
+            <option value="no">🔇 Sin sonido</option>
+          </select>
+          <button class="line small" id="avOir" type="button">▶︎ Escuchar</button>
+        </div>
       </div>
       <p class="muted" id="pedMsg" style="margin:8px 0 0"></p>
       <div id="pedLista"></div>
@@ -486,11 +497,31 @@
     const money = (n) => "$" + Number(n).toLocaleString("es-MX");
     let KEY = "", vistos = null;
     try { KEY = localStorage.getItem("mf-admin") || ""; } catch {}
-    // Sonidito cuando entra un pedido mientras el panel está abierto
-    function ding() {
+    // Sonidito cuando entra un pedido mientras el panel está abierto (se elige en el panel)
+    let SONIDO = "caja";
+    try { SONIDO = localStorage.getItem("mf-sonido") || "caja"; } catch {}
+    let AC = null;
+    function tono(f, t, dur, vol = 0.22, tipo = "sine") {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = tipo; o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    function ding(cual = SONIDO) {
+      if (cual === "no") return;
       try {
-        const A = new (window.AudioContext || window.webkitAudioContext)();
-        [880, 1320].forEach((f, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; o.connect(g); g.connect(A.destination); const t = A.currentTime + i * 0.16; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); o.start(t); o.stop(t + 0.4); });
+        AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+        if (AC.state === "suspended") AC.resume();
+        const t = AC.currentTime + 0.02;
+        if (cual === "campana") { tono(880, t, 0.5); tono(1320, t + 0.16, 0.6); }
+        else if (cual === "moneda") { tono(988, t, 0.09, 0.15, "square"); tono(1319, t + 0.08, 0.45, 0.15, "square"); }
+        else if (cual === "fiesta") { [523, 659, 784, 1047].forEach((f, i) => tono(f, t + i * 0.11, 0.28, 0.18, "triangle")); tono(1568, t + 0.46, 0.6, 0.12); }
+        else { // caja registradora: "cha-ching"
+          const n = AC.createBuffer(1, AC.sampleRate * 0.12, AC.sampleRate), d = n.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+          const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = n; g.gain.value = 0.18; s.connect(g); g.connect(AC.destination); s.start(t);
+          tono(2093, t + 0.12, 0.9, 0.16); tono(2637, t + 0.14, 1.0, 0.12); tono(3136, t + 0.16, 0.8, 0.08);
+        }
       } catch {}
     }
 
@@ -546,6 +577,9 @@
       btn.disabled = false; btn.textContent = "Activar avisos";
       mostrarAvisos();
     });
+    $("#avSonido").value = SONIDO;
+    $("#avSonido").addEventListener("change", (e) => { SONIDO = e.target.value; try { localStorage.setItem("mf-sonido", SONIDO); } catch {} ding(); });
+    $("#avOir").addEventListener("click", () => ding());
     $("#avProbar").addEventListener("click", async () => {
       const b = $("#avProbar"); b.disabled = true; b.textContent = "Enviando…";
       try {
