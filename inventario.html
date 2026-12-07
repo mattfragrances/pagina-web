@@ -6,11 +6,18 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Inventario · Matt Fragstore</title>
   <link rel="icon" href="img/logo/favicon.png">
+  <link rel="manifest" href="panel.webmanifest">
+  <link rel="apple-touch-icon" href="img/logo/panel-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MF Panel">
+  <meta name="theme-color" content="#b8612a">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root { --bg: #fbfaf7; --surface: #fff; --tile: #f2efe9; --ink: #1c1a17; --text: #36322c; --muted: #7b756b; --line: #e6e0d5; --amber: #b8612a; --red: #c0392b; --green: #2f8a4a; color-scheme: light; }
     @media (prefers-color-scheme: dark) { :root { --bg: #121110; --surface: #1c1a17; --tile: #24221e; --ink: #f3eee5; --text: #d8d1c6; --muted: #9b9488; --line: #2f2b26; --amber: #e3925a; color-scheme: dark; } }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Manrope", system-ui, sans-serif; }
     header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
     header h1 { margin: 0; font-size: 18px; color: var(--ink); }
@@ -18,6 +25,11 @@
     main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
     .box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
     .box h2 { margin: 0 0 10px; font-size: 15px; color: var(--ink); }
+    .avisos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--amber) 10%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent); }
+    .avisos.on { background: color-mix(in srgb, var(--green) 10%, transparent); border-color: color-mix(in srgb, var(--green) 35%, transparent); }
+    .avisos ol { margin: 6px 0 0; padding-left: 18px; }
+    .ped.nuevo { animation: nuevo 2.4s ease; }
+    @keyframes nuevo { 0%, 40% { box-shadow: 0 0 0 3px var(--green); } 100% { box-shadow: 0 0 0 0 transparent; } }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, select, textarea, button { font: inherit; color: var(--ink); }
     input, select, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; min-width: 0; }
@@ -104,6 +116,13 @@
         <input id="adminKey" type="password" placeholder="Tu contraseña de pedidos (ADMIN_KEY)" style="flex:1 1 220px">
         <button class="small" id="btnClave">Entrar</button>
       </div>
+      <div class="avisos" id="avisos" hidden>
+        <div><b id="avTitulo">🔔 Avisos en tu celular</b><p class="muted" id="avTexto" style="margin:2px 0 0">Te llega una notificación cada vez que alguien paga.</p></div>
+        <div class="row" style="gap:6px">
+          <button class="small" id="avActivar" type="button">Activar avisos</button>
+          <button class="line small" id="avProbar" type="button" hidden>Mandar prueba</button>
+        </div>
+      </div>
       <p class="muted" id="pedMsg" style="margin:8px 0 0"></p>
       <div id="pedLista"></div>
     </section>
@@ -174,12 +193,12 @@
   </main>
   <div class="toast" id="toast"></div>
 
-  <script src="config.js?v=mxcr80xn"></script>
-  <script src="catalogo.js?v=mxcr80xn"></script>
-  <script src="promos.js?v=mxcr80xn"></script>
-  <script src="pedido.js?v=mxcr80xn"></script>
-  <script src="stock.js?v=mxcr80xn"></script>
-  <script src="estado.js?v=mxcr80xn"></script>
+  <script src="config.js?v=mxcsg5ar"></script>
+  <script src="catalogo.js?v=mxcsg5ar"></script>
+  <script src="promos.js?v=mxcsg5ar"></script>
+  <script src="pedido.js?v=mxcsg5ar"></script>
+  <script src="stock.js?v=mxcsg5ar"></script>
+  <script src="estado.js?v=mxcsg5ar"></script>
   <script>
   (() => {
     const $ = (s) => document.querySelector(s);
@@ -465,8 +484,76 @@
     if (!URLC) { box.querySelector("#pedMsg").textContent = "Todavía no está conectado el cobro con Mercado Pago (CONFIG.checkout)."; box.querySelector("#rowClave").hidden = true; return; }
     const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const money = (n) => "$" + Number(n).toLocaleString("es-MX");
-    let KEY = "";
+    let KEY = "", vistos = null;
     try { KEY = localStorage.getItem("mf-admin") || ""; } catch {}
+    // Sonidito cuando entra un pedido mientras el panel está abierto
+    function ding() {
+      try {
+        const A = new (window.AudioContext || window.webkitAudioContext)();
+        [880, 1320].forEach((f, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; o.connect(g); g.connect(A.destination); const t = A.currentTime + i * 0.16; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); o.start(t); o.stop(t + 0.4); });
+      } catch {}
+    }
+
+    // ====== Avisos al celular (notificaciones) ======
+    const av = $("#avisos");
+    const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const sePuede = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    let REG = null;
+    if (sePuede) navigator.serviceWorker.register("sw-panel.js", { scope: "./inventario.html" }).then((r) => { REG = r; mostrarAvisos(); }).catch(() => {});
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data === "mf-recargar") cargar(); });
+    function estadoAvisos(tit, txt, on) { $("#avTitulo").textContent = tit; $("#avTexto").innerHTML = txt; av.classList.toggle("on", !!on); }
+    async function mostrarAvisos() {
+      if (!KEY) { av.hidden = true; return; }
+      av.hidden = false;
+      const btn = $("#avActivar"), prueba = $("#avProbar");
+      if (!sePuede) {
+        btn.hidden = true; prueba.hidden = true;
+        if (esIOS && !instalada) estadoAvisos("🔔 Activa los avisos en tu iPhone", "Primero instala el panel como app:<ol><li>Toca el botón <b>Compartir</b> de Safari (el cuadrito con flecha ↑).</li><li>Elige <b>Agregar a pantalla de inicio</b> → <b>Agregar</b>.</li><li>Abre el panel desde ese ícono nuevo y aquí te saldrá <b>Activar avisos</b>.</li></ol>");
+        else estadoAvisos("🔔 Avisos no disponibles", "Este navegador no acepta notificaciones. En iPhone usa Safari y agrega el panel a tu pantalla de inicio.");
+        return;
+      }
+      if (Notification.permission === "denied") { btn.hidden = true; prueba.hidden = true; estadoAvisos("🔕 Avisos bloqueados", "Los bloqueaste. Actívalos en <b>Ajustes → Notificaciones → MF Panel</b> y vuelve a abrir el panel."); return; }
+      const sub = REG && (await REG.pushManager.getSubscription().catch(() => null));
+      if (sub && Notification.permission === "granted") {
+        btn.hidden = true; prueba.hidden = false;
+        estadoAvisos("✅ Avisos activados en este celular", "Te llega una notificación cada vez que alguien paga.", true);
+      } else {
+        btn.hidden = false; prueba.hidden = true;
+        estadoAvisos("🔔 Avisos en tu celular", "Toca <b>Activar avisos</b> y luego <b>Permitir</b>. Te llega una notificación cada vez que alguien paga.");
+      }
+    }
+    $("#avActivar").addEventListener("click", async () => {
+      const btn = $("#avActivar");
+      btn.disabled = true; btn.textContent = "Activando…";
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") throw new Error("Necesito que toques Permitir para mandarte avisos.");
+        const reg = REG || (await navigator.serviceWorker.register("sw-panel.js", { scope: "./inventario.html" }));
+        REG = reg;
+        await navigator.serviceWorker.ready;
+        const { clave } = await (await fetch(`${URLC}/push/clave`)).json();
+        if (!clave) throw new Error("El cobro todavía no tiene los avisos. Actualiza el código en Cloudflare.");
+        const raw = Uint8Array.from(atob(clave.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((clave.length + 3) % 4)), (c) => c.charCodeAt(0));
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+        const r = await fetch(`${URLC}/push/suscribir`, { method: "POST", headers: { "x-admin-key": KEY, "content-type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "No se pudo guardar.");
+        await fetch(`${URLC}/push/prueba`, { method: "POST", headers: { "x-admin-key": KEY } });
+      } catch (err) {
+        alert(err && err.name === "Error" && err.message ? err.message : "No se pudieron activar los avisos. Revisa que el cobro en Cloudflare esté actualizado.");
+      }
+      btn.disabled = false; btn.textContent = "Activar avisos";
+      mostrarAvisos();
+    });
+    $("#avProbar").addEventListener("click", async () => {
+      const b = $("#avProbar"); b.disabled = true; b.textContent = "Enviando…";
+      try {
+        const r = await (await fetch(`${URLC}/push/prueba`, { method: "POST", headers: { "x-admin-key": KEY } })).json();
+        if (!r.ok) alert("No llegó a ningún celular. Toca Activar avisos otra vez.");
+      } catch { alert("No pude conectar con el cobro."); }
+      b.disabled = false; b.textContent = "Mandar prueba";
+    });
     if (KEY) $("#rowClave").hidden = true;
     async function cargar() {
       if (!KEY) return;
@@ -477,6 +564,10 @@
         if (r.status === 401) { KEY = ""; try { localStorage.removeItem("mf-admin"); } catch {} $("#rowClave").hidden = false; $("#pedMsg").textContent = "Contraseña incorrecta."; return; }
         const ps = d.pedidos || [];
         const pagados = ps.filter((p) => p.pago && p.pago.status === "approved");
+        const ids = pagados.map((p) => p.folio);
+        const nuevos = vistos ? ids.filter((f) => !vistos.includes(f)) : [];
+        vistos = ids;
+        mostrarAvisos();
         $("#pedMsg").textContent = `${pagados.length} pagado${pagados.length === 1 ? "" : "s"} · ${ps.filter((p) => p.pago && p.pago.status === "approved" && !p.enviado).length} por enviar`;
         $("#pedLista").innerHTML = ps.slice(0, 60).map((p) => {
           const c = p.cliente || {}, ok = p.pago && p.pago.status === "approved";
@@ -497,10 +588,19 @@
             </div>` : ""}
           </div>`;
         }).join("") || `<p class="muted">Aún no hay pedidos.</p>`;
+        if (nuevos.length) {
+          nuevos.forEach((f) => { const el = [...document.querySelectorAll("#pedLista .ped b")].find((b) => b.textContent.startsWith(`#${f} `)); if (el) el.closest(".ped").classList.add("nuevo"); });
+          ding();
+          document.title = `(${nuevos.length}) 💸 Pedido nuevo · Matt Fragstore`;
+          setTimeout(() => { document.title = "Inventario · Matt Fragstore"; }, 8000);
+        }
       } catch { $("#pedMsg").textContent = "No pude conectar con el cobro. Revisa tu internet."; }
     }
     $("#btnClave").addEventListener("click", () => { KEY = $("#adminKey").value.trim(); try { localStorage.setItem("mf-admin", KEY); } catch {} $("#rowClave").hidden = true; cargar(); });
     $("#btnPedidos").addEventListener("click", cargar);
+    // Se actualiza solo cada minuto mientras el panel está abierto, y al volver a la app
+    setInterval(() => { if (!document.hidden) cargar(); }, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
     $("#pedLista").addEventListener("click", async (e) => {
       const b = e.target.closest("[data-enviar]");
       if (!b) return;

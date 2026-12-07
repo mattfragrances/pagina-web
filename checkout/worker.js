@@ -9,6 +9,7 @@
 //   PEDIDOS    (KV)       Un "KV namespace" para guardar los pedidos
 //
 // Rutas: POST /checkout · POST /webhook · GET /estado?pedido=MF-... · GET /pedidos · POST /enviado
+//        GET /push/clave · POST /push/suscribir · POST /push/prueba  (avisos al celular de Matt)
 
 const MP = "https://api.mercadopago.com";
 const json = (data, status = 200, extra = {}) =>
@@ -121,7 +122,74 @@ function armar(D, body) {
   if (!cliente.nombre) throw new Error("Falta tu nombre.");
   if (cliente.telefono.length < 10) throw new Error("Falta tu número de WhatsApp (10 dígitos).");
   if (!(cliente.calle && cliente.colonia && /^\d{5}$/.test(cliente.cp) && cliente.ciudad)) throw new Error("Completa tu dirección de envío.");
-  return { lineas, subtotal, dia, codigo, desc, nota, costoEnvio, total, folio, cliente, entrega };
+  return { lineas, subtotal, dia, codigo, desc, nota, envioGratis, costoEnvio, total, folio, cliente, entrega };
+}
+
+// ---------- Avisos al celular (Web Push) ----------
+// Las llaves se crean solas la primera vez y se guardan en el KV. No hay que configurar nada.
+const enc = new TextEncoder();
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const deB64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4)), (c) => c.charCodeAt(0));
+const unir = (...partes) => { const out = new Uint8Array(partes.reduce((n, p) => n + p.length, 0)); let k = 0; for (const p of partes) { out.set(p, k); k += p.length; } return out; };
+async function hkdf(salt, ikm, info, bytes) {
+  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, bytes * 8));
+}
+async function llavesVapid(env) {
+  const guardadas = await env.PEDIDOS.get("push:vapid", "json");
+  if (guardadas) return guardadas;
+  const par = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const nuevas = { publica: b64u(await crypto.subtle.exportKey("raw", par.publicKey)), privada: await crypto.subtle.exportKey("jwk", par.privateKey) };
+  await env.PEDIDOS.put("push:vapid", JSON.stringify(nuevas));
+  return nuevas;
+}
+// Cifra el mensaje como pide el estándar (RFC 8291, aes128gcm)
+async function cifrar(sub, texto) {
+  const uaPub = deB64u(sub.keys.p256dh), auth = deB64u(sub.keys.auth);
+  const efimera = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", efimera.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const secreto = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, efimera.privateKey, 256));
+  const ikm = await hkdf(auth, secreto, unir(enc.encode("WebPush: info\0"), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, unir(enc.encode(texto), new Uint8Array([2]))));
+  return unir(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, cifrado);
+}
+async function firmaVapid(env, endpoint, V) {
+  const priv = await crypto.subtle.importKey("jwk", V.privada, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  let sub = "https://mattfragstore.com";
+  try { sub = new URL(env.SITE_URL).origin; } catch {}
+  const cab = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const cuerpo = b64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub })));
+  const f = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, priv, enc.encode(`${cab}.${cuerpo}`));
+  return `vapid t=${cab}.${cuerpo}.${b64u(f)}, k=${V.publica}`;
+}
+// Manda el aviso a todos los celulares registrados. Regresa cuántos lo recibieron.
+async function avisar(env, aviso) {
+  if (!env.PEDIDOS) return 0;
+  const V = await llavesVapid(env);
+  const lista = await env.PEDIDOS.list({ prefix: "push:sub:" });
+  let ok = 0;
+  await Promise.all(lista.keys.map(async (k) => {
+    const sub = await env.PEDIDOS.get(k.name, "json");
+    if (!sub || !sub.endpoint) return;
+    try {
+      const r = await fetch(sub.endpoint, {
+        method: "POST",
+        headers: { authorization: await firmaVapid(env, sub.endpoint, V), "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "86400", urgency: "high" },
+        body: await cifrar(sub, JSON.stringify(aviso)),
+      });
+      if (r.status === 404 || r.status === 410) await env.PEDIDOS.delete(k.name); // ese celular ya no acepta avisos
+      else if (r.ok) ok++;
+    } catch {}
+  }));
+  return ok;
+}
+async function idSub(endpoint) {
+  return b64u(await crypto.subtle.digest("SHA-256", enc.encode(endpoint))).slice(0, 24);
 }
 
 function cors(env, req) {
@@ -171,7 +239,7 @@ export default {
         if (env.PEDIDOS) {
           const pedido = {
             folio: o.folio, creado: new Date().toISOString(), estado: "esperando pago", total: o.total,
-            productos: resumen, premio: o.codigo ? `${o.codigo}${o.desc ? ` (−${money(o.desc)})` : ""}${o.nota ? ` · ${o.nota}` : ""}${envioGratis ? " · envío gratis" : ""}` : "",
+            productos: resumen, premio: o.codigo ? `${o.codigo}${o.desc ? ` (−${money(o.desc)})` : ""}${o.nota ? ` · ${o.nota}` : ""}${o.envioGratis ? " · envío gratis" : ""}` : "",
             envio: o.costoEnvio, cliente: o.cliente,
           };
           await env.PEDIDOS.put(`pedido:${o.folio}`, JSON.stringify(pedido), { expirationTtl: 60 * 60 * 24 * 120 });
@@ -193,10 +261,20 @@ export default {
             const actual = JSON.parse((await env.PEDIDOS.get(key)) || "null");
             if (actual) {
               const estados = { approved: "PAGADO ✅", pending: "pago pendiente (OXXO)", in_process: "pago en revisión", rejected: "pago rechazado", cancelled: "cancelado", refunded: "reembolsado", charged_back: "contracargo" };
-              actual.estado = estados[pago.status] || pago.status;
+              const antes = actual.pago && actual.pago.status;
               actual.pago = { id: pago.id, status: pago.status, monto: pago.transaction_amount, metodo: pago.payment_method_id, fecha: pago.date_approved || pago.date_created, email: pago.payer && pago.payer.email };
               if (pago.status === "approved" && Number(pago.transaction_amount) !== Number(actual.total)) actual.alerta = `El pago fue de ${money(pago.transaction_amount)} y el pedido era de ${money(actual.total)}.`;
+              const yaEstabaPagado = antes === "approved";
+              actual.estado = estados[pago.status] || pago.status;
               await env.PEDIDOS.put(key, JSON.stringify(actual), { expirationTtl: 60 * 60 * 24 * 120 });
+              if (pago.status === "approved" && !yaEstabaPagado) {
+                const c = actual.cliente || {}, n = (actual.productos || []).length;
+                ctx.waitUntil(avisar(env, {
+                  titulo: "💸 ¡Nuevo pedido pagado!",
+                  texto: `#${actual.folio} · ${money(pago.transaction_amount)} · ${(c.nombre || "").split(" ")[0]} · ${n} producto${n === 1 ? "" : "s"}`,
+                  folio: actual.folio,
+                }));
+              }
             }
           }
         }
@@ -208,6 +286,26 @@ export default {
         const f = url.searchParams.get("pedido") || "";
         const p = env.PEDIDOS && JSON.parse((await env.PEDIDOS.get(`pedido:${f}`)) || "null");
         return json({ pedido: f, estado: p ? p.estado : "desconocido" }, 200, H);
+      }
+
+      // ---- Avisos al celular ----
+      if (url.pathname === "/push/clave") {
+        if (!env.PEDIDOS) return json({ error: "Falta el KV PEDIDOS." }, 503, H);
+        return json({ clave: (await llavesVapid(env)).publica }, 200, H);
+      }
+      if (url.pathname.startsWith("/push/")) {
+        if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return json({ error: "Contraseña incorrecta." }, 401, H);
+        if (!env.PEDIDOS) return json({ error: "Falta el KV PEDIDOS." }, 503, H);
+        if (req.method === "POST" && url.pathname === "/push/suscribir") {
+          const s = await req.json();
+          if (!s || !/^https:\/\//.test(s.endpoint || "") || !s.keys || !s.keys.p256dh || !s.keys.auth) return json({ error: "Suscripción no válida." }, 400, H);
+          await env.PEDIDOS.put(`push:sub:${await idSub(s.endpoint)}`, JSON.stringify({ endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth }, alta: new Date().toISOString() }));
+          return json({ ok: true }, 200, H);
+        }
+        if (req.method === "POST" && url.pathname === "/push/prueba") {
+          const n = await avisar(env, { titulo: "🔔 Avisos activados", texto: "Así te va a llegar cada pedido pagado. ¡A vender!", folio: "" });
+          return json({ ok: n > 0, enviados: n }, 200, H);
+        }
       }
 
       // ---- Tus pedidos (solo con tu contraseña) ----

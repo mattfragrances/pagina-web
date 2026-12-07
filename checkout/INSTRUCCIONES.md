@@ -24,3 +24,11 @@ Pon esa dirección en `config.js` → `checkout: "https://..."` (o pídeselo a C
 
 ## Cuando cambies precios o promos
 Corre `node herramientas/actualizar.js` (o pídeselo a Claude) para actualizar `datos.json` y la versión de los archivos.
+
+## Avisos al celular cuando entra un pago
+
+No hay que configurar nada nuevo en Cloudflare: las llaves de los avisos se crean solas y se guardan en el KV `PEDIDOS`.
+
+1. Actualiza el código del Worker (abre `mattfragstore.com/checkout/copiar.html`, copia, pega en Cloudflare y toca **Deploy**).
+2. En el iPhone, abre `mattfragstore.com/inventario.html` en Safari → **Compartir** → **Agregar a pantalla de inicio**.
+3. Abre el panel desde ese ícono, entra con tu contraseña y toca **Activar avisos** → **Permitir**.
