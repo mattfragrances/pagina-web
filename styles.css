@@ -2202,9 +2202,10 @@ body.has-tray .wa-float { bottom: 144px; }
   .cart-btn { padding: 6px 6px 6px 10px; gap: 6px; }
   .badge { min-width: 22px; height: 22px; }
 }
-@media (max-width: 330px) {
-  .topbar .logo-word { width: 78px; }
-  .theme-btn { display: none; }
+@media (max-width: 340px) {
+  /* En celulares muy angostos solo va el "MF" para que quepan cuenta, modo noche y carrito */
+  .topbar .logo-word { display: none; }
+  .topbar .logo-mf { width: 30px; height: 22px; }
 }
 
 /* ============ Etiquetas del perfume: texto, no botones ============ */
