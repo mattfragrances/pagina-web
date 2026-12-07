@@ -22,6 +22,8 @@
   const FAMILIAS = { fresco: "Fresco", dulce: "Dulce", amaderado: "Amaderado", especiado: "Especiado", floral: "Floral" };
   const GENEROS = { H: "Hombre", M: "Mujer", U: "Unisex" };
   const TIPOS = { disenador: "Diseñador", arabe: "Árabe", nicho: "Nicho" };
+  // Rangos de precio del filtro (precio del decant de 5 ml)
+  const PRECIOS = [["", "Todos"], ["0-100", "Hasta $100"], ["101-150", "$110 a $150"], ["151-250", "$160 a $250"], ["251-99999", "Más de $250"]];
   const TIPO_ORDEN = { disenador: 0, arabe: 1, nicho: 2 };
   const PROMOS = window.PROMOS || {};
   const NEW = new Set(PROMOS.nuevos || []);
@@ -332,7 +334,7 @@
     const pool = mode === "decant" ? DECANTS : COMPLETOS;
     const movil = matchMedia("(max-width: 760px)").matches;
     const PG = full ? Infinity : preview ? (mode === "completo" ? (movil ? 6 : 8) : (movil ? 5 : 7)) : mode === "completo" ? (movil ? 8 : 16) : (movil ? 8 : PAGE);
-    const st = { q: "", brand: "", fam: "", g: "", sort: "recomendados", limit: PG, fav: false };
+    const st = { q: "", brand: "", fam: "", g: "", sort: "recomendados", limit: PG, fav: false, precio: "", tipo: "", dura: false };
     const priceOf = (p) => (mode === "decant" ? p.decant["5"] : p.precio ?? Infinity);
     const brands = [...new Set(pool.map((p) => p.marca))].sort((a, b) => a.localeCompare(b, "es"));
     // "Recomendados": mezcla marcas para que no salgan seguidas
@@ -371,6 +373,20 @@
           <button class="chip active" data-v="">Todos los aromas</button>
           ${Object.entries(FAMILIAS).map(([v, t]) => `<button class="chip" data-v="${v}"><i class="dot fam-${v}"></i>${t}</button>`).join("")}
         </div>
+        <button class="chip chip-more" data-morefilters type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Más filtros <span class="mf-n"></span></button>
+        <div class="more-filters" hidden>
+          ${mode === "decant" ? `<div class="mf-group"><span class="mf-label">Precio <small>(5 ml)</small></span>
+            <div class="chips" data-f="precio" role="group" aria-label="Precio del decant de 5 ml">
+              ${PRECIOS.map(([v, t]) => `<button class="chip${v ? "" : " active"}" data-v="${v}">${t}</button>`).join("")}
+            </div></div>` : ""}
+          <div class="mf-group"><span class="mf-label">Tipo</span>
+            <div class="chips" data-f="tipo" role="group" aria-label="Tipo de perfume">
+              <button class="chip active" data-v="">Todos</button>${Object.entries(TIPOS).filter(([v]) => pool.some((p) => p.tipo === v)).map(([v, t]) => `<button class="chip" data-v="${v}">${t}</button>`).join("")}
+            </div></div>
+          ${mode === "decant" ? `<div class="mf-group"><span class="mf-label">Duración</span>
+            <div class="chips"><button class="chip" data-dura type="button" aria-pressed="false">⏱ Duran 8 h o más</button></div></div>` : ""}
+          <button class="mf-clear" data-clearfilters type="button" hidden>Quitar todos los filtros</button>
+        </div>
       </div>
       <p class="count small"></p>
       <div class="grid${full ? " mini" : mode === "completo" ? " list" : ""}"></div>
@@ -386,7 +402,10 @@
         (!st.brand || p.marca === st.brand) &&
         (!st.fam || p.familia === st.fam) &&
         (!st.g || p.genero === st.g) &&
-        (!st.fav || FAVS.has(p.id))
+        (!st.fav || FAVS.has(p.id)) &&
+        (!st.tipo || p.tipo === st.tipo) &&
+        (!st.dura || (p.duracion && p.duracion[1] >= 8)) &&
+        (!st.precio || (() => { const [mn, mx] = st.precio.split("-").map(Number), v = priceOf(p); return v >= mn && v <= mx; })())
       );
       const sorters = {
         // Primero lo nuevo, luego los más vendidos y después el resto (mezclando marcas para que no salga todo igual)
@@ -405,7 +424,8 @@
       const shown = list.slice(0, st.limit);
       const from = keep ? $$(".card", grid).length : 0;
       let html = shown.slice(from).map((p, i) => (full ? miniHTML(p, i, mode) : mode === "completo" ? rowHTML(p, i) : cardHTML(p, mode, i))).join("");
-      const sinFiltros = !st.q && !st.brand && !st.fam && !st.g && st.sort === "recomendados";
+      const sinFiltros = !st.q && !st.brand && !st.fam && !st.g && !st.precio && !st.tipo && !st.dura && st.sort === "recomendados";
+      syncMore();
       // Post-its al final del catálogo (no en medio, para que no parezcan anuncio)
       if (!keep && sinFiltros && mode === "decant") {
         html += full ? `<div class="tips-end">${TIPS.map(([, tip]) => tip).join("")}</div>` : TIPS[0][1];
@@ -432,7 +452,7 @@
     more.addEventListener("click", () => { if (preview) openAll({ ...st }, false, mode === "completo" ? "c" : "d"); else { st.limit += PG; render(true); } });
     $("[data-surprise]", el).addEventListener("click", () => {
       const list = filtered().filter((p) => p.decant && !agotado(p));
-      const desc = [st.g && GENEROS[st.g].toLowerCase(), st.fam && FAMILIAS[st.fam].toLowerCase(), st.brand, st.fav && "de tus favoritos"].filter(Boolean).join(" · ");
+      const desc = [st.g && GENEROS[st.g].toLowerCase(), st.fam && FAMILIAS[st.fam].toLowerCase(), st.tipo && TIPOS[st.tipo].toLowerCase(), st.precio && (PRECIOS.find(([v]) => v === st.precio) || [])[1], st.dura && "de larga duración", st.brand, st.fav && "de tus favoritos"].filter(Boolean).join(" · ");
       surprise(list.length ? list : DECANTS.filter((p) => !agotado(p)), desc);
     });
     const favChip = $("[data-favfilter]", el);
@@ -440,6 +460,28 @@
       st.fav = !st.fav;
       favChip.classList.toggle("active", st.fav);
       favChip.setAttribute("aria-pressed", String(st.fav));
+      render();
+    });
+
+    // "Más filtros": precio, tipo y duración
+    const moreBtn = $("[data-morefilters]", el), moreBox = $(".more-filters", el), duraChip = $("[data-dura]", el);
+    function syncMore() {
+      const n = (st.precio ? 1 : 0) + (st.tipo ? 1 : 0) + (st.dura ? 1 : 0);
+      $(".mf-n", moreBtn).textContent = n ? `(${n})` : "";
+      moreBtn.classList.toggle("active", n > 0);
+      $("[data-clearfilters]", el).hidden = !(n || st.fam || st.g || st.brand || st.q || st.fav);
+      if (duraChip) { duraChip.classList.toggle("active", st.dura); duraChip.setAttribute("aria-pressed", String(st.dura)); }
+      $$(".chips", el).forEach((g) => g.dataset.f && $$(".chip", g).forEach((c) => c.classList.toggle("active", c.dataset.v === st[g.dataset.f])));
+    }
+    moreBtn.addEventListener("click", () => {
+      moreBox.hidden = !moreBox.hidden;
+      moreBtn.setAttribute("aria-expanded", String(!moreBox.hidden));
+    });
+    if (duraChip) duraChip.addEventListener("click", () => { st.dura = !st.dura; render(); });
+    $("[data-clearfilters]", el).addEventListener("click", () => {
+      Object.assign(st, { q: "", brand: "", fam: "", g: "", precio: "", tipo: "", dura: false, fav: false });
+      $("[data-f=q]", el).value = ""; $("[data-f=brand]", el).value = "";
+      favChip.classList.remove("active"); favChip.setAttribute("aria-pressed", "false");
       render();
     });
 
@@ -451,7 +493,8 @@
       state: () => ({ ...st }),
       // Copia los filtros de la vista previa a la página completa
       apply(s) {
-        ["q", "brand", "sort", "g", "fam", "fav"].forEach((k) => (st[k] = s[k]));
+        ["q", "brand", "sort", "g", "fam", "fav", "precio", "tipo", "dura"].forEach((k) => (st[k] = s[k]));
+        if (st.precio || st.tipo || st.dura) { moreBox.hidden = false; moreBtn.setAttribute("aria-expanded", "true"); }
         $("[data-f=q]", el).value = st.q;
         $("[data-f=brand]", el).value = st.brand;
         $("[data-f=sort]", el).value = st.sort;
