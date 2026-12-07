@@ -617,7 +617,10 @@
             <div>👤 <b>${esc(c.nombre)}</b> · 📱 ${esc(c.telefono)}</div>
             <div>📍 ${esc(c.calle)}, Col. ${esc(c.colonia)}, CP ${esc(c.cp)}, ${esc(c.ciudad)}${c.ref ? ` · Ref: ${esc(c.ref)}` : ""}</div>
             ${ok ? `<div class="acciones">
-              ${p.enviado ? `<span class="muted">Guía: ${esc(p.enviado.guia || "—")}</span>` : `<input placeholder="Número de rastreo" data-guia="${esc(p.folio)}" style="flex:1 1 160px"><button class="small" data-enviar="${esc(p.folio)}">Marcar enviado</button>`}
+              ${p.enviado ? `<span class="muted">📦 Guía: <b>${esc(p.enviado.guia || "sin número")}</b></span>
+                <span class="editar-guia" hidden><input placeholder="Número de rastreo" data-guia="${esc(p.folio)}" value="${esc(p.enviado.guia || "")}" style="flex:1 1 160px"><button class="small" data-enviar="${esc(p.folio)}">Guardar guía</button></span>
+                <button class="line small" data-cambiar="${esc(p.folio)}">✏️ Cambiar guía</button>
+                <button class="line small" data-deshacer="${esc(p.folio)}">↩︎ Deshacer enviado</button>` : `<input placeholder="Número de rastreo" data-guia="${esc(p.folio)}" style="flex:1 1 160px"><button class="small" data-enviar="${esc(p.folio)}">Marcar enviado</button>`}
               <a class="small" href="https://wa.me/52${tel}?text=${encodeURIComponent(msgEnvio)}" target="_blank" rel="noopener"><button class="line small">Avisar por WhatsApp</button></a>
             </div>` : ""}
           </div>`;
@@ -636,9 +639,28 @@
     setInterval(() => { if (!document.hidden) cargar(); }, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
     $("#pedLista").addEventListener("click", async (e) => {
+      const cam = e.target.closest("[data-cambiar]");
+      if (cam) {
+        const caja = cam.closest(".acciones").querySelector(".editar-guia");
+        caja.hidden = false; caja.style.display = "flex"; caja.style.gap = "6px"; caja.style.flex = "1 1 100%";
+        cam.hidden = true; caja.querySelector("input").focus();
+        return;
+      }
+      const des = e.target.closest("[data-deshacer]");
+      if (des) {
+        if (!confirm(`¿Regresar el pedido #${des.dataset.deshacer} a "por enviar"?`)) return;
+        des.disabled = true;
+        try {
+          const r = await (await fetch(`${URLC}/enviado`, { method: "POST", headers: { "x-admin-key": KEY, "content-type": "application/json" }, body: JSON.stringify({ pedido: des.dataset.deshacer, deshacer: true }) })).json();
+          if (!r.deshecho) alert("Para poder deshacer, primero actualiza el código del cobro en Cloudflare (copiar.html → pegar → Deploy). Mientras, puedes usar ✏️ Cambiar guía.");
+        } catch { alert("No pude conectar con el cobro."); }
+        return cargar();
+      }
       const b = e.target.closest("[data-enviar]");
       if (!b) return;
-      const guia = (document.querySelector(`[data-guia="${b.dataset.enviar}"]`) || {}).value || "";
+      const guia = ((document.querySelector(`[data-guia="${b.dataset.enviar}"]`) || {}).value || "").trim();
+      if (!guia && !confirm("No pusiste número de guía. ¿Marcarlo como enviado de todos modos?")) return;
+      b.disabled = true;
       await fetch(`${URLC}/enviado`, { method: "POST", headers: { "x-admin-key": KEY, "content-type": "application/json" }, body: JSON.stringify({ pedido: b.dataset.enviar, guia }) });
       cargar();
     });

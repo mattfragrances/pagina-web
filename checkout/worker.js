@@ -313,13 +313,14 @@ export default {
         if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return json({ error: "Contraseña incorrecta." }, 401, H);
         if (!env.PEDIDOS) return json({ pedidos: [] }, 200, H);
         if (url.pathname === "/enviado" && req.method === "POST") {
-          const { pedido, guia } = await req.json();
+          const { pedido, guia, deshacer } = await req.json();
           const key = `pedido:${pedido}`;
           const p = JSON.parse((await env.PEDIDOS.get(key)) || "null");
           if (!p) return json({ error: "No encontré ese pedido." }, 404, H);
-          p.enviado = { fecha: new Date().toISOString(), guia: String(guia || "").slice(0, 60) };
+          if (deshacer) delete p.enviado; // me equivoqué: regresa a "por enviar"
+          else p.enviado = { fecha: (p.enviado && p.enviado.fecha) || new Date().toISOString(), guia: String(guia || "").slice(0, 60) };
           await env.PEDIDOS.put(key, JSON.stringify(p), { expirationTtl: 60 * 60 * 24 * 120 });
-          return json({ ok: true }, 200, H);
+          return json({ ok: true, deshecho: !!deshacer }, 200, H);
         }
         const lista = await env.PEDIDOS.list({ prefix: "pedido:", limit: 200 });
         const pedidos = (await Promise.all(lista.keys.map((k) => env.PEDIDOS.get(k.name)))).filter(Boolean).map((x) => JSON.parse(x));
