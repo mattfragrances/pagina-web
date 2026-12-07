@@ -496,6 +496,7 @@
     const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const money = (n) => "$" + Number(n).toLocaleString("es-MX");
     let KEY = "", vistos = null;
+    const DESHECHO = "(deshecho)"; // marca para "deshacer enviado" que funciona aunque el cobro tenga el código anterior
     try { KEY = localStorage.getItem("mf-admin") || ""; } catch {}
     // Sonidito cuando entra un pedido mientras el panel está abierto (se elige en el panel)
     let SONIDO = "caja";
@@ -596,7 +597,7 @@
         const r = await fetch(`${URLC}/pedidos`, { headers: { "x-admin-key": KEY } });
         const d = await r.json();
         if (r.status === 401) { KEY = ""; try { localStorage.removeItem("mf-admin"); } catch {} $("#rowClave").hidden = false; $("#pedMsg").textContent = "Contraseña incorrecta."; return; }
-        const ps = d.pedidos || [];
+        const ps = (d.pedidos || []).map((p) => (p.enviado && p.enviado.guia === DESHECHO ? { ...p, enviado: null } : p));
         const pagados = ps.filter((p) => p.pago && p.pago.status === "approved");
         const ids = pagados.map((p) => p.folio);
         const nuevos = vistos ? ids.filter((f) => !vistos.includes(f)) : [];
@@ -652,7 +653,7 @@
         des.disabled = true;
         try {
           const r = await (await fetch(`${URLC}/enviado`, { method: "POST", headers: { "x-admin-key": KEY, "content-type": "application/json" }, body: JSON.stringify({ pedido: des.dataset.deshacer, deshacer: true }) })).json();
-          if (!r.deshecho) alert("Para poder deshacer, primero actualiza el código del cobro en Cloudflare (copiar.html → pegar → Deploy). Mientras, puedes usar ✏️ Cambiar guía.");
+          if (!r.deshecho) await fetch(`${URLC}/enviado`, { method: "POST", headers: { "x-admin-key": KEY, "content-type": "application/json" }, body: JSON.stringify({ pedido: des.dataset.deshacer, guia: DESHECHO }) });
         } catch { alert("No pude conectar con el cobro."); }
         return cargar();
       }
