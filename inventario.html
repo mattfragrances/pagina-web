@@ -405,6 +405,8 @@
           else if (r) { descuento = r.desc; diaOk = L.dia; premioEnvio = !!r.envioGratis; descTxt = `${pr.codigo} – ${pr.titulo}${r.nota ? ` · ${r.nota}` : ""}`; }
         }
       }
+      // Si el texto no dice la forma de entrega pero sí trae una línea de envío, es envío por paquetería
+      if (!L.entrega && L.envioEscrito != null) { const en = (window.CONFIG.entrega || []).find((x) => x.cobraEnvio); if (en) L.entrega = en.id; }
       const envio = PED.envio(L.entrega, subtotal - descuento, !!premioEnvio);
       const total = subtotal - descuento + envio;
       if (L.envioEscrito != null && L.envioEscrito !== envio) problemas.push(`El envío dice ${L.envioEscrito ? money(L.envioEscrito) : "gratis"} pero es ${envio ? money(envio) : "gratis"}.`);
