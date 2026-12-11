@@ -758,9 +758,7 @@
       $$("#stRango button").forEach((x) => x.classList.toggle("on", x === b));
       stats();
     });
-    $("#stVis").innerHTML = (window.CONFIG && window.CONFIG.analytics)
-      ? "Cuánta gente entra, de dónde viene (TikTok, Instagram…) y desde qué celular. Se ve en Cloudflare."
-      : "Todavía no está conectado. Sigue los pasos que te dio Claude para activarlo.";
+    $("#stVis").textContent = "Cuánta gente entra, de dónde viene (TikTok, Instagram…) y desde qué celular. Se ve en Cloudflare.";
     // Se actualiza solo cada minuto mientras el panel está abierto, y al volver a la app
     setInterval(() => { if (!document.hidden) cargar(); }, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
