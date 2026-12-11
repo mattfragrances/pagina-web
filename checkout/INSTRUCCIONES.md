@@ -32,3 +32,12 @@ No hay que configurar nada nuevo en Cloudflare: las llaves de los avisos se crea
 1. Actualiza el código del Worker (abre `mattfragstore.com/checkout/copiar.html`, copia, pega en Cloudflare y toca **Deploy**).
 2. En el iPhone, abre `mattfragstore.com/inventario.html` en Safari → **Compartir** → **Agregar a pantalla de inicio**.
 3. Abre el panel desde ese ícono, entra con tu contraseña y toca **Activar avisos** → **Permitir**.
+
+## Ver las visitas dentro del panel
+
+1. Cloudflare → tu perfil (arriba a la derecha) → **My Profile → API Tokens → Create Token → Create Custom Token**.
+   Permiso: **Account · Account Analytics · Read**. Crea el token y cópialo (solo se muestra una vez).
+2. En el worker **mattfragstore-pagos → Settings → Variables and Secrets** agrega:
+   - `CF_API_TOKEN` (**Secret**): el token del paso 1.
+   - `CF_ACCOUNT_ID` (**Text**): el Account ID de tu cuenta.
+3. Actualiza el código del worker (copiar.html → pegar → Deploy).

@@ -47,7 +47,9 @@
     .top li b { color: var(--ink); font-variant-numeric: tabular-nums; }
     .top li i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--tile); overflow: hidden; }
     .top li i::before { content: ""; display: block; height: 100%; width: var(--w); background: var(--amber); border-radius: 3px; }
-    .visitas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .visitas { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+    @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
     @keyframes nuevo { 0%, 40% { box-shadow: 0 0 0 3px var(--green); } 100% { box-shadow: 0 0 0 0 transparent; } }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, select, textarea, button { font: inherit; color: var(--ink); }
@@ -139,8 +141,19 @@
       <h3 class="st-h">Lo más vendido</h3>
       <ol class="top" id="stTop"></ol>
       <div class="visitas">
-        <div><b>👀 Visitas a tu página</b><p class="muted" id="stVis" style="margin:2px 0 0"></p></div>
-        <a class="small" id="stVisLink" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener"><button class="line small" type="button">Ver visitas →</button></a>
+        <h3 class="st-h" style="margin-top:0">👀 Visitas a tu página</h3>
+        <p class="muted" id="stVis" style="margin:0 0 10px"></p>
+        <div id="stVisDatos" hidden>
+          <div class="kpis" id="stVKpis"></div>
+          <h3 class="st-h">Visitas por día <small class="muted">(últimos 14 días)</small></h3>
+          <div class="bars" id="stVBars" role="img"></div>
+          <div class="cols">
+            <div><h3 class="st-h">De dónde llegan</h3><ol class="top" id="stOrigen"></ol></div>
+            <div><h3 class="st-h">Desde qué lo ven</h3><ol class="top" id="stDisp"></ol></div>
+          </div>
+          <h3 class="st-h">Países</h3><ol class="top" id="stPais"></ol>
+        </div>
+        <a class="small" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px"><button class="line small" type="button">Ver más detalle en Cloudflare →</button></a>
       </div>
     </section>
 
@@ -241,12 +254,12 @@
   </main>
   <div class="toast" id="toast"></div>
 
-  <script src="config.js?v=mxj8q26r"></script>
-  <script src="catalogo.js?v=mxj8q26r"></script>
-  <script src="promos.js?v=mxj8q26r"></script>
-  <script src="pedido.js?v=mxj8q26r"></script>
-  <script src="stock.js?v=mxj8q26r"></script>
-  <script src="estado.js?v=mxj8q26r"></script>
+  <script src="config.js?v=mxj92k2y"></script>
+  <script src="catalogo.js?v=mxj92k2y"></script>
+  <script src="promos.js?v=mxj92k2y"></script>
+  <script src="pedido.js?v=mxj92k2y"></script>
+  <script src="stock.js?v=mxj92k2y"></script>
+  <script src="estado.js?v=mxj92k2y"></script>
   <script>
   (() => {
     const $ = (s) => document.querySelector(s);
@@ -638,7 +651,7 @@
         const d = await r.json();
         if (r.status === 401) { KEY = ""; try { localStorage.removeItem("mf-admin"); } catch {} $("#rowClave").hidden = false; $("#pedMsg").textContent = "Contraseña incorrecta."; return; }
         const ps = (d.pedidos || []).map((p) => (p.enviado && p.enviado.guia === DESHECHO ? { ...p, enviado: null } : p));
-        PEDS = ps; stats();
+        PEDS = ps; stats(); cargarVisitas();
         const pagados = ps.filter((p) => p.pago && p.pago.status === "approved");
         const ids = pagados.map((p) => p.folio);
         const nuevos = vistos ? ids.filter((f) => !vistos.includes(f)) : [];
@@ -691,6 +704,22 @@
       if (kit && /kit/i.test(kit[1])) return kit[2].split(" + ").map((x) => [n, conMarca(x.replace(/\s+\d+\s*ml$/i, "").trim())]);
       return [[n, t.replace(/^(Decant|Botella)\s+/i, "").replace(/\s+\d+\s*ml$/i, "").trim()]];
     }
+    const ultimos14 = () => { const r = []; for (let i = 13; i >= 0; i--) r.push(diaMX(new Date(Date.now() - i * 864e5).toISOString())); return r; };
+    const fmtDia = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+    // Gráfica de barras de 14 días (una sola serie)
+    function barras(sel, titulo, items) {
+      const cont = $(sel), max = Math.max(1, ...items.map((x) => x.v)), hoy = diaMX(new Date().toISOString());
+      cont.setAttribute("aria-label", `${titulo}: ` + items.map((x) => x.tip).join(", "));
+      cont.innerHTML = items.map((x) => `<div class="b${x.v ? "" : " cero"}${x.d === hoy ? " hoy" : ""}" data-tip="${esc(x.tip)}"><i style="height:${(x.v / max) * 100}%"></i></div>`).join("");
+      let ej = cont.nextElementSibling;
+      if (!ej || !ej.classList.contains("bars-x")) { ej = document.createElement("div"); ej.className = "bars-x"; cont.after(ej); }
+      ej.innerHTML = `<span>${fmtDia(items[0].d)}</span><span>Hoy</span>`;
+    }
+    // Lista con barrita (top)
+    const lista = (sel, filas, vacio) => {
+      const max = filas.length ? Math.max(...filas.map((f) => f[1])) : 1;
+      $(sel).innerHTML = filas.length ? filas.map(([t, n, extra]) => `<li><span>${esc(t)}</span><b>${extra || n}</b><i style="--w:${(n / max) * 100}%"></i></li>`).join("") : `<li class="muted" style="display:block">${vacio}</li>`;
+    };
     function stats() {
       const box = $("#boxStats");
       if (!KEY) { box.hidden = true; return; }
@@ -713,52 +742,87 @@
       ].map(([v, t, s]) => `<div class="kpi"><b>${v}</b><span>${t}</span><small>${s}</small></div>`).join("");
 
       // Ventas por día (14 días, siempre)
-      const dias = [];
-      for (let i = 13; i >= 0; i--) dias.push(diaMX(new Date(Date.now() - i * 864e5).toISOString()));
+      const dias = ultimos14();
       const porDia = Object.fromEntries(dias.map((d) => [d, { $: 0, n: 0 }]));
       PEDS.forEach((p) => { if (p.pago && p.pago.status === "approved") { const d = diaMX(p.creado); if (porDia[d]) { porDia[d].$ += Number(p.pago.monto || p.total || 0); porDia[d].n++; } } });
-      const max = Math.max(1, ...dias.map((d) => porDia[d].$));
-      const fmt = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "short" });
-      $("#stBars").setAttribute("aria-label", "Ventas por día: " + dias.map((d) => `${fmt(d)} ${money(porDia[d].$)}`).join(", "));
-      $("#stBars").innerHTML = dias.map((d) => {
-        const v = porDia[d];
-        return `<div class="b${v.$ ? "" : " cero"}${d === hoy ? " hoy" : ""}" data-tip="${fmt(d)} · ${money(v.$)}${v.n ? ` · ${v.n} pedido${v.n === 1 ? "" : "s"}` : ""}"><i style="height:${(v.$ / max) * 100}%"></i></div>`;
-      }).join("");
-      let x = $("#stBarsX");
-      if (!x) { x = document.createElement("div"); x.id = "stBarsX"; x.className = "bars-x"; $("#stBars").after(x); }
-      x.innerHTML = `<span>${fmt(dias[0])}</span><span>Hoy</span>`;
+      barras("#stBars", "Ventas por día", dias.map((d) => ({ d, v: porDia[d].$, tip: `${fmtDia(d)} · ${money(porDia[d].$)}${porDia[d].n ? ` · ${porDia[d].n} pedido${porDia[d].n === 1 ? "" : "s"}` : ""}` })));
 
       // Lo más vendido (en el periodo elegido)
       const cuenta = {};
       pagados.forEach((p) => (p.productos || []).forEach((l) => nombreProducto(l).forEach(([n, t]) => { cuenta[t] = (cuenta[t] || 0) + n; })));
       const top = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      const tmax = top.length ? top[0][1] : 1;
-      $("#stTop").innerHTML = top.length
-        ? top.map(([t, n]) => `<li><span>${esc(t)}</span><b>${n}</b><i style="--w:${(n / tmax) * 100}%"></i></li>`).join("")
-        : `<li class="muted" style="display:block">Aún no hay ventas en este periodo.</li>`;
+      lista("#stTop", top, "Aún no hay ventas en este periodo.");
+      pintarVisitas();
+    }
+
+    // ====== Visitas (las pide al cobro, que las saca de Cloudflare Web Analytics) ======
+    const VIS = {};
+    const ORIGENES = [[/tiktok/, "TikTok"], [/instagram/, "Instagram"], [/facebook|fb\.(com|me)/, "Facebook"], [/whatsapp|wa\.me/, "WhatsApp"], [/google/, "Google"], [/youtube|youtu\.be/, "YouTube"], [/(^|\.)(t\.co|twitter\.com|x\.com)$/, "X (Twitter)"], [/bing/, "Bing"]];
+    const nombreOrigen = (h) => { h = String(h || "").toLowerCase(); if (!h || /mattfragstore/.test(h)) return "Directo o link compartido"; const m = ORIGENES.find(([r]) => r.test(h)); return m ? m[1] : h.replace(/^www\./, ""); };
+    const DISP = { mobile: "📱 Celular", desktop: "💻 Computadora", tablet: "📲 Tablet" };
+    let nombrePais = (c) => c;
+    try { const dn = new Intl.DisplayNames(["es-MX"], { type: "region" }); nombrePais = (c) => (/^[A-Z]{2}$/.test(c) ? dn.of(c) : c) || c; } catch {}
+    async function cargarVisitas(forzar) {
+      const dias = RANGO || 30;
+      if (!KEY || (!forzar && VIS[dias] && Date.now() - VIS[dias].t < 120000)) return pintarVisitas();
+      try {
+        const r = await fetch(`${URLC}/visitas?dias=${dias}`, { headers: { "x-admin-key": KEY } });
+        VIS[dias] = { t: Date.now(), d: await r.json() };
+      } catch { VIS[dias] = { t: Date.now(), d: { error: "No pude conectar con el cobro." } }; }
+      pintarVisitas();
+    }
+    function pintarVisitas() {
+      const dias = RANGO || 30, x = VIS[dias] && VIS[dias].d, msg = $("#stVis"), box = $("#stVisDatos");
+      if (!x) { msg.textContent = "Cargando visitas…"; box.hidden = true; return; }
+      if (x.error || x.visitas == null) {
+        box.hidden = true;
+        msg.innerHTML = x.error === "sin-config" ? "Falta un paso para verlas aquí: conectar tu Cloudflare (los pasos te los da Claude)."
+          : x.ok ? "Para ver tus visitas aquí, actualiza el código del cobro en Cloudflare (copiar.html → pegar → Deploy)."
+          : `No pude traer las visitas: ${esc(x.error || "error desconocido")}`;
+        return;
+      }
+      box.hidden = false;
+      msg.textContent = RANGO === 0 ? "Últimos 30 días (Cloudflare guarda hasta ahí para esta vista)." : RANGO === 1 ? "Últimas 24 horas." : `Últimos ${RANGO} días.`;
+      const pagados = PEDS.filter((p) => p.pago && p.pago.status === "approved" && Date.now() - new Date(p.creado) <= dias * 864e5).length;
+      const conv = x.visitas ? (pagados / x.visitas) * 100 : 0;
+      $("#stVKpis").innerHTML = [
+        [x.visitas.toLocaleString("es-MX"), "visitas", "personas que entraron"],
+        [x.vistas.toLocaleString("es-MX"), "páginas vistas", x.visitas ? `${(x.vistas / x.visitas).toFixed(1)} por visita` : "—"],
+        [x.visitas ? `${conv < 10 ? conv.toFixed(1) : Math.round(conv)}%` : "—", "compran", `${pagados} de ${x.visitas.toLocaleString("es-MX")} visitas`],
+      ].map(([v, t, s]) => `<div class="kpi"><b>${v}</b><span>${t}</span><small>${s}</small></div>`).join("");
+      const porDia = Object.fromEntries((x.dias || []).map((g) => [g.fecha, g.visitas]));
+      barras("#stVBars", "Visitas por día", ultimos14().map((d) => ({ d, v: porDia[d] || 0, tip: `${fmtDia(d)} · ${(porDia[d] || 0).toLocaleString("es-MX")} visitas` })));
+      const total = Math.max(1, x.visitas), pct = (n) => `${Math.round((n / total) * 100)}%`;
+      const junta = (arr, nom) => { const m = {}; (arr || []).forEach((g) => { const k = nom(g.nombre); m[k] = (m[k] || 0) + g.visitas; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([t, n]) => [t, n, pct(n)]); };
+      lista("#stOrigen", junta(x.origen, nombreOrigen), "Aún sin datos.");
+      lista("#stDisp", junta(x.dispositivo, (d) => DISP[d] || d || "Otro"), "Aún sin datos.");
+      lista("#stPais", junta(x.pais, (c) => nombrePais(c) || "Desconocido").slice(0, 5), "Aún sin datos.");
     }
     // Tooltip de las barras (tocar o pasar el dedo)
-    function tipBarra(b) {
-      $$("#stBars .tip").forEach((t) => t.remove());
-      $$("#stBars .b.sel").forEach((x) => x.classList.remove("sel"));
+    function tipBarra(b, cont) {
+      $$(".bars .tip").forEach((t) => t.remove());
+      $$(".bars .b.sel").forEach((x) => x.classList.remove("sel"));
       if (!b) return;
       b.classList.add("sel");
-      b.insertAdjacentHTML("beforeend", `<span class="tip">${b.dataset.tip}</span>`);
-      const t = b.querySelector(".tip"), r = t.getBoundingClientRect(), c = $("#stBars").getBoundingClientRect();
+      b.insertAdjacentHTML("beforeend", `<span class="tip">${esc(b.dataset.tip)}</span>`);
+      const t = b.querySelector(".tip"), r = t.getBoundingClientRect(), c = cont.getBoundingClientRect();
       if (r.left < c.left) t.style.transform = `translateX(calc(-50% + ${c.left - r.left}px))`;
       if (r.right > c.right) t.style.transform = `translateX(calc(-50% - ${r.right - c.right}px))`;
     }
-    $("#stBars").addEventListener("pointerover", (e) => tipBarra(e.target.closest(".b")));
-    $("#stBars").addEventListener("pointerdown", (e) => tipBarra(e.target.closest(".b")));
-    $("#stBars").addEventListener("pointerleave", () => tipBarra(null));
+    ["#stBars", "#stVBars"].forEach((s) => {
+      const c = $(s);
+      c.addEventListener("pointerover", (e) => tipBarra(e.target.closest(".b"), c));
+      c.addEventListener("pointerdown", (e) => tipBarra(e.target.closest(".b"), c));
+      c.addEventListener("pointerleave", () => tipBarra(null, c));
+    });
     $("#stRango").addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       RANGO = +b.dataset.d;
       $$("#stRango button").forEach((x) => x.classList.toggle("on", x === b));
       stats();
+      cargarVisitas();
     });
-    $("#stVis").textContent = "Cuánta gente entra, de dónde viene (TikTok, Instagram…) y desde qué celular. Se ve en Cloudflare.";
     // Se actualiza solo cada minuto mientras el panel está abierto, y al volver a la app
     setInterval(() => { if (!document.hidden) cargar(); }, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });

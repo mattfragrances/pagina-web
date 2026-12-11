@@ -10,6 +10,11 @@
 //
 // Rutas: POST /checkout · POST /webhook · GET /estado?pedido=MF-... · GET /pedidos · POST /enviado
 //        GET /push/clave · POST /push/suscribir · POST /push/prueba  (avisos al celular de Matt)
+//        GET /visitas?dias=7  (visitas de Cloudflare Web Analytics para el panel)
+//
+// Para ver las visitas en el panel (opcional):
+//   CF_API_TOKEN   (secreto)  Token de Cloudflare con permiso "Account Analytics: Read"
+//   CF_ACCOUNT_ID  (texto)    El Account ID de tu cuenta de Cloudflare
 
 const MP = "https://api.mercadopago.com";
 const json = (data, status = 200, extra = {}) =>
@@ -192,6 +197,45 @@ async function idSub(endpoint) {
   return b64u(await crypto.subtle.digest("SHA-256", enc.encode(endpoint))).slice(0, 24);
 }
 
+// ---------- Visitas (Cloudflare Web Analytics, vía GraphQL) ----------
+async function visitas(env, dias) {
+  if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID) return { error: "sin-config" };
+  let host = "mattfragstore.com";
+  try { host = new URL(env.SITE_URL).hostname; } catch {}
+  const ahora = new Date();
+  const desde = new Date(ahora.getTime() - dias * 864e5).toISOString();
+  const desde14 = new Date(ahora.getTime() - 14 * 864e5).toISOString();
+  const consulta = (sinBots) => {
+    const f = (d) => `{ AND: [{ datetime_geq: "${d}", datetime_leq: "${ahora.toISOString()}" }, { requestHost: "${host}" }${sinBots ? ", { bot: 0 }" : ""}] }`;
+    const grupo = (alias, lim, filtro, extra) => `${alias}: rumPageloadEventsAdaptiveGroups(limit: ${lim}, filter: ${filtro}${extra})`;
+    return `{ viewer { accounts(filter: { accountTag: "${env.CF_ACCOUNT_ID}" }) {
+      ${grupo("total", 1, f(desde), "")} { count sum { visits } }
+      ${grupo("dias", 20, f(desde14), ", orderBy: [date_ASC]")} { count sum { visits } dimensions { date } }
+      ${grupo("origen", 8, f(desde), ", orderBy: [sum_visits_DESC]")} { sum { visits } dimensions { refererHost } }
+      ${grupo("disp", 4, f(desde), ", orderBy: [sum_visits_DESC]")} { sum { visits } dimensions { deviceType } }
+      ${grupo("pais", 5, f(desde), ", orderBy: [sum_visits_DESC]")} { sum { visits } dimensions { countryName } }
+    } } }`;
+  };
+  const pedir = async (q) => {
+    const r = await fetch("https://api.cloudflare.com/client/v4/graphql", { method: "POST", headers: { authorization: `Bearer ${env.CF_API_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ query: q }) });
+    return r.json().catch(() => ({ errors: [{ message: `HTTP ${r.status}` }] }));
+  };
+  let d = await pedir(consulta(true));
+  if (d.errors && d.errors.length) d = await pedir(consulta(false)); // por si el filtro de bots no existe
+  if (d.errors && d.errors.length) return { error: d.errors[0].message || "Cloudflare no respondió." };
+  const a = (((d.data || {}).viewer || {}).accounts || [])[0];
+  if (!a) return { error: "No encontré tu cuenta de Cloudflare (revisa CF_ACCOUNT_ID)." };
+  const v = (g) => (g.sum && g.sum.visits) || 0;
+  const t = a.total[0] || { count: 0, sum: { visits: 0 } };
+  return {
+    visitas: v(t), vistas: t.count || 0,
+    dias: a.dias.map((g) => ({ fecha: g.dimensions.date, visitas: v(g), vistas: g.count })),
+    origen: a.origen.map((g) => ({ nombre: g.dimensions.refererHost || "", visitas: v(g) })),
+    dispositivo: a.disp.map((g) => ({ nombre: g.dimensions.deviceType || "", visitas: v(g) })),
+    pais: a.pais.map((g) => ({ nombre: g.dimensions.countryName || "", visitas: v(g) })),
+  };
+}
+
 function cors(env, req) {
   const origin = req.headers.get("origin") || "";
   let permitido = "*";
@@ -309,8 +353,12 @@ export default {
       }
 
       // ---- Tus pedidos (solo con tu contraseña) ----
-      if (url.pathname === "/pedidos" || url.pathname === "/enviado") {
+      if (url.pathname === "/pedidos" || url.pathname === "/enviado" || url.pathname === "/visitas") {
         if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return json({ error: "Contraseña incorrecta." }, 401, H);
+        if (url.pathname === "/visitas") {
+          const dias = Math.max(1, Math.min(30, parseInt(url.searchParams.get("dias"), 10) || 7));
+          return json(await visitas(env, dias), 200, H);
+        }
         if (!env.PEDIDOS) return json({ pedidos: [] }, 200, H);
         if (url.pathname === "/enviado" && req.method === "POST") {
           const { pedido, guia, deshacer } = await req.json();
