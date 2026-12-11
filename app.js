@@ -1743,6 +1743,15 @@
     open(`https://wa.me/${phone}?text=${encodeURIComponent(`Hola, ¿me avisas cuando vuelva a haber decant de ${p.marca} ${p.nombre}?`)}`, "_blank", "noopener");
   }
 
+  /* ================= Visitas (Cloudflare Web Analytics, sin cookies) ================= */
+  if (/^[a-f0-9]{32}$/i.test(String(CFG.analytics || "").trim())) {
+    const s = document.createElement("script");
+    s.defer = true;
+    s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+    s.dataset.cfBeacon = JSON.stringify({ token: CFG.analytics.trim() });
+    document.head.appendChild(s);
+  }
+
   /* ================= Interruptor de la tienda, tiempos y textos de pago ================= */
   (() => {
     const T = CFG.tiempos || {};

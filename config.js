@@ -30,6 +30,10 @@ window.CONFIG = {
   // Ejemplo: "https://mattfragstore-pagos.TU-USUARIO.workers.dev"
   checkout: "https://mattfragstore-pagos.mattvfragrance.workers.dev",
 
+  // Visitas (Cloudflare Web Analytics, gratis y sin cookies). Pega aquí tu "token" de Cloudflare.
+  // Vacío = no se cuentan visitas.
+  analytics: "",
+
   // Datos para pagar por transferencia: se muestran al cliente al final de su pedido.
   pago: { clabe: "127441021303906940", banco: "Banco Azteca", titular: "Ignacio" },
 

@@ -29,6 +29,25 @@
     .avisos.on { background: color-mix(in srgb, var(--green) 10%, transparent); border-color: color-mix(in srgb, var(--green) 35%, transparent); }
     .avisos ol { margin: 6px 0 0; padding-left: 18px; }
     .ped.nuevo { animation: nuevo 2.4s ease; }
+    .seg { display: inline-flex; background: var(--tile); border-radius: 999px; padding: 3px; gap: 2px; }
+    .seg button { border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 6px 10px; border-radius: 999px; cursor: pointer; }
+    .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .kpi small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .st-h { margin: 18px 0 8px; font-size: 13.5px; color: var(--ink); }
+    .bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 120px; padding-top: 18px; border-bottom: 1px solid var(--line); }
+    .bars .b { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+    .bars .b i { display: block; width: 100%; min-height: 0; background: var(--amber); border-radius: 4px 4px 0 0; }
+    .bars .b.cero i { background: var(--line); height: 2px !important; border-radius: 1px; }
+    .bars .b:hover i, .bars .b.sel i { filter: brightness(1.12); }
+    .bars .tip { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: var(--bg); font-size: 11.5px; font-weight: 700; padding: 4px 8px; border-radius: 8px; pointer-events: none; z-index: 2; }
+    .bars-x { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .top { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .top li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13.5px; }
+    .top li span { color: var(--ink); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .top li b { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .top li i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--tile); overflow: hidden; }
+    .top li i::before { content: ""; display: block; height: 100%; width: var(--w); background: var(--amber); border-radius: 3px; }
+    .visitas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
     @keyframes nuevo { 0%, 40% { box-shadow: 0 0 0 3px var(--green); } 100% { box-shadow: 0 0 0 0 transparent; } }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, select, textarea, button { font: inherit; color: var(--ink); }
@@ -106,6 +125,24 @@
   </header>
   <main>
     <section class="kpis" id="kpis"></section>
+
+    <section class="box" id="boxStats" hidden>
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">📊 Estadísticas</h2>
+        <div class="seg" id="stRango" role="group" aria-label="Periodo">
+          <button data-d="1">Hoy</button><button data-d="7" class="on">7 días</button><button data-d="30">30 días</button><button data-d="0">Todo</button>
+        </div>
+      </div>
+      <div class="kpis" id="stKpis" style="margin-top:12px"></div>
+      <h3 class="st-h">Ventas por día <small class="muted">(últimos 14 días)</small></h3>
+      <div class="bars" id="stBars" role="img"></div>
+      <h3 class="st-h">Lo más vendido</h3>
+      <ol class="top" id="stTop"></ol>
+      <div class="visitas">
+        <div><b>👀 Visitas a tu página</b><p class="muted" id="stVis" style="margin:2px 0 0"></p></div>
+        <a class="small" id="stVisLink" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener"><button class="line small" type="button">Ver visitas →</button></a>
+      </div>
+    </section>
 
     <section class="box" id="boxPagados">
       <div class="row" style="justify-content:space-between">
@@ -204,12 +241,12 @@
   </main>
   <div class="toast" id="toast"></div>
 
-  <script src="config.js?v=mxdoo45v"></script>
-  <script src="catalogo.js?v=mxdoo45v"></script>
-  <script src="promos.js?v=mxdoo45v"></script>
-  <script src="pedido.js?v=mxdoo45v"></script>
-  <script src="stock.js?v=mxdoo45v"></script>
-  <script src="estado.js?v=mxdoo45v"></script>
+  <script src="config.js?v=mxj8q26r"></script>
+  <script src="catalogo.js?v=mxj8q26r"></script>
+  <script src="promos.js?v=mxj8q26r"></script>
+  <script src="pedido.js?v=mxj8q26r"></script>
+  <script src="stock.js?v=mxj8q26r"></script>
+  <script src="estado.js?v=mxj8q26r"></script>
   <script>
   (() => {
     const $ = (s) => document.querySelector(s);
@@ -493,11 +530,12 @@
   (() => {
     const $ = (s) => document.querySelector(s);
     const URLC = String((window.CONFIG && window.CONFIG.checkout) || "").trim().replace(/\/$/, "");
+    const $$ = (s) => [...document.querySelectorAll(s)];
     const box = $("#boxPagados");
     if (!URLC) { box.querySelector("#pedMsg").textContent = "Todavía no está conectado el cobro con Mercado Pago (CONFIG.checkout)."; box.querySelector("#rowClave").hidden = true; return; }
     const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const money = (n) => "$" + Number(n).toLocaleString("es-MX");
-    let KEY = "", vistos = null;
+    let KEY = "", vistos = null, PEDS = [], RANGO = 7;
     const DESHECHO = "(deshecho)"; // marca para "deshacer enviado" que funciona aunque el cobro tenga el código anterior
     try { KEY = localStorage.getItem("mf-admin") || ""; } catch {}
     // Sonidito cuando entra un pedido mientras el panel está abierto (se elige en el panel)
@@ -600,6 +638,7 @@
         const d = await r.json();
         if (r.status === 401) { KEY = ""; try { localStorage.removeItem("mf-admin"); } catch {} $("#rowClave").hidden = false; $("#pedMsg").textContent = "Contraseña incorrecta."; return; }
         const ps = (d.pedidos || []).map((p) => (p.enviado && p.enviado.guia === DESHECHO ? { ...p, enviado: null } : p));
+        PEDS = ps; stats();
         const pagados = ps.filter((p) => p.pago && p.pago.status === "approved");
         const ids = pagados.map((p) => p.folio);
         const nuevos = vistos ? ids.filter((f) => !vistos.includes(f)) : [];
@@ -638,6 +677,90 @@
     }
     $("#btnClave").addEventListener("click", () => { KEY = $("#adminKey").value.trim(); try { localStorage.setItem("mf-admin", KEY); } catch {} $("#rowClave").hidden = true; cargar(); });
     $("#btnPedidos").addEventListener("click", cargar);
+
+    // ====== Estadísticas (salen de tus pedidos) ======
+    const diaMX = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date(iso));
+    // En los kits solo viene el nombre del perfume: le pongo su marca para juntarlo con los decants sueltos
+    const conMarca = (nombre) => { const p = (window.PERFUMES || []).find((x) => x.nombre === nombre); return p ? `${p.marca} ${p.nombre}` : nombre; };
+    function nombreProducto(linea) {
+      // "2 × Decant Lattafa Asad Bourbon 5 ml — $200"  ->  [2, "Lattafa Asad Bourbon"]
+      const m = String(linea).match(/^(\d+)\s*×\s*(.+?)\s+—\s+\$/);
+      if (!m) return [];
+      const n = +m[1], t = m[2];
+      const kit = t.match(/^(.*?)\s*\((.+)\)$/);
+      if (kit && /kit/i.test(kit[1])) return kit[2].split(" + ").map((x) => [n, conMarca(x.replace(/\s+\d+\s*ml$/i, "").trim())]);
+      return [[n, t.replace(/^(Decant|Botella)\s+/i, "").replace(/\s+\d+\s*ml$/i, "").trim()]];
+    }
+    function stats() {
+      const box = $("#boxStats");
+      if (!KEY) { box.hidden = true; return; }
+      box.hidden = false;
+      const hoy = diaMX(new Date().toISOString());
+      const desde = RANGO ? diaMX(new Date(Date.now() - (RANGO - 1) * 864e5).toISOString()) : "";
+      const enRango = (p) => !RANGO || diaMX(p.creado) >= desde;
+      const todos = PEDS.filter((p) => p.creado && enRango(p));
+      const pagados = todos.filter((p) => p.pago && p.pago.status === "approved");
+      const ingresos = pagados.reduce((n, p) => n + Number(p.pago.monto || p.total || 0), 0);
+      const sinPagar = todos.filter((p) => !p.pago || ["pending", "in_process", "rejected", "cancelled"].includes(p.pago.status)).length;
+      const intentos = pagados.length + sinPagar;
+      const conv = intentos ? Math.round((pagados.length / intentos) * 100) : 0;
+      const porEnviar = PEDS.filter((p) => p.pago && p.pago.status === "approved" && !p.enviado).length;
+      $("#stKpis").innerHTML = [
+        [money(ingresos), "vendido", pagados.length ? `${pagados.length} pedido${pagados.length === 1 ? "" : "s"} pagado${pagados.length === 1 ? "" : "s"}` : "sin ventas aún"],
+        [pagados.length ? money(Math.round(ingresos / pagados.length)) : "—", "ticket promedio", "lo que gasta cada cliente"],
+        [intentos ? `${conv}%` : "—", "terminan de pagar", `${sinPagar} se quedaron sin pagar`],
+        [String(porEnviar), "por enviar", porEnviar ? "¡a empacar! 📦" : "todo al día ✅"],
+      ].map(([v, t, s]) => `<div class="kpi"><b>${v}</b><span>${t}</span><small>${s}</small></div>`).join("");
+
+      // Ventas por día (14 días, siempre)
+      const dias = [];
+      for (let i = 13; i >= 0; i--) dias.push(diaMX(new Date(Date.now() - i * 864e5).toISOString()));
+      const porDia = Object.fromEntries(dias.map((d) => [d, { $: 0, n: 0 }]));
+      PEDS.forEach((p) => { if (p.pago && p.pago.status === "approved") { const d = diaMX(p.creado); if (porDia[d]) { porDia[d].$ += Number(p.pago.monto || p.total || 0); porDia[d].n++; } } });
+      const max = Math.max(1, ...dias.map((d) => porDia[d].$));
+      const fmt = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+      $("#stBars").setAttribute("aria-label", "Ventas por día: " + dias.map((d) => `${fmt(d)} ${money(porDia[d].$)}`).join(", "));
+      $("#stBars").innerHTML = dias.map((d) => {
+        const v = porDia[d];
+        return `<div class="b${v.$ ? "" : " cero"}${d === hoy ? " hoy" : ""}" data-tip="${fmt(d)} · ${money(v.$)}${v.n ? ` · ${v.n} pedido${v.n === 1 ? "" : "s"}` : ""}"><i style="height:${(v.$ / max) * 100}%"></i></div>`;
+      }).join("");
+      let x = $("#stBarsX");
+      if (!x) { x = document.createElement("div"); x.id = "stBarsX"; x.className = "bars-x"; $("#stBars").after(x); }
+      x.innerHTML = `<span>${fmt(dias[0])}</span><span>Hoy</span>`;
+
+      // Lo más vendido (en el periodo elegido)
+      const cuenta = {};
+      pagados.forEach((p) => (p.productos || []).forEach((l) => nombreProducto(l).forEach(([n, t]) => { cuenta[t] = (cuenta[t] || 0) + n; })));
+      const top = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const tmax = top.length ? top[0][1] : 1;
+      $("#stTop").innerHTML = top.length
+        ? top.map(([t, n]) => `<li><span>${esc(t)}</span><b>${n}</b><i style="--w:${(n / tmax) * 100}%"></i></li>`).join("")
+        : `<li class="muted" style="display:block">Aún no hay ventas en este periodo.</li>`;
+    }
+    // Tooltip de las barras (tocar o pasar el dedo)
+    function tipBarra(b) {
+      $$("#stBars .tip").forEach((t) => t.remove());
+      $$("#stBars .b.sel").forEach((x) => x.classList.remove("sel"));
+      if (!b) return;
+      b.classList.add("sel");
+      b.insertAdjacentHTML("beforeend", `<span class="tip">${b.dataset.tip}</span>`);
+      const t = b.querySelector(".tip"), r = t.getBoundingClientRect(), c = $("#stBars").getBoundingClientRect();
+      if (r.left < c.left) t.style.transform = `translateX(calc(-50% + ${c.left - r.left}px))`;
+      if (r.right > c.right) t.style.transform = `translateX(calc(-50% - ${r.right - c.right}px))`;
+    }
+    $("#stBars").addEventListener("pointerover", (e) => tipBarra(e.target.closest(".b")));
+    $("#stBars").addEventListener("pointerdown", (e) => tipBarra(e.target.closest(".b")));
+    $("#stBars").addEventListener("pointerleave", () => tipBarra(null));
+    $("#stRango").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      RANGO = +b.dataset.d;
+      $$("#stRango button").forEach((x) => x.classList.toggle("on", x === b));
+      stats();
+    });
+    $("#stVis").innerHTML = (window.CONFIG && window.CONFIG.analytics)
+      ? "Cuánta gente entra, de dónde viene (TikTok, Instagram…) y desde qué celular. Se ve en Cloudflare."
+      : "Todavía no está conectado. Sigue los pasos que te dio Claude para activarlo.";
     // Se actualiza solo cada minuto mientras el panel está abierto, y al volver a la app
     setInterval(() => { if (!document.hidden) cargar(); }, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
