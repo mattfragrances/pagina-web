@@ -1770,8 +1770,37 @@
     }
     const wa = $("#waFloat");
     if (wa && CFG.whatsapp) {
-      wa.href = `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent("¡Hola Matt! Tengo una duda 🙂")}`;
+      wa.href = `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent("¡Hola Matt! Tengo una duda sobre envío o mi pedido: ")}`;
       wa.hidden = false;
+      // Antes de abrir WhatsApp: si no sabe cuál elegir, lo mando al test, la rueda o Sorpréndeme
+      const menu = document.createElement("div");
+      menu.className = "wa-menu"; menu.hidden = true; menu.setAttribute("role", "menu");
+      menu.innerHTML = `<p class="wa-menu-t">¿En qué te ayudo?</p>
+        <p class="wa-menu-s">🔎 No sé cuál elegir</p>
+        <button type="button" data-wa-ir="quiz">✦ Hacer el test <small>5 preguntas y te digo cuáles van contigo</small></button>
+        <button type="button" data-wa-ir="notas">◎ Rueda de aromas <small>elige lo que te gusta oler</small></button>
+        <button type="button" data-wa-ir="sorpresa">🎲 Sorpréndeme <small>te elijo uno al azar</small></button>
+        <button type="button" data-wa-ir="favoritos-matt">★ Favoritos de Matt <small>los que más recomiendo</small></button>
+        <a class="wa-menu-wa" href="${wa.href}" target="_blank" rel="noopener">📦 Duda de envío o de mi pedido <small>Abrir WhatsApp</small></a>`;
+      document.body.appendChild(menu);
+      const cerrar = () => { menu.hidden = true; wa.setAttribute("aria-expanded", "false"); };
+      wa.setAttribute("aria-haspopup", "menu");
+      wa.addEventListener("click", (e) => {
+        e.preventDefault();
+        menu.hidden = !menu.hidden; wa.setAttribute("aria-expanded", String(!menu.hidden));
+      });
+      menu.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-wa-ir]");
+        if (e.target.closest(".wa-menu-wa")) return cerrar();
+        if (!b) return;
+        cerrar();
+        const ir = b.dataset.waIr;
+        if (ir === "sorpresa") return surprise(DECANTS.filter((p) => !agotado(p)), "");
+        const sec = document.getElementById(ir);
+        if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target) && !wa.contains(e.target)) cerrar(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrar(); });
     }
   })();
 
