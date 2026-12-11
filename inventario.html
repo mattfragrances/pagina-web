@@ -22,7 +22,9 @@
     header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
     header h1 { margin: 0; font-size: 18px; color: var(--ink); }
     header small { color: var(--muted); }
-    main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+    .box { min-width: 0; }
+    .faltan ol > li { min-width: 0; }
     .box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
     .box h2 { margin: 0 0 10px; font-size: 15px; color: var(--ink); }
     .avisos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--amber) 10%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent); }
@@ -109,12 +111,41 @@
     .ped.pagado { border-color: color-mix(in srgb, var(--green) 55%, transparent); }
     .ped-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
     .ped-top b { color: var(--ink); font-size: 15px; }
-    .ped-est { font-weight: 800; font-size: 13px; }
+    .ped-est { font-weight: 800; font-size: 13px; flex: none; white-space: nowrap; }
     .ped.pagado .ped-est { color: var(--green); }
     .ped ul { margin: 6px 0; padding-left: 18px; }
     .ped .alerta { color: var(--red); font-weight: 700; }
     .ped .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .ped .acciones a { text-decoration: none; }
+    .ped.enviado { opacity: .92; }
+    .ped, #boxPagados { scroll-margin-top: 140px; }
+    .ped-top { align-items: center !important; flex-wrap: nowrap !important; }
+    .ped-tit { flex: 1; min-width: 0; display: grid; }
+    .ped-tit b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ped-tit small { font-size: 12px; }
+    .num { flex: none; min-width: 52px; height: 52px; padding: 0 8px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; font-weight: 900; letter-spacing: -.02em; color: #fff; background: var(--amber); font-variant-numeric: tabular-nums; }
+    .ped.enviado .num { background: var(--green); }
+    .num.chico { min-width: 40px; height: 32px; font-size: 16px; border-radius: 10px; }
+    .prio { display: inline-block; font-size: 12.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; margin: 8px 0 4px; }
+    .p-ok { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
+    .p-hoy { background: color-mix(in srgb, #d4a017 20%, transparent); color: #9a6f00; }
+    .p-urg { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+    @media (prefers-color-scheme: dark) { .p-hoy { color: #f0c14b; } .p-urg { color: #ff7b6b; } }
+    .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; width: 100%; box-sizing: border-box; border-radius: 16px; }
+    .tabs button { min-width: 0; padding: 8px 4px; font-size: 13px; line-height: 1.2; border-radius: 13px; }
+    .tabs .cuenta { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--line); color: var(--ink); font-size: 11.5px; margin-left: 2px; }
+    .tabs .cuenta.hay { background: var(--amber); color: #fff; }
+    .faltan { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--tile); }
+    .faltan ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+    .faltan li button { width: 100%; display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 6px 10px 6px 6px; font: inherit; cursor: pointer; text-align: left; }
+    .faltan .fn { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .faltan .prio { margin: 0; white-space: nowrap; }
+    .vacio { text-align: center; padding: 18px 8px; color: var(--muted); font-weight: 700; }
+    .mas { display: block; margin: 12px auto 0; }
+    .kpis > * { min-width: 0; }
+    .kpi-link { white-space: normal; width: 100%; padding: 10px 12px; border-radius: 12px; background: var(--tile); font: inherit; text-align: left; cursor: pointer; border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); color: inherit; }
+    .kpi-link small { color: var(--amber) !important; font-weight: 700; }
+    @media (max-width: 380px) { .tabs button { font-size: 12px; padding: 7px 2px; } .num { min-width: 46px; height: 46px; font-size: 21px; } }
   </style>
 </head>
 <body>
@@ -185,6 +216,7 @@
         </div>
       </div>
       <p class="muted" id="pedMsg" style="margin:8px 0 0"></p>
+      <div class="seg tabs" id="pedTabs"></div>
       <div id="pedLista"></div>
     </section>
 
@@ -254,12 +286,12 @@
   </main>
   <div class="toast" id="toast"></div>
 
-  <script src="config.js?v=mxj92k2y"></script>
-  <script src="catalogo.js?v=mxj92k2y"></script>
-  <script src="promos.js?v=mxj92k2y"></script>
-  <script src="pedido.js?v=mxj92k2y"></script>
-  <script src="stock.js?v=mxj92k2y"></script>
-  <script src="estado.js?v=mxj92k2y"></script>
+  <script src="config.js?v=mxj9ayej"></script>
+  <script src="catalogo.js?v=mxj9ayej"></script>
+  <script src="promos.js?v=mxj9ayej"></script>
+  <script src="pedido.js?v=mxj9ayej"></script>
+  <script src="stock.js?v=mxj9ayej"></script>
+  <script src="estado.js?v=mxj9ayej"></script>
   <script>
   (() => {
     const $ = (s) => document.querySelector(s);
@@ -643,28 +675,46 @@
       b.disabled = false; b.textContent = "Mandar prueba";
     });
     if (KEY) $("#rowClave").hidden = true;
-    async function cargar() {
-      if (!KEY) return;
-      $("#pedMsg").textContent = "Cargando…";
-      try {
-        const r = await fetch(`${URLC}/pedidos`, { headers: { "x-admin-key": KEY } });
-        const d = await r.json();
-        if (r.status === 401) { KEY = ""; try { localStorage.removeItem("mf-admin"); } catch {} $("#rowClave").hidden = false; $("#pedMsg").textContent = "Contraseña incorrecta."; return; }
-        const ps = (d.pedidos || []).map((p) => (p.enviado && p.enviado.guia === DESHECHO ? { ...p, enviado: null } : p));
-        PEDS = ps; stats(); cargarVisitas();
-        const pagados = ps.filter((p) => p.pago && p.pago.status === "approved");
-        const ids = pagados.map((p) => p.folio);
-        const nuevos = vistos ? ids.filter((f) => !vistos.includes(f)) : [];
-        vistos = ids;
-        mostrarAvisos();
-        $("#pedMsg").textContent = `${pagados.length} pagado${pagados.length === 1 ? "" : "s"} · ${ps.filter((p) => p.pago && p.pago.status === "approved" && !p.enviado).length} por enviar`;
-        $("#pedLista").innerHTML = ps.slice(0, 60).map((p) => {
-          const c = p.cliente || {}, ok = p.pago && p.pago.status === "approved";
-          const tel = (c.telefono || "").replace(/\D/g, "").slice(-10);
-          const msgEnvio = `¡Hola ${c.nombre || ""}! Tu pedido #${p.folio} de Matt Fragstore ya va en camino 📦${p.enviado && p.enviado.guia ? `\nNúmero de rastreo: ${p.enviado.guia}` : ""}\n¡Gracias por tu compra!`;
-          return `<div class="ped${ok ? " pagado" : ""}">
-            <div class="ped-top"><b>#${esc(p.folio)} · ${money(p.total)}</b><span class="ped-est">${esc(p.estado)}${p.enviado ? " · 📦 enviado" : ""}</span></div>
-            <small class="muted">${new Date(p.creado).toLocaleString("es-MX")}${p.pago ? ` · ${esc(p.pago.metodo || "")}` : ""}</small>
+    // ====== Lista de pedidos: número grande, pestañas y prioridad ======
+    let TAB = "enviar", MOSTRAR = 12;
+    try { TAB = localStorage.getItem("mf-tab") || "enviar"; } catch {}
+    const esPagado = (p) => p.pago && p.pago.status === "approved";
+    const cuando = (p) => new Date((p.pago && p.pago.fecha) || p.creado).getTime() || 0;
+    // Número de venta: 1, 2, 3… en el orden en que te pagaron (no cambia aunque lo envíes)
+    function numeros() {
+      const m = {};
+      PEDS.filter((p) => p.pago && ["approved", "refunded", "charged_back", "in_mediation"].includes(p.pago.status))
+        .sort((a, b) => cuando(a) - cuando(b)).forEach((p, i) => { m[p.folio] = i + 1; });
+      return m;
+    }
+    function espera(p) {
+      const min = Math.max(0, Math.round((Date.now() - cuando(p)) / 60000)), h = Math.floor(min / 60), d = Math.floor(h / 24);
+      const hace = min < 60 ? `hace ${min} min` : h < 24 ? `hace ${h} h` : `hace ${d} día${d === 1 ? "" : "s"}`;
+      if (h < 24) return { cls: "p-ok", txt: `🟢 Nuevo · ${hace}`, hace };
+      if (h < 48) return { cls: "p-hoy", txt: `🟡 Envíalo hoy · ${hace}`, hace };
+      return { cls: "p-urg", txt: `🔴 Urgente · ${hace}`, hace };
+    }
+    const nombreCorto = (p) => ((p.cliente || {}).nombre || "Sin nombre").trim();
+    function grupos() {
+      return {
+        enviar: PEDS.filter((p) => esPagado(p) && !p.enviado).sort((a, b) => cuando(a) - cuando(b)),
+        enviados: PEDS.filter((p) => esPagado(p) && p.enviado).sort((a, b) => new Date(b.enviado.fecha || 0) - new Date(a.enviado.fecha || 0) || cuando(b) - cuando(a)),
+        sinpagar: PEDS.filter((p) => !esPagado(p)).sort((a, b) => cuando(b) - cuando(a)),
+      };
+    }
+    function tarjeta(p, NUM) {
+      const c = p.cliente || {}, ok = esPagado(p), n = NUM[p.folio];
+      const tel = (c.telefono || "").replace(/\D/g, "").slice(-10);
+      const msgEnvio = `¡Hola ${c.nombre || ""}! Tu pedido #${p.folio} de Matt Fragstore ya va en camino 📦${p.enviado && p.enviado.guia ? `\nNúmero de rastreo: ${p.enviado.guia}` : ""}\n¡Gracias por tu compra!`;
+      const pr = ok && !p.enviado ? espera(p) : null;
+      return `<div class="ped${ok ? " pagado" : ""}${p.enviado ? " enviado" : ""}" id="ped-${esc(p.folio)}" data-folio="${esc(p.folio)}">
+            <div class="ped-top">
+              ${n ? `<span class="num" title="Venta número ${n}">#${n}</span>` : ""}
+              <div class="ped-tit"><b>${esc(nombreCorto(p))}</b><small class="muted">Folio ${esc(p.folio)} · ${money(p.total)}</small></div>
+              <span class="ped-est">${p.enviado ? "📦 Enviado" : esc(p.estado)}</span>
+            </div>
+            ${pr ? `<div class="prio ${pr.cls}">${pr.txt}</div>` : ""}
+            <small class="muted">Pidió: ${new Date(p.creado).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}${p.pago ? ` · ${esc(p.pago.metodo || "")}` : ""}${p.enviado && p.enviado.fecha ? ` · Enviado: ${new Date(p.enviado.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}` : ""}</small>
             ${p.alerta ? `<p class="alerta">⚠️ ${esc(p.alerta)}</p>` : ""}
             <ul>${(p.productos || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
             ${p.premio ? `<div>🎁 ${esc(p.premio)}</div>` : ""}
@@ -679,9 +729,62 @@
               <a class="small" href="https://wa.me/52${tel}?text=${encodeURIComponent(msgEnvio)}" target="_blank" rel="noopener"><button class="line small">Avisar por WhatsApp</button></a>
             </div>` : ""}
           </div>`;
-        }).join("") || `<p class="muted">Aún no hay pedidos.</p>`;
+    }
+    function pintarPedidos(nuevos = []) {
+      const G = grupos(), NUM = numeros();
+      const vendidos = Object.keys(NUM).length;
+      $("#pedMsg").textContent = vendidos ? `Llevas ${vendidos} venta${vendidos === 1 ? "" : "s"} · ${G.enviar.length} por enviar · ${G.enviados.length} enviada${G.enviados.length === 1 ? "" : "s"}` : "Aún no hay ventas pagadas.";
+      const tabs = [["enviar", "📦 Por enviar", G.enviar.length], ["enviados", "✅ Enviados", G.enviados.length], ["sinpagar", "⏳ Sin pagar", G.sinpagar.length]];
+      $("#pedTabs").innerHTML = tabs.map(([k, t, n]) => `<button type="button" data-tab="${k}" class="${TAB === k ? "on" : ""}">${t} <span class="cuenta${k === "enviar" && n ? " hay" : ""}">${n}</span></button>`).join("");
+      // Lo que estaba escribiendo (número de guía) no se borra cuando se actualiza solo
+      const escrito = {}; let foco = null;
+      document.querySelectorAll("#pedLista [data-guia]").forEach((i) => { if (i.value) escrito[i.dataset.guia] = i.value; if (i === document.activeElement) foco = i.dataset.guia; });
+      const lista = G[TAB] || [];
+      let html = "";
+      if (TAB === "enviar") {
+        html += lista.length
+          ? `<div class="faltan"><b>Te faltan ${lista.length} por enviar</b> <span class="muted">· el de arriba es el que lleva más tiempo esperando</span>
+              <ol>${lista.map((p) => { const pr = espera(p); return `<li><button type="button" data-ir="${esc(p.folio)}"><span class="num chico">#${NUM[p.folio] || "?"}</span><span class="fn">${esc(nombreCorto(p))}</span><span class="prio ${pr.cls}">${pr.hace}</span></button></li>`; }).join("")}</ol></div>`
+          : `<p class="vacio">✅ ¡Todo enviado! No te falta ningún pedido.</p>`;
+      } else if (TAB === "sinpagar" && lista.length) {
+        html += `<p class="muted" style="margin:10px 0 0">Estos pidieron pero no terminaron de pagar. No les mandes nada hasta que diga PAGADO.</p>`;
+      }
+      const ver = TAB === "enviar" ? lista : lista.slice(0, MOSTRAR);
+      html += ver.map((p) => tarjeta(p, NUM)).join("");
+      if (TAB !== "enviar" && !lista.length) html += `<p class="vacio">${TAB === "enviados" ? "Todavía no has enviado ninguno." : "No hay pedidos sin pagar."}</p>`;
+      if (lista.length > ver.length) html += `<button type="button" class="line small mas" data-mas>Ver ${Math.min(12, lista.length - ver.length)} más (quedan ${lista.length - ver.length})</button>`;
+      $("#pedLista").innerHTML = html;
+      Object.entries(escrito).forEach(([f, v]) => { const i = document.querySelector(`#pedLista [data-guia="${CSS.escape(f)}"]`); if (i && !i.value) i.value = v; });
+      if (foco) { const i = document.querySelector(`#pedLista [data-guia="${CSS.escape(foco)}"]`); if (i) i.focus(); }
+      nuevos.forEach((f) => { const el = document.getElementById(`ped-${f}`); if (el) el.classList.add("nuevo"); });
+    }
+    function irA(folio) {
+      const el = document.getElementById(`ped-${folio}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      el.classList.remove("nuevo"); void el.offsetWidth; el.classList.add("nuevo");
+    }
+    function abrirPorEnviar() {
+      TAB = "enviar"; try { localStorage.setItem("mf-tab", TAB); } catch {}
+      pintarPedidos();
+      $("#boxPagados").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    async function cargar() {
+      if (!KEY) return;
+      $("#pedMsg").textContent = "Cargando…";
+      try {
+        const r = await fetch(`${URLC}/pedidos`, { headers: { "x-admin-key": KEY } });
+        const d = await r.json();
+        if (r.status === 401) { KEY = ""; try { localStorage.removeItem("mf-admin"); } catch {} $("#rowClave").hidden = false; $("#pedMsg").textContent = "Contraseña incorrecta."; return; }
+        const ps = (d.pedidos || []).map((p) => (p.enviado && p.enviado.guia === DESHECHO ? { ...p, enviado: null } : p));
+        PEDS = ps; stats(); cargarVisitas();
+        const pagados = ps.filter((p) => p.pago && p.pago.status === "approved");
+        const ids = pagados.map((p) => p.folio);
+        const nuevos = vistos ? ids.filter((f) => !vistos.includes(f)) : [];
+        vistos = ids;
+        mostrarAvisos();
+        pintarPedidos(nuevos);
         if (nuevos.length) {
-          nuevos.forEach((f) => { const el = [...document.querySelectorAll("#pedLista .ped b")].find((b) => b.textContent.startsWith(`#${f} `)); if (el) el.closest(".ped").classList.add("nuevo"); });
           ding();
           document.title = `(${nuevos.length}) 💸 Pedido nuevo · Matt Fragstore`;
           setTimeout(() => { document.title = "Inventario · Matt Fragstore"; }, 8000);
@@ -739,7 +842,9 @@
         [pagados.length ? money(Math.round(ingresos / pagados.length)) : "—", "ticket promedio", "lo que gasta cada cliente"],
         [intentos ? `${conv}%` : "—", "terminan de pagar", `${sinPagar} se quedaron sin pagar`],
         [String(porEnviar), "por enviar", porEnviar ? "¡a empacar! 📦" : "todo al día ✅"],
-      ].map(([v, t, s]) => `<div class="kpi"><b>${v}</b><span>${t}</span><small>${s}</small></div>`).join("");
+      ].map(([v, t, s]) => t === "por enviar"
+        ? `<button type="button" class="kpi kpi-link" data-porenviar><b>${v}</b><span>${t}</span><small>${porEnviar ? "toca para ver quiénes ›" : s}</small></button>`
+        : `<div class="kpi"><b>${v}</b><span>${t}</span><small>${s}</small></div>`).join("");
 
       // Ventas por día (14 días, siempre)
       const dias = ultimos14();
@@ -826,7 +931,16 @@
     // Se actualiza solo cada minuto mientras el panel está abierto, y al volver a la app
     setInterval(() => { if (!document.hidden) cargar(); }, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
+    $("#pedTabs").addEventListener("click", (e) => {
+      const t = e.target.closest("[data-tab]"); if (!t) return;
+      TAB = t.dataset.tab; MOSTRAR = 12; try { localStorage.setItem("mf-tab", TAB); } catch {}
+      pintarPedidos();
+    });
+    $("#stKpis").addEventListener("click", (e) => { if (e.target.closest("[data-porenviar]")) abrirPorEnviar(); });
     $("#pedLista").addEventListener("click", async (e) => {
+      const ir = e.target.closest("[data-ir]");
+      if (ir) return irA(ir.dataset.ir);
+      if (e.target.closest("[data-mas]")) { MOSTRAR += 12; return pintarPedidos(); }
       const cam = e.target.closest("[data-cambiar]");
       if (cam) {
         const caja = cam.closest(".acciones").querySelector(".editar-guia");
