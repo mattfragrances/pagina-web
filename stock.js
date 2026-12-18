@@ -19,7 +19,7 @@ window.STOCK = {
     "armaf-dunescape": null,                                     // Armaf Dunescape (100 ml)
     "armaf-eter-arabian-sky": null,                              // Armaf Éter Arabian Sky (100 ml)
     "armaf-odyssey-bahamas": null,                               // Armaf Odyssey Bahamas (100 ml)
-    "armaf-odyssey-homme-white-edition": null,                   // Armaf Odyssey Homme White Edition (80 ml)
+    "armaf-odyssey-homme-white-edition": null,                   // Armaf Odyssey Homme White Edition (100 ml)
     "armaf-odyssey-limoni": null,                                // Armaf Odyssey Limoni (100 ml)
     "armaf-odyssey-mandarin-sky": null,                          // Armaf Odyssey Mandarin Sky (100 ml)
     "armaf-odyssey-mega": null,                                  // Armaf Odyssey Mega (100 ml)
