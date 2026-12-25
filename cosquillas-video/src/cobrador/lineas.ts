@@ -1,0 +1,30 @@
+/* Generado por scripts/make_voz_cobrador.py — tiempos (s) de cada frase en public/voz/voz-cobrador.mp3 */
+export type Linea = { id: string; text: string; start: number; end: number; fx: string };
+export const VOZ_DURACION = 63.918;
+export const LINEAS: Linea[] = [
+  { id: "dormido", text: "Te quedaste dormido en el último camión de la noche.", start: 0.25, end: 3.478, fx: "narr" },
+  { id: "despiertas", text: "Despiertas, y todos los pasajeros se están tapando la boca.", start: 3.793, end: 7.355, fx: "narr" },
+  { id: "frente", text: "Al frente está el Cobrador.", start: 7.845, end: 9.468, fx: "narr" },
+  { id: "mide", text: "Mide más de dos metros, va encorvado contra el techo, y no tiene ojos ni boca.", start: 9.818, end: 14.648, fx: "narr" },
+  { id: "oreja", text: "Solo una oreja enorme, donde debería ir la cara.", start: 14.928, end: 17.569, fx: "narr" },
+  { id: "boletos", text: "No busca boletos.", start: 18.059, end: 19.695, fx: "narr" },
+  { id: "cuenta", text: "Cuenta respiraciones.", start: 19.94, end: 21.293, fx: "narr" },
+  { id: "doce", text: "Doce asientos pagados.", start: 21.783, end: 23.325, fx: "bocina" },
+  { id: "trece", text: "Trece respirando.", start: 23.64, end: 25.171, fx: "bocina" },
+  { id: "aguantas", text: "Aguantas el aire.", start: 25.731, end: 26.939, fx: "narr" },
+  { id: "pasa", text: "Pasa junto a ti... se detiene...", start: 27.359, end: 29.156, fx: "narr" },
+  { id: "sigue", text: "y sigue de largo.", start: 29.576, end: 30.58, fx: "narr" },
+  { id: "salvaste", text: "Te salvaste.", start: 30.86, end: 31.743, fx: "narr" },
+  { id: "senora", text: "Hasta que la señora de al lado te pellizca para que grites.", start: 32.233, end: 35.664, fx: "narr" },
+  { id: "senalan", text: "Los demás empiezan a señalarte.", start: 35.979, end: 38.051, fx: "narr" },
+  { id: "lleva", text: "Si te lleva a ti, ellos llegan a su casa.", start: 38.296, end: 40.569, fx: "narr" },
+  { id: "voltea", text: "El Cobrador voltea.", start: 40.989, end: 42.122, fx: "narr" },
+  { id: "chica", text: "Entonces, una chica te jala hacia la puerta de atrás.", start: 42.682, end: 45.727, fx: "narr" },
+  { id: "salta", text: "Salta conmigo. Ya.", start: 45.937, end: 47.639, fx: "chica" },
+  { id: "frio", text: "Hace tanto frío, que a todos les sale vapor de la boca.", start: 47.989, end: 51.194, fx: "narr" },
+  { id: "ella", text: "A ella no.", start: 51.614, end: 52.324, fx: "narr" },
+  { id: "haces", text: "¿Qué haces?", start: 53.024, end: 53.626, fx: "narr" },
+  { id: "a", text: "A: saltas con la chica.", start: 53.976, end: 55.831, fx: "narr" },
+  { id: "b", text: "B: te quedas, y le tapas la boca a la señora, para que ella sea la que falte.", start: 56.111, end: 60.571, fx: "narr" },
+  { id: "comenta", text: "Comenta, y mañana subo lo que pasó.", start: 60.991, end: 63.639, fx: "narr" },
+];

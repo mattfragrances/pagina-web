@@ -40,8 +40,8 @@ export const ramp = (f: number, a: number, b: number) =>
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Efecto de sonido sintetizado (public/sfx). */
-export const Sfx: React.FC<{ at: number; s: string; v?: number }> = ({ at, s, v = 0.45 }) => (
-  <Sequence from={at} durationInFrames={45} layout="none" name={`sfx ${s}`}>
+export const Sfx: React.FC<{ at: number; s: string; v?: number; len?: number }> = ({ at, s, v = 0.45, len = 45 }) => (
+  <Sequence from={at} durationInFrames={len} layout="none" name={`sfx ${s}`}>
     <Audio src={staticFile(`sfx/${s}.wav`)} volume={v} />
   </Sequence>
 );

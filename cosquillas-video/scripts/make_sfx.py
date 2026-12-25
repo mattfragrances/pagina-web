@@ -90,4 +90,43 @@ save("squish", x * np.sin(np.pi*tt/0.5) * env(len(tt), 0.01, 0.1), 0.55)
 tt = t(0.7); x = rng.standard_normal(len(tt))
 x = (x - lowpass(x, 3)) * np.exp(-tt*6) + lowpass(rng.standard_normal(len(tt)), 25) * np.exp(-tt*9) * 2
 save("splash", x * env(len(tt), 0.002, 0.15), 0.6)
+# --- terror ---
+# engine: zumbido grave del motor (largo, para fondo)
+d = 80; tt = t(d)
+x = (np.sin(2*np.pi*48*tt + 0.3*np.sin(2*np.pi*0.7*tt)) * 0.6 + np.sin(2*np.pi*96*tt) * 0.25
+     + lowpass(rng.standard_normal(len(tt)), 60) * 1.5)
+x *= 0.8 + 0.2*np.sin(2*np.pi*0.23*tt)
+save("engine", x * env(len(tt), 1.5, 2.0), 0.5)  # luego se convierte a engine.mp3 con ffmpeg
+
+# drone: tensión disonante (para sustos sostenidos)
+d = 6; tt = t(d)
+x = sum(np.sin(2*np.pi*fr*tt) for fr in [55, 58.3, 82.4, 116.5]) * (0.6 + 0.4*np.sin(2*np.pi*0.5*tt))
+save("drone", x * env(len(tt), 1.0, 1.5), 0.55)
+
+# heartbeat: lub-dub x4
+beat = np.zeros(int(SR*3.2))
+for k in range(4):
+    for off, a in [(0, 1.0), (0.22, 0.7)]:
+        s0 = int(SR*(k*0.8 + off)); tt = t(0.18)
+        beat[s0:s0+len(tt)] += a*np.sin(2*np.pi*(60*np.exp(-tt*6)+35)*tt)*np.exp(-tt*22)
+save("heartbeat", beat, 0.85)
+
+# sting: golpe de susto (impacto grave + chirrido metálico)
+tt = t(1.6)
+hit = np.sin(2*np.pi*np.cumsum(90*np.exp(-tt*4)+30)/SR) * np.exp(-tt*3)
+screech = sum(np.sin(2*np.pi*fr*tt) for fr in [1840, 1905, 2610]) * np.exp(-tt*2.5) * 0.35
+save("sting", (hit + screech + lowpass(rng.standard_normal(len(tt)), 3)*np.exp(-tt*8)*0.6) * env(len(tt), 0.002, 0.3), 0.9)
+
+# static: estática de bocina
+tt = t(1.2); x = rng.standard_normal(len(tt)) * (0.5 + 0.5*(rng.random(len(tt)) > 0.97))
+save("static", (x - lowpass(x, 4)) * env(len(tt), 0.01, 0.2), 0.4)
+
+# hiss: puerta neumática
+tt = t(1.0); x = rng.standard_normal(len(tt)); x = x - lowpass(x, 2)
+save("hiss", x * np.exp(-tt*2.2) * env(len(tt), 0.005, 0.2), 0.5)
+
+# wind: viento frío entrando
+d = 5; tt = t(d); x = lowpass(rng.standard_normal(len(tt)), 30)
+x *= 0.5 + 0.5*np.sin(2*np.pi*0.4*tt + np.sin(2*np.pi*0.13*tt)*2)
+save("wind", x * env(len(tt), 0.8, 1.0), 0.55)
 print("ok")
