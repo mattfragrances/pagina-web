@@ -286,12 +286,12 @@
   </main>
   <div class="toast" id="toast"></div>
 
-  <script src="config.js?v=mxtdlgcu"></script>
-  <script src="catalogo.js?v=mxtdlgcu"></script>
-  <script src="promos.js?v=mxtdlgcu"></script>
-  <script src="pedido.js?v=mxtdlgcu"></script>
-  <script src="stock.js?v=mxtdlgcu"></script>
-  <script src="estado.js?v=mxtdlgcu"></script>
+  <script src="config.js?v=myaimc0c"></script>
+  <script src="catalogo.js?v=myaimc0c"></script>
+  <script src="promos.js?v=myaimc0c"></script>
+  <script src="pedido.js?v=myaimc0c"></script>
+  <script src="stock.js?v=myaimc0c"></script>
+  <script src="estado.js?v=myaimc0c"></script>
   <script>
   (() => {
     const $ = (s) => document.querySelector(s);
@@ -714,7 +714,7 @@
               <span class="ped-est">${p.enviado ? "📦 Enviado" : esc(p.estado)}</span>
             </div>
             ${pr ? `<div class="prio ${pr.cls}">${pr.txt}</div>` : ""}
-            <small class="muted">Pidió: ${new Date(p.creado).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}${p.pago ? ` · ${esc(p.pago.metodo || "")}` : ""}${p.enviado && p.enviado.fecha ? ` · Enviado: ${new Date(p.enviado.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}` : ""}</small>
+            <small class="muted">Pidió: ${new Date(p.creado).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}${p.pago && p.pago.metodo ? ` · ${esc(p.pago.metodo)}` : ""}${p.enviado && p.enviado.fecha ? ` · Enviado: ${new Date(p.enviado.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}` : ""}</small>
             ${p.alerta ? `<p class="alerta">⚠️ ${esc(p.alerta)}</p>` : ""}
             <ul>${(p.productos || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
             ${p.premio ? `<div>🎁 ${esc(p.premio)}</div>` : ""}
@@ -727,9 +727,30 @@
                 <button class="line small" data-cambiar="${esc(p.folio)}">✏️ Cambiar guía</button>
                 <button class="line small" data-deshacer="${esc(p.folio)}">↩︎ Deshacer enviado</button>` : `<input placeholder="Número de rastreo" data-guia="${esc(p.folio)}" style="flex:1 1 160px"><button class="small" data-enviar="${esc(p.folio)}">Marcar enviado</button>`}
               <a class="small" href="https://wa.me/52${tel}?text=${encodeURIComponent(msgEnvio)}" target="_blank" rel="noopener"><button class="line small">Avisar por WhatsApp</button></a>
+            </div>` : tel.length === 10 ? `<div class="acciones">
+              <a class="small" href="https://wa.me/52${tel}?text=${encodeURIComponent(msgRecordar(p))}" target="_blank" rel="noopener" data-recordar="${esc(p.folio)}"><button class="small">📲 Recordarle por WhatsApp</button></a>
+              ${RECORDADOS[p.folio] ? `<span class="muted">✓ Le recordaste ${hace(RECORDADOS[p.folio])}</span>` : ""}
             </div>` : ""}
           </div>`;
     }
+    // ====== Recordar a los que no terminaron de pagar ======
+    let RECORDADOS = {};
+    try { RECORDADOS = JSON.parse(localStorage.getItem("mf-recordados") || "{}"); } catch {}
+    function hace(iso) {
+      const min = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)), h = Math.floor(min / 60), d = Math.floor(h / 24);
+      return min < 1 ? "hace un momento" : min < 60 ? `hace ${min} min` : h < 24 ? `hace ${h} h` : `hace ${d} día${d === 1 ? "" : "s"}`;
+    }
+    function msgRecordar(p) {
+      const nombre = ((p.cliente || {}).nombre || "").trim().split(/\s+/)[0] || "";
+      const st = p.pago && p.pago.status;
+      const hola = `¡Hola${nombre ? " " + nombre : ""}! Soy Matt de Matt Fragstore 🙂`;
+      if (st === "pending" || st === "in_process")
+        return `${hola} Vi que tu pedido #${p.folio} está esperando el pago (si elegiste OXXO, ya tienes tu ficha). En cuanto se acredite, te lo preparo y te mando tu número de guía. Cualquier duda te ayudo por aquí.`;
+      if (st === "rejected" || st === "cancelled")
+        return `${hola} Vi que en tu pedido #${p.folio} no pasó el pago. A veces el banco rechaza la tarjeta en compras en línea. Puedes intentarlo con otra tarjeta, en OXXO o por transferencia desde mattfragstore.com. Si quieres te ayudo por aquí.`;
+      return `${hola} Vi que empezaste tu pedido #${p.folio} en mi página pero no se completó el pago. ¿Tuviste algún problema? Puedes pagar con tarjeta, OXXO o transferencia, y cualquier duda te ayudo por aquí.`;
+    }
+
     function pintarPedidos(nuevos = []) {
       const G = grupos(), NUM = numeros();
       const vendidos = Object.keys(NUM).length;
@@ -747,7 +768,7 @@
               <ol>${lista.map((p) => { const pr = espera(p); return `<li><button type="button" data-ir="${esc(p.folio)}"><span class="num chico">#${NUM[p.folio] || "?"}</span><span class="fn">${esc(nombreCorto(p))}</span><span class="prio ${pr.cls}">${pr.hace}</span></button></li>`; }).join("")}</ol></div>`
           : `<p class="vacio">✅ ¡Todo enviado! No te falta ningún pedido.</p>`;
       } else if (TAB === "sinpagar" && lista.length) {
-        html += `<p class="muted" style="margin:10px 0 0">Estos pidieron pero no terminaron de pagar. No les mandes nada hasta que diga PAGADO.</p>`;
+        html += `<p class="muted" style="margin:10px 0 0">Estos pidieron pero no terminaron de pagar. No les envíes nada hasta que diga PAGADO. Recuérdales <b>una vez</b> (2 a 24 h después) y, si no contestan, otra a los 2 o 3 días como máximo.</p>`;
       }
       const ver = TAB === "enviar" ? lista : lista.slice(0, MOSTRAR);
       html += ver.map((p) => tarjeta(p, NUM)).join("");
@@ -938,6 +959,13 @@
     });
     $("#stKpis").addEventListener("click", (e) => { if (e.target.closest("[data-porenviar]")) abrirPorEnviar(); });
     $("#pedLista").addEventListener("click", async (e) => {
+      const rec = e.target.closest("[data-recordar]");
+      if (rec) {
+        RECORDADOS[rec.dataset.recordar] = new Date().toISOString();
+        try { localStorage.setItem("mf-recordados", JSON.stringify(RECORDADOS)); } catch {}
+        setTimeout(() => pintarPedidos(), 400);
+        return;
+      }
       const ir = e.target.closest("[data-ir]");
       if (ir) return irA(ir.dataset.ir);
       if (e.target.closest("[data-mas]")) { MOSTRAR += 12; return pintarPedidos(); }
